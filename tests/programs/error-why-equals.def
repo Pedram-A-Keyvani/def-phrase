@@ -1,0 +1,9 @@
+// a name set with `=`
+use lib/languages
+use lib/forms
+use lib/console
+use lib/math
+use lib/text
+use lib/comparison
+x = 1
+say x

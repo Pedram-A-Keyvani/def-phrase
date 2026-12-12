@@ -1,0 +1,10 @@
+// a loop written with `while` alone
+use lib/languages
+use lib/forms
+use lib/console
+use lib/math
+use lib/text
+use lib/comparison
+x is 1
+while x < 3
+    x is x + 1

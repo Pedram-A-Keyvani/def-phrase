@@ -40,6 +40,26 @@ static bool is_argument(Token token) {
         if (!(*c == '_' || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9'))) return false;
     return true;
 }
+/* the libraries of a package's folder, by name: its .def files, in order */
+static int by_name(const void *a, const void *b) { return strcmp(*(const char *const *)a, *(const char *const *)b); }
+static const char *libraries_in(const char *folder) {
+    List names = {0};
+    DIR *dir = opendir(folder);
+    for (struct dirent *entry; dir && (entry = readdir(dir));) {
+        size_t length = strlen(entry->d_name);
+        if (length > 4 && !strcmp(entry->d_name + length - 4, ".def")) push(&names, copy(entry->d_name, length - 4));
+    }
+    if (dir) closedir(dir);
+    if (!names.length) return "none";
+    qsort(names.at, names.length, sizeof *names.at, by_name);
+    Text out = {0};
+    for (size_t i = 0; i < names.length; i++) add(&out, "%s%s", i ? ", " : "", (char *)names.at[i]);
+    return out.at;
+}
+/* a def line with nothing indented under it, and no def line after it to share a body with */
+_Noreturn static void no_body(const Word *word) {
+    fail(word->line, "`%s` has no lines under it: its body is indented below it (def lines in a row share the body of the last)", word->line->text);
+}
 static bool is_literal(const Word *word, const char *text) {
     for (size_t i = 0; i < word->literal.length; i++)
         if (!strcmp(word->literal.at[i], text)) return true;
@@ -381,7 +401,7 @@ static List named(const Line *line, const char *name) {
         if (!rest) continue;
         if (*rest) has_file(&search, form("%s/%s.def", package->folder, rest));
         has_folder(&search, *rest ? form("%s/%s", package->folder, rest) : package->folder);
-        if (!search.files.length) fail(line, "%s has no library %s", package->path, rest);
+        if (!search.files.length) fail(line, "%s has no library %s; its libraries are %s", package->path, rest, libraries_in(package->folder));
     }
     if (!search.files.length) fail(line, strchr(name, '/') ? "there is no library %s: is its package in package.txt? (`deflang add`)" : "there is no library %s", name);
     return search.files;
@@ -839,7 +859,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
         const char *text = line->text, *rest;
         if (reaching(text, line->source->kernel) == text) { push(&waiting, line); continue; }
         if (waiting.length) run_self(loading, waiting.at[0], waiting, NULL), waiting = (List){0};
-        if (declared(loading, line)) { if (open) fail(open->line, "this word has no body"); continue; }
+        if (declared(loading, line)) { if (open) no_body(open); continue; }
         List modifiers = {0}, in_words = {0};
         for (;;) {
             Entry *modifier = entry_of(loading, line, "modifier", text, &rest);
@@ -864,7 +884,8 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
         }
         Hook hook = {program, line, NULL, loading->last, NULL, {0}, {0}, is_program, false};
         if (!language) {
-            if (modifiers.length || in_words.length || open) fail(line, "a word was expected here");
+            if (open) no_body(open);
+            if (modifiers.length || in_words.length) fail(line, "a word was expected here");
             Entry *statement = written_by(loading, line, "statement", line, &hook);
             if (!statement && !is_program) {
                 Entry *hidden = written_by(loading, NULL, "statement", line, &hook);
@@ -962,7 +983,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
         loading->last = word;
     }
     if (waiting.length) run_self(loading, waiting.at[0], waiting, NULL);
-    if (open) fail(open->line, "this word has no body");
+    if (open) no_body(open);
     return source;
 }
 

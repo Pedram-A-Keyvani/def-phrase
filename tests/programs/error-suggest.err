@@ -1,4 +1,3 @@
-error-suggest.def, line 7: cannot read this line: no word fits it, or it uses a name that is never set
+error-suggest.def, line 7: no word here has `summ`: did you mean `sum of NUMBERS`?
     say summ of nums
-    did you mean one of these? (`deflang find "..."` looks for more)
-      sum of NUMBERS                           lists.def:36
+        ^^^^

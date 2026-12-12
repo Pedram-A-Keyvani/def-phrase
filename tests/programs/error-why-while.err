@@ -1,0 +1,3 @@
+error-why-while.def, line 9: a loop that runs while a question is true is written `repeat while x < 3`, with its lines under it
+    while x < 3
+    ^^^^^

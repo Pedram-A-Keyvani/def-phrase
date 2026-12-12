@@ -1,0 +1,2 @@
+error-why-no-body.def, line 8: `def twice X` has no lines under it: its body is indented below it (def lines in a row share the body of the last)
+    def twice X

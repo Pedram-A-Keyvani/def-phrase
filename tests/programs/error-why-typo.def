@@ -1,0 +1,8 @@
+// a word spelled wrong
+use lib/languages
+use lib/forms
+use lib/console
+use lib/math
+use lib/text
+use lib/comparison
+say lenght of "abc"

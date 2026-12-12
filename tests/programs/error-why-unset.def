@@ -1,0 +1,5 @@
+// a name nothing sets, and no word has
+use lib/languages
+use lib/console
+use lib/math
+say total + 1

@@ -1,2 +1,3 @@
-error-entries-undeclared.def, line 1: cannot read this line: no word fits it, or it uses a name that is never set
+error-entries-undeclared.def, line 1: `def` starts a word only in a file that uses the language it is written in: `use` the library's `languages` first
     def double A0
+    ^^^

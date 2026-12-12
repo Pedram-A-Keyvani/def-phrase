@@ -1,0 +1,10 @@
+// an argument in small letters
+use lib/languages
+use lib/forms
+use lib/console
+use lib/math
+use lib/text
+use lib/comparison
+def twice x
+    x * 2
+say twice 2

@@ -107,6 +107,28 @@ shop.def, line 6: `count of ITEMS` does not take a whole number
     read as: say ((count of 2) + 1)
 ```
 
+### When a line cannot be read
+
+The compiler says what is wrong with the line, and marks where:
+
+```
+total is 1
+say totl + 1         totl is not set here: did you mean total?
+say lenght of "a"    no word here has `lenght`: did you mean `length of TEXT`?
+if x > 0             a question is asked with a `?` at its end, not with `if`: `x > 0?`, ...
+x = 1                `=` asks whether two values are the same; a name is set with `is`: `x is 1`
+repeat 3 times       `repeat COUNT times` runs the lines under it: indent them below this line
+x is 1 y is 2        this line is two steps, `x is 1` and `y is 2`: put each on a line of its own
+say 1 +              `+` needs something after it: `A + B`
+say (1 + 2           a `(` without its `)`
+```
+
+It also names an argument written in small letters (`def twice x`), a def line with nothing
+under it, a `while` meant as `repeat while`, a word of a library the file does not use, and a
+phrase two files both define. Each is tried only once a line has failed, so a program that
+compiles is read just as fast as before. When nothing explains it, it says no word fits the line,
+with the phrases closest to it.
+
 ### Clean words
 
 A word is either **vocabulary**, about the subject and said again and again (`the total of HAND`,
@@ -175,7 +197,8 @@ deflang list my-app
 - **Where they are kept:** `~/.deflang/pkg/ADDRESS@VERSION`, once for the machine (or in
   `DEFLANG_PKG`).
 - **`replace`:** `replace github.com/someone/shapes => ../shapes` in an app's `package.txt` uses
-  that folder instead, to work on a package. It is ignored in a package that is used by another.
+  that folder instead, to work on a package: a path from the folder of `package.txt`, or a whole
+  path that starts with `/`. It is ignored in a package that is used by another.
 - **No surprises:** `run` and `build` never fetch. If something is missing, they say to run
   `deflang install`.
 

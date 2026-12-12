@@ -339,8 +339,10 @@ void use_packages(const char *folder, const char *app) {
     push(&built, own);
     for (size_t i = 0; i < m.replaces.length; i++) {
         const Replace *replace = m.replaces.at[i];
-        const char *where = realpath(form("%s/%s", folder, replace->folder), NULL);
-        if (!where) fail(NULL, "%s: there is no folder %s", m.file, replace->folder);
+        /* a folder after `=>` is beside package.txt, or where it says when it starts with `/` */
+        const char *asked = replace->folder[0] == '/' ? replace->folder : form("%s/%s", folder, replace->folder);
+        const char *where = realpath(asked, NULL);
+        if (!where) fail(NULL, "%s: `replace %s => %s`: there is no folder %s", m.file, replace->path, replace->folder, asked);
         Package *package = take(sizeof *package);
         *package = (Package){replace->path, "", where, {0}, {0}};
         push(&built, package);

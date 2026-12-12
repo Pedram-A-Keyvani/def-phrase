@@ -1,0 +1,8 @@
+// a bracket opened and not closed
+use lib/languages
+use lib/forms
+use lib/console
+use lib/math
+use lib/text
+use lib/comparison
+say (1 + 2

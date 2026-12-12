@@ -1,0 +1,3 @@
+error-why-if.def, line 9: a question is asked with a `?` at its end, not with `if`: `x > 0?`, and the lines under it run when it is true
+    if x > 0
+    ^^
