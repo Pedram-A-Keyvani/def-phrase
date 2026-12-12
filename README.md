@@ -73,6 +73,10 @@ What the compiler itself reads. Every other word of a program, `def` and `say` a
 A program is a file of lines. `use` brings in a library: a file of words, in a package the app lists. What the
 words are, and how to write them, is in the [guide](../deflang-sample/GUIDE.md), and on one page in the [card](../deflang-sample/CARD.md); this is how the compiler reads.
 
+A line is under the line above it when its indentation starts with that line's and goes on: any
+number of spaces, or tabs, or a tab and then spaces. The lines of one block are indented alike; a
+block indented with tabs in one line and spaces in the next is an error that names both lines.
+
 ### What a file can see
 
 A file's lines are read with the words it defines and the words of the files it `use`s, **not**
