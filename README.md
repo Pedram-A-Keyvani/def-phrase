@@ -54,7 +54,7 @@ What the compiler itself reads. Every other word of a program, `def` and `say` a
 | Keyword | Where |
 |---|---|
 | `use`, `use NAME from FILE`, `use ... as NAME` | [What `use` finds](#what-use-finds), [What a file can see](#what-a-file-can-see) |
-| `language`, `modifier`, `statement`, `flag` | [Entries](#entries-the-words-a-library-is-written-with) |
+| `language`, `modifier`, `statement`, `flag`, `mistake` | [Entries](#entries-the-words-a-library-is-written-with) |
 | `words`, `hook define`, `hook body`, `hook line` | [Entries](#entries-the-words-a-library-is-written-with) |
 | `answers` | [Questions answered while compiling](#questions-answered-while-compiling) |
 | `kernel set`, `kernel choose`, `kernel each`, `kernel repeat`, `kernel while`, `kernel rule` | [What the compiler does itself](#what-the-compiler-does-itself) |
@@ -109,25 +109,37 @@ shop.def, line 6: `count of ITEMS` does not take a whole number
 
 ### When a line cannot be read
 
-The compiler says what is wrong with the line, and marks where:
+The compiler says what is wrong with the line, and marks where. What it knows itself is how any
+line is read, whatever the library:
 
 ```
 total is 1
 say totl + 1         totl is not set here: did you mean total?
 say lenght of "a"    no word here has `lenght`: did you mean `length of TEXT`?
-if x > 0             a question is asked with a `?` at its end, not with `if`: `x > 0?`, ...
-x = 1                `=` asks whether two values are the same; a name is set with `is`: `x is 1`
+say count + 1        ... set it on a line before (`count is ...`), or for `count of ITEMS`, `use lib/lists`
 repeat 3 times       `repeat COUNT times` runs the lines under it: indent them below this line
 x is 1 y is 2        this line is two steps, `x is 1` and `y is 2`: put each on a line of its own
 say 1 +              `+` needs something after it: `A + B`
 say (1 + 2           a `(` without its `)`
+def double A0        `def` is a language of lib/languages, which this file does not use: `use lib/languages`
 ```
 
-It also names an argument written in small letters (`def twice x`), a def line with nothing
-under it, a `while` meant as `repeat while`, a word of a library the file does not use, and a
-phrase two files both define. Each is tried only once a line has failed, so a program that
-compiles is read just as fast as before. When nothing explains it, it says no word fits the line,
-with the phrases closest to it.
+It also names an argument written in small letters (`def twice x`), a question without its `?`,
+a def line with nothing under it, and a phrase two files both define.
+
+What a library's own words mean when written another way, the library says, with a **mistake**
+entry (below): the line as it is often written wrong, what it means, and why. When a line cannot
+be read and is written so, the compiler reads what it means, and says it only if that reads.
+deflang-lib's `forms` and `comparison` say these:
+
+```
+if x > 0             a question is asked with a `?` at its end, not with `if`: `x > 0?`
+while x < 3          a loop that runs while a question is true starts with `repeat`: `repeat while x < 3`
+x = 1                `=` asks whether two values are the same; a name is set with `is`: `x is 1`
+```
+
+All of it is tried only once a line has failed, so a program that compiles is read as before.
+When nothing explains it, it says no word fits the line, with the phrases closest to it.
 
 ### Clean words
 
@@ -215,8 +227,8 @@ a number or a truth, it becomes a plain C one.
 
 ### Entries: the words a library is written with
 
-The kernel reads `use` and four words that declare an entry: `language`, `modifier`, `statement`
-and `flag`. Everything else on a line (`def`, `machine`, `naming`, `cshared`, `[for ... in]`,
+The kernel reads `use` and five words that declare an entry: `language`, `modifier`, `statement`,
+`flag` and `mistake`. Everything else on a line (`def`, `machine`, `naming`, `cshared`, `[for ... in]`,
 `kernel set`) is declared in `deflang-lib` (the folders `languages/`, `modifiers/`, `statements/` and `flags/` of `deflang-lib`), and what it does is said by its
 **hooks**: in deflang-lib, def-lang that sets facts the kernel acts on (below); or ordinary C that
 the kernel runs while it reads the library, and that can read and change anything the kernel keeps
@@ -231,13 +243,19 @@ statement shout
     words shout WORDS           // a whole line: shout hello
     hook line
         printf("%s\n", self->args[0]); fflush(stdout);
+
+mistake if                      // said when `if x > 0` cannot be read and `x > 0?` can
+    words if QUESTION
+    write QUESTION?
+    because a question is asked with a `?` at its end, not with `if`
 ```
 
 | Under an entry | Meaning |
 |---|---|
-| `words PATTERN` | how a statement or flag is written; names in capitals take the words in their places, each up to the next word of the pattern (a C hook reads them as `self->args[0]`, `[1]`, ... in order) |
+| `words PATTERN` | how a statement, flag or mistake is written; names in capitals take the words in their places, each up to the next word of the pattern (a C hook reads them as `self->args[0]`, `[1]`, ... in order) |
 | `hook define` | a language, modifier or flag: runs when a word is made, before its phrase is read |
 | `hook body` | a language: runs when the lines below a word are known (the kernel reads `given` lines itself) |
+| `write LINE`, `because TEXT` | a mistake: what a line written as its `words` means (with what its names took), and why; said when a line cannot be read, if LINE reads |
 | `hook line` | a statement: runs when its line is read |
 
 A hook is the body of `void hook(Hook *self)`, written against [src/deflang.h](src/deflang.h): the

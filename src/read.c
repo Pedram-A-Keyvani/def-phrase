@@ -755,7 +755,7 @@ static const char *reading_of(Program *program, const Scope *scope, const Line *
         Line tried = *line;
         tried.text = text;
         tried.below = (List){0};
-        if (block) push(&tried.below, line_of(line, "say 1"));
+        if (block) push(&tried.below, line_of(line, text)); /* only this line is read now: any line below will do */
         Scope more = {{0}, scope->parameters, {0}}; /* the names it would set, as a body's lines do */
         for (size_t i = 0; i < scope->names.length; i++) name_it(&more, scope->names.at[i], global_of(scope, i));
         List one = {0};
@@ -826,38 +826,72 @@ static void check_two_steps(const Reading *r) {
     }
 }
 
-/* a question written another way: `if x > 0`, `while x > 0`, `x > 0` with lines under it, `x = 1` */
+/* a question without its `?`, with the lines that run when it is true under it */
 static void check_question(const Reading *r) {
     const Line *line = r->line;
-    Tokens *tokens = (Tokens *)&r->tokens;
-    if (!tokens->length || is(tokens->at[tokens->length - 1], "?")) return;
-    bool block = line->below.length > 0;
-    /* `=` asks whether two values are the same; `is` sets a name */
-    Text same = {0};
-    for (int t = 0; t < tokens->length; t++) add(&same, "%s%s", t ? " " : "", is(tokens->at[t], "is") && t ? "=" : tokens_text(r, t, t + 1));
-    if (tokens->length > 1 && is(tokens->at[0], "if")) {
-        const char *asked = form("%s?", tokens_text(r, 1, tokens->length)), *same_asked = form("%s?", same.at + 3);
-        const char *then = block ? ", and the lines under it run when it is true" : ", with the lines that run when it is true under it";
-        if (reading_of(r->program, r->scope, line, asked, false))
-            FAIL_AT(line, tokens->at[0], "a question is asked with a `?` at its end, not with `if`: `%s`%s", asked, then);
-        if (strcmp(same_asked, asked) && reading_of(r->program, r->scope, line, same_asked, false))
-            FAIL_AT(line, tokens->at[0], "a question is asked with a `?` at its end, not with `if`, and `=` asks whether two "
-                    "values are the same (`is` sets a name): `%s`%s", same_asked, then);
+    if (!r->tokens.length || is(r->tokens.at[r->tokens.length - 1], "?") || !line->below.length) return;
+    if (reading_of(r->program, r->scope, line, form("%s?", line->text), false))
+        fail(line, "this is a question: end it with `?` (`%s?`), and the lines under it run when it is true", line->text);
+}
+
+/* whether the capitals of a mistake's words are a name of it, and which */
+static int place_of(const Mistake *mistake, const char *text) {
+    for (int t = 0; t < mistake->words.length; t++)
+        if (mistake->words.at[t].kind == WORD && !strcmp(mistake->words.at[t].text, text) && isupper((unsigned char)*text)) {
+            for (const char *c = text; *c; c++) if (!isupper((unsigned char)*c) && !isdigit((unsigned char)*c) && *c != '_') return -1;
+            return t;
+        }
+    return -1;
+}
+/* whether tokens FROM.. of the line are the mistake's words P..: each name in capitals takes one
+ * or more of them; TAKEN[p] is where name p ends */
+static bool written_as(const Reading *r, const Mistake *mistake, int p, int t, int *taken) {
+    if (p == mistake->words.length) return t == r->tokens.length;
+    Token word = mistake->words.at[p];
+    if (place_of(mistake, word.text) == p) {
+        for (int end = t + 1; end <= r->tokens.length; end++) {
+            taken[p] = end;
+            if (written_as(r, mistake, p + 1, end, taken)) return true;
+        }
+        return false;
     }
-    if (tokens->length >= 3 && is(tokens->at[1], "=") && tokens->at[0].kind == WORD && !block) {
-        const char *set = form("%s is %s", tokens->at[0].text, tokens_text(r, 2, tokens->length));
-        if (reading_of(r->program, r->scope, line, set, false))
-            FAIL_AT(line, tokens->at[1], "`=` asks whether two values are the same; a name is set with `is`: `%s`", set);
+    return t < r->tokens.length && r->tokens.at[t].kind != STRING && !strcmp(r->tokens.at[t].text, word.text) &&
+           written_as(r, mistake, p + 1, t + 1, taken);
+}
+/* a line written as a library says its words are often written wrong (`mistake`): what is meant,
+ * when that reads */
+static void check_mistakes(const Reading *r) {
+    const Line *line = r->line;
+    for (size_t m = 0; m < r->program->mistakes.length; m++) {
+        const Mistake *mistake = r->program->mistakes.at[m];
+        bool reached = line->source == mistake->home;
+        for (size_t u = 0; !reached && u < line->source->uses.length; u++) reached = line->source->uses.at[u] == mistake->home;
+        int taken[64] = {0};
+        if (!reached || mistake->words.length > 64 || !written_as(r, mistake, 0, 0, taken)) continue;
+        /* WRITE, with what each name took */
+        Line meant = *line;
+        Tokens write = tokens_of(&meant, mistake->write);
+        Text out = {0};
+        add(&out, "%s", "");
+        int done = 0;
+        for (int t = 0; t < write.length; t++) {
+            int p = write.at[t].kind == WORD ? place_of(mistake, write.at[t].text) : -1;
+            if (p < 0) continue;
+            int from = 0;
+            for (int q = 0; q < p; q++) from = place_of(mistake, mistake->words.at[q].text) == q ? taken[q] : from + 1;
+            add(&out, "%.*s%s", write.at[t].at - done, mistake->write + done, tokens_text(r, from, taken[p]));
+            done = write.at[t].at + write.at[t].length;
+        }
+        add(&out, "%s", mistake->write + done);
+        if (!reading_of(r->program, r->scope, line, out.at, line->below.length > 0)) continue;
+        Token first = r->tokens.at[0]; /* the first of its own words */
+        for (int p = 0, t = 0; p < mistake->words.length; p++) {
+            if (place_of(mistake, mistake->words.at[p].text) == p) { t = taken[p]; continue; }
+            first = r->tokens.at[t];
+            break;
+        }
+        FAIL_AT(line, first, "%s: `%s`", mistake->because, out.at);
     }
-    if (tokens->length > 1 && is(tokens->at[0], "while")) {
-        const char *loop = form("repeat %s", line->text);
-        if (reading_of(r->program, r->scope, line, loop, true))
-            FAIL_AT(line, tokens->at[0], "a loop that runs while a question is true is written `%s`, with its lines under it", loop);
-    }
-    if (!reading_of(r->program, r->scope, line, form("%s?", line->text), false)) return;
-    if (block) fail(line, "this is a question: end it with `?` (`%s?`), and the lines under it run when it is true", line->text);
-    fail(line, "this line asks a question and does nothing with its answer: end it with `?` and put lines under it, "
-               "or write `ACTION when %s`", line->text);
 }
 
 /* a word that takes lines under it, without them: `repeat 3 times` */
@@ -974,16 +1008,28 @@ static void check_ends(const Reading *r) {
     }
 }
 
-/* a definition in a file with no language for it */
-static void check_language(const Reading *r) {
-    if (!r->tokens.length || !r->line->below.length || (!is(r->tokens.at[0], "def") && !is(r->tokens.at[0], "machine"))) return;
-    FAIL_AT(r->line, r->tokens.at[0], "`%s` starts a word only in a file that uses the language it is written in: "
-            "`use` the library's `languages` first", r->tokens.at[0].text);
+/* a line that starts with an entry (`def`, `shared`) of a library the file does not use */
+static void check_entries(const Reading *r) {
+    const Line *line = r->line;
+    Program *all = load_all();
+    for (size_t d = 0; d < all->declared.length; d++) {
+        const Declared *entry = all->declared.at[d];
+        size_t length = strlen(entry->name);
+        if (strcmp(entry->kind, "language") && strcmp(entry->kind, "statement")) continue;
+        if (strncmp(line->text, entry->name, length) || (line->text[length] && line->text[length] != ' ')) continue;
+        if (!entry->home) continue;
+        bool used = !strcmp(line->source->path, entry->home->path); /* load_all reads its own copy of each file */
+        for (size_t u = 0; !used && u < line->source->uses.length; u++) used = !strcmp(((Source *)line->source->uses.at[u])->path, entry->home->path);
+        if (used) continue;
+        FAIL_AT(line, r->tokens.at[0], "`%s` is a %s of %s, which this file does not use: `use %s`", entry->name, entry->kind,
+                use_name(line->file, entry->home->path), use_name(line->file, entry->home->path));
+    }
 }
 
 static void say_why(Reading *r) {
-    check_language(r);
+    check_entries(r);
     check_brackets(r);
+    check_mistakes(r);
     check_question(r);
     check_block(r);
     check_two_steps(r);

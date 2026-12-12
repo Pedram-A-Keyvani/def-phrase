@@ -1,0 +1,10 @@
+// a mistake whose meaning does not read either is not said: the line gets what the compiler finds
+use lib/languages
+use lib/console
+
+mistake double
+    words double AMOUNT
+    write say AMOUNT tripled
+    because nothing here triples
+
+double 4

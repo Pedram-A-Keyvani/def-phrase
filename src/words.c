@@ -13,10 +13,11 @@
  * def-lang, with `name` the table of the word being made (`hook define WORD`). */
 typedef struct { Line *code; int id; HookFunction function; const char *name; const char **arguments; } Slot;
 typedef struct {
-    const char *kind, *name; /* `language`, `modifier`, `statement` or `flag`; one or more words */
+    const char *kind, *name; /* `language`, `modifier`, `statement`, `flag` or `mistake`; one or more words */
     Tokens words;            /* how a statement or flag is written: its name, or its `words` */
     const char *arguments[8]; /* the names in capitals in its `words`, in order: what a hook calls each */
     Slot *define, *body, *line;
+    const char *write, *because; /* a mistake: what is meant, and why */
     Source *home;            /* the file that declared it: it reaches that file and those that use it */
 } Entry;
 typedef struct { Program *program; List loaded; List entries, pending; int slots; Word *last; /* the word defined last */ const char *app, *app_folder; } Loading;
@@ -198,9 +199,13 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
     for (size_t i = 0; i < line->below.length; i++) {
         Line *field = line->below.at[i];
         const char *rest, *name;
-        bool word = !strcmp(kind, "statement") || !strcmp(kind, "flag");
-        if (starts(field->text, "words", &rest)) {
-            if (!word) fail(field, "only a statement or a flag is written with `words`");
+        bool word = !strcmp(kind, "statement") || !strcmp(kind, "flag") || !strcmp(kind, "mistake");
+        bool mistake = !strcmp(kind, "mistake");
+        if (mistake && starts(field->text, "write", &rest)) entry->write = rest;
+        else if (mistake && starts(field->text, "because", &rest)) entry->because = rest;
+        else if (mistake && !starts(field->text, "words", &rest)) fail(field, "a mistake has `words`, `write` and `because`");
+        else if (starts(field->text, "words", &rest)) {
+            if (!word) fail(field, "only a statement, a flag or a mistake is written with `words`");
             entry->words = tokens_of(field, rest);
             for (int t = 0, n = 0; t < entry->words.length; t++)
                 if (is_argument(entry->words.at[t]) && entry->words.at[t].kind == WORD) {
@@ -219,10 +224,19 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
         } else fail(field, "an entry has `words` and hooks: `hook define`, `hook body` or `hook line`");
     }
     if (!strcmp(kind, "statement") && !entry->line) fail(line, "a statement needs `hook line`");
+    if (!strcmp(kind, "mistake")) {
+        if (!entry->write || !entry->because) fail(line, "a mistake needs `write`, what the line means, and `because`, why");
+        Mistake *mistake = take(sizeof *mistake);
+        *mistake = (Mistake){entry->words, entry->write, entry->because, entry->home};
+        push(&loading->program->mistakes, mistake);
+    }
+    Declared *known = take(sizeof *known);
+    *known = (Declared){kind, name, entry->home};
+    push(&loading->program->declared, known);
     push(&loading->entries, entry);
 }
 static bool declared(Loading *loading, Line *line) {
-    static const char *kinds[] = {"language", "modifier", "statement", "flag"};
+    static const char *kinds[] = {"language", "modifier", "statement", "flag", "mistake"};
     for (size_t k = 0; k < sizeof kinds / sizeof *kinds; k++) {
         const char *rest;
         if (!starts(line->text, kinds[k], &rest)) continue;

@@ -80,11 +80,17 @@ typedef struct {
     const char *state; /* the sections that are the kernel's: words, entries */
     const char *told;  /* `self` as the last run while compiling gave it back */
     List made;   /* of Word: words made for one use of a word that takes words as written */
+    List mistakes; /* of Mistake: how lines are written wrong, as the libraries declare */
+    List declared; /* of Declared: every entry, to say which file a line wants */
     bool reached_only; /* run while compiling: read only the bodies the lines come to */
     long version;      /* counts words made and changed */
     List globals;      /* of Global */
     struct Source *top; /* the file that was asked for */
 } Program;
+/* `mistake NAME`: a line written as WORDS (names in capitals take one or more words) means
+ * WRITE, for the reason BECAUSE; it reaches the file that declares it and the files that use it */
+typedef struct { Tokens words; const char *write, *because; struct Source *home; } Mistake;
+typedef struct { const char *kind, *name; struct Source *home; } Declared;
 /* a name that words share while the app runs: one C variable */
 typedef struct { const char *name; struct Source *home; unsigned kinds; int number; bool set_by_words; } Global;
 Program *load(const char *file, const char *app);

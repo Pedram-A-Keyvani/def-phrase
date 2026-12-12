@@ -1,3 +1,3 @@
-error-entries-undeclared.def, line 1: `def` starts a word only in a file that uses the language it is written in: `use` the library's `languages` first
+error-entries-undeclared.def, line 1: `def` is a language of lib/languages, which this file does not use: `use lib/languages`
     def double A0
     ^^^

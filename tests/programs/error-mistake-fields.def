@@ -1,0 +1,6 @@
+// a mistake says what is meant and why
+use lib/console
+
+mistake double
+    words double AMOUNT
+    write say AMOUNT
