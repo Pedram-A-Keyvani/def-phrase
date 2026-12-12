@@ -71,7 +71,13 @@ bool build_c(const char *c, const char *out, const char *flags) {
     return !status;
 }
 
+#ifndef DEFLANG_VERSION
+#define DEFLANG_VERSION "unknown" /* built without make */
+#endif
+
 int main(int count, char **arguments) {
+    if (count == 2 && (!strcmp(arguments[1], "--version") || !strcmp(arguments[1], "version")))
+        return printf("deflang %s\n", DEFLANG_VERSION) < 0;
     /* arguments: how many words the command takes with its name; `optional` means PROGRAM may be left out,
      * and then it is the package in the current folder */
     static const struct { const char *name; int arguments; bool optional; const char *usage; } commands[] = {
@@ -88,6 +94,7 @@ int main(int count, char **arguments) {
     if (!known || (count != commands[chosen].arguments && !tabs && !left_out && !named)) {
         fputs("usage:", stderr);
         for (size_t i = 0; i < sizeof commands / sizeof *commands; i++) fprintf(stderr, "%s deflang %s\n", i ? "      " : "", commands[i].usage);
+        fputs("       deflang --version\n", stderr);
         return 2;
     }
     bool finding = known && !strcmp(commands[chosen].name, "find");

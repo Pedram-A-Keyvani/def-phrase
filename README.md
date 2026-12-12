@@ -49,6 +49,7 @@ Every command is `deflang COMMAND PROGRAM`. PROGRAM is a `.def` file, or a folde
 | `deflang remove PROGRAM PACKAGE` | takes a package off the app |
 | `deflang install PROGRAM` | fetches the packages the app needs |
 | `deflang list PROGRAM` | lists the packages it is built with, and their versions |
+| `deflang --version` | says which compiler this is: the tag it was built from (`v0.1.0`), or else its commit; `-dirty` when it had changes not committed |
 
 Sample programs are in [deflang-sample](https://github.com/Pedram-A-Keyvani/deflang-sample).
 To test the compiler: `make -C deflang-c check`.
