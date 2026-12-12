@@ -19,6 +19,22 @@ const char *kernel_home(void) { /* where src/ and runtime/ are */
     if (slash) *slash = 0;
     return copy(path, strlen(path));
 }
+/* the C compiler: CC, else gcc, else cc (Termux, and systems where only clang is there) */
+const char *c_compiler(void) {
+    const char *set = getenv("CC"), *path = getenv("PATH");
+    if (set && *set) return set;
+    char *folders = copy(path ? path : "", strlen(path ? path : ""));
+    for (char *folder = strtok(folders, ":"); folder; folder = strtok(NULL, ":"))
+        if (*folder && !access(form("%s/gcc", folder), X_OK)) return "gcc";
+    return "cc";
+}
+/* a folder for what is built and run once: in TMPDIR (Termux has no /tmp), else /tmp */
+static char *temporary_folder(void) {
+    const char *set = getenv("TMPDIR");
+    char *folder = form("%s/deflang-XXXXXX", set && *set ? set : "/tmp");
+    if (!mkdtemp(folder)) fail(NULL, "cannot make a temporary folder in %s: set TMPDIR to a folder you can write to", set && *set ? set : "/tmp");
+    return folder;
+}
 static int wait_for(char **arguments) {
     pid_t child = fork();
     if (child < 0) fail(NULL, "cannot start %s", arguments[0]);
@@ -32,11 +48,11 @@ static int wait_for(char **arguments) {
     return WIFEXITED(status) ? WEXITSTATUS(status) : 128;
 }
 bool build_c(const char *c, const char *out, const char *flags) {
-    const char *source = form("%s.c", out), *cc = getenv("CC");
+    const char *source = form("%s.c", out);
     FILE *file = fopen(source, "w");
     if (!file || fputs(c, file) < 0 || fclose(file)) fail(NULL, "cannot write %s", source);
     List arguments = {0};
-    push(&arguments, (void *)(cc ? cc : "gcc"));
+    push(&arguments, (void *)c_compiler());
     /* Some Intel processors run a loop at half speed when a jump crosses a 32-byte
      * boundary of the code. This asks the assembler to keep jumps clear of them. */
 #if defined(__x86_64__) || defined(__i386__)
@@ -122,11 +138,10 @@ int main(int count, char **arguments) {
     if (!strcmp(arguments[1], "c")) return fputs(c, stdout) < 0;
     if (!strcmp(arguments[1], "build")) {
         const char *out = count > 3 ? arguments[3] : "program";
-        if (!build_c(c, out, getenv("DEFLANG_CFLAGS"))) fail(NULL, "gcc could not compile the program");
+        if (!build_c(c, out, getenv("DEFLANG_CFLAGS"))) fail(NULL, "%s could not compile the program", c_compiler());
         return 0;
     }
-    char folder[] = "/tmp/deflang-XXXXXX";
-    if (!mkdtemp(folder)) fail(NULL, "cannot make a temporary folder");
+    char *folder = temporary_folder();
     const char *out = form("%s/program", folder);
     int status = 1;
     if (build_c(c, out, getenv("DEFLANG_CFLAGS"))) {

@@ -5,7 +5,8 @@ small and written in C; the words are in libraries.
 
 ## Install
 
-It needs Linux, `git`, `make` and `gcc`.
+It needs Linux, `git`, `make` and a C compiler: `CC` if it is set, else `gcc`, else `cc` (clang
+will do).
 
 ```console
 git clone https://github.com/Pedram-A-Keyvani/deflang-c.git
@@ -15,6 +16,11 @@ make -C deflang-c install
 This builds the compiler and links it as `deflang` in `~/.local/bin`, which must be on your PATH.
 `make -C deflang-c uninstall` removes the link. The compiler has no words of its own: they come
 from packages, which an app lists (see [Packages](#packages)).
+
+**On Android, in Termux:** `pkg install git make clang`, and keep the folders in Termux's own home
+(`~`), not in shared storage (`/storage/emulated/0`, `~/storage/...`): Android runs no program from
+there, so neither `deflang` nor the apps it builds would start. `deflang run` builds in `TMPDIR`,
+which Termux sets.
 
 ## Start
 
@@ -261,7 +267,7 @@ mistake if                      // said when `if x > 0` cannot be read and `x > 
 A hook is the body of `void hook(Hook *self)`, written against [src/deflang.h](src/deflang.h): the
 word being made (`takes`, `naming`, `blocks`, `inside`, `does`, `reads`, `versions`), the word
 before it, its phrase, its lines, what `words` took, lines to read in its place (`replace`), and
-every function of the kernel. The C of a library's hooks is compiled once, with `gcc`, into
+every function of the kernel. The C of a library's hooks is compiled once, with the C compiler, into
 `~/.cache/deflang` (or `DEFLANG_CACHE`), named by a hash of the C and of `deflang.h`; a library
 whose hooks have not changed costs a `dlopen`, a few milliseconds.
 

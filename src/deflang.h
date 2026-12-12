@@ -96,7 +96,8 @@ typedef struct { const char *name; struct Source *home; unsigned kinds; int numb
 Program *load(const char *file, const char *app);
 /* writes every phrase the file's lines are read with: tabbed for a tool, else to be read */
 void list_words(Program *program, bool tabbed);
-Program *load_all(void); /* every library of every package, to say which one a line wants */
+Program *load_all(void);
+const char *c_compiler(void); /* main.c: CC, else gcc, else cc */ /* every library of every package, to say which one a line wants */
 const char *phrase_text(const Word *word, size_t k); /* the k-th phrase of a word, as written */
 
 /* hooks: C that an entry (`language`, `modifier`, `statement`, `flag`) of a library runs while

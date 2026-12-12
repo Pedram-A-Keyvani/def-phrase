@@ -42,8 +42,7 @@ void *plugin_open(const char *source) {
         const char *c = form("%s/hooks-%016llx.c", folder, hash), *temporary = form("%s.%d", library, (int)getpid());
         FILE *file = fopen(c, "w");
         if (!file || fputs(source, file) < 0 || fclose(file)) fail(NULL, "cannot write %s", c);
-        const char *cc = getenv("CC");
-        char *arguments[] = {(char *)(cc ? cc : "gcc"), "-std=gnu17", "-D_GNU_SOURCE", "-O1", "-w", "-shared", "-fPIC", "-I", (char *)form("%s/src", home), (char *)c, "-o", (char *)temporary, NULL};
+        char *arguments[] = {(char *)c_compiler(), "-std=gnu17", "-D_GNU_SOURCE", "-O1", "-w", "-shared", "-fPIC", "-I", (char *)form("%s/src", home), (char *)c, "-o", (char *)temporary, NULL};
         pid_t child = fork();
         if (child < 0) fail(NULL, "cannot start the C compiler");
         if (!child) { execvp(arguments[0], arguments); _exit(127); }
