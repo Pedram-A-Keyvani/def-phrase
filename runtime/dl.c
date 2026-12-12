@@ -59,13 +59,13 @@ static void part_free(dl_text t) { free(t); }
 static dl_text spare; /* chained through `owner` */
 static dl_text part_new(void) {
     if (!spare) {
-        enum { MANY = 1 << 16 }; /* 2 MB, in the places huge pages make the splitting faster */
-        struct dl_text_object *block = aligned_alloc((size_t)2 << 20, MANY * sizeof *block);
+        enum { DL_MANY = 1 << 16 }; /* 2 MB, in the places huge pages make the splitting faster */
+        struct dl_text_object *block = aligned_alloc((size_t)2 << 20, DL_MANY * sizeof *block);
         if (!block) dl_error(NULL, "out of memory");
 #ifdef MADV_HUGEPAGE
-        madvise(block, MANY * sizeof *block, MADV_HUGEPAGE);
+        madvise(block, DL_MANY * sizeof *block, MADV_HUGEPAGE);
 #endif
-        for (int i = 0; i < MANY; i++) block[i].owner = spare, spare = &block[i];
+        for (int i = 0; i < DL_MANY; i++) block[i].owner = spare, spare = &block[i];
     }
     dl_text t = spare;
     spare = t->owner;
@@ -102,12 +102,12 @@ dl_list dl_list_new(void) {
 /* A list of many items is one great buffer. Past a few megabytes it is mapped on its own,
  * so growing it moves no bytes and the system can back it with huge pages. */
 #if defined(MADV_HUGEPAGE) && defined(MREMAP_MAYMOVE) && !defined(__SANITIZE_ADDRESS__)
-enum { BIG = 4 << 20, HUGE = 2 << 20 };
-static size_t whole_pages(size_t n) { return (n + HUGE - 1) & ~(size_t)(HUGE - 1); }
+enum { DL_MAPPED = 4 << 20, DL_HUGE_PAGE = 2 << 20 }; /* DL_: Android's math.h has a HUGE */
+static size_t whole_pages(size_t n) { return (n + DL_HUGE_PAGE - 1) & ~(size_t)(DL_HUGE_PAGE - 1); }
 static void *dl_buffer_grow(void *old, size_t was, size_t now) {
-    if (now < BIG) return dl_allocate(old, now, 1);
+    if (now < DL_MAPPED) return dl_allocate(old, now, 1);
     void *p;
-    if (was >= BIG) p = mremap(old, whole_pages(was), whole_pages(now), MREMAP_MAYMOVE);
+    if (was >= DL_MAPPED) p = mremap(old, whole_pages(was), whole_pages(now), MREMAP_MAYMOVE);
     else {
         p = mmap(NULL, whole_pages(now), PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
         if (p != MAP_FAILED) {
@@ -120,7 +120,7 @@ static void *dl_buffer_grow(void *old, size_t was, size_t now) {
     return p;
 }
 static void dl_buffer_free(void *p, size_t bytes) {
-    if (bytes >= BIG) munmap(p, whole_pages(bytes)); else free(p);
+    if (bytes >= DL_MAPPED) munmap(p, whole_pages(bytes)); else free(p);
 }
 #else
 static void *dl_buffer_grow(void *old, size_t was, size_t now) { return dl_allocate(old, now, 1); }
@@ -319,19 +319,19 @@ bool dl_next_other(dl_value items, size_t *at, size_t *size, dl_value *item, con
 }
 
 /* ---- printing */
-#define NUMBER_ROOM 40
+#define DL_NUMBER_ROOM 40
 /* writes the shortest digits that read back the same into s; gives their length */
-static size_t number_text(char s[NUMBER_ROOM], double f) {
-    if (isfinite(f) && f == trunc(f) && fabs(f) < 1e16) return (size_t)snprintf(s, NUMBER_ROOM, "%.0f", f == 0 ? 0.0 : f);
+static size_t number_text(char s[DL_NUMBER_ROOM], double f) {
+    if (isfinite(f) && f == trunc(f) && fabs(f) < 1e16) return (size_t)snprintf(s, DL_NUMBER_ROOM, "%.0f", f == 0 ? 0.0 : f);
     int length = 0;
     for (int digits = 1; digits <= 17; digits++) {
-        length = snprintf(s, NUMBER_ROOM, "%.*g", digits, f);
+        length = snprintf(s, DL_NUMBER_ROOM, "%.*g", digits, f);
         if (strtod(s, NULL) == f) break;
     }
     return (size_t)length;
 }
 static void write_number(FILE *out, double f) {
-    char s[NUMBER_ROOM];
+    char s[DL_NUMBER_ROOM];
     fwrite(s, 1, number_text(s, f), out);
 }
 static void write_value(FILE *out, dl_value v, bool inside) {
@@ -366,7 +366,7 @@ dl_text dl_shown(dl_value v) {
     if (v.tag == DL_TEXT) { dl_keep(v); return v.as.text; }
     /* a number needs no stream */
     if (v.tag == DL_INT || v.tag == DL_FLOAT) {
-        char s[NUMBER_ROOM];
+        char s[DL_NUMBER_ROOM];
         return dl_text_new(s, v.tag == DL_INT ? (size_t)snprintf(s, sizeof s, "%lld", (long long)v.as.i) : number_text(s, v.as.f));
     }
     char *data = NULL;
