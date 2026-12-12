@@ -1,2 +1,12 @@
-error-tie.def, line 5: `VALUE shouted` is a word of ./ties/one.def:3 and of ./ties/two.def:3, and this line reads the same with either: use one of them, or give one another phrase
+error-tie.def, line 5: `VALUE shouted` is two words here
     say 1 shouted
+Two words are written `VALUE shouted`, and this line could mean either:
+  ties/one's, at ./ties/one.def:3:
+      def VALUE shouted
+          VALUE
+  ties/two's, at ./ties/two.def:3:
+      def VALUE shouted
+          VALUE
+To fix it, choose one:
+  - use only one of ties/one and ties/two in this file
+  - or put the lines that want each in a file of their own, which uses only that library

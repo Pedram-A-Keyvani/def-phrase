@@ -613,6 +613,101 @@ static bool same_shape(const Word *a, const Word *b) {
     }
     return true;
 }
+/* ---- two words written alike: what each is, and how to keep one */
+
+/* the first line of the comment just above line NUMBER of a file: what its writer says the word does */
+static const char *comment_above(const char *path, int number) {
+    FILE *file = fopen(path, "rb");
+    if (!file) return "";
+    Text said = {0};
+    char *buffer = NULL;
+    size_t room = 0;
+    for (int at = 1; at < number && getline(&buffer, &room, file) >= 0; at++) {
+        const char *text = buffer + strspn(buffer, " \t");
+        if (strncmp(text, "//", 2)) { said.length = 0; continue; }
+        text += 2 + (text[2] == ' ');
+        if (!said.length) add(&said, "%.*s", (int)strcspn(text, "\r\n"), text);
+    }
+    free(buffer);
+    fclose(file);
+    return said.length ? said.at : "";
+}
+/* a kind as `given` writes it (`int or float`), in words */
+static const char *kinds_in_words(const char *kinds) {
+    static const char *words[][2] = {{"value", "any value"}, {"int", "a whole number"}, {"float", "a number"}, {"bool", "true or false"},
+                                     {"text", "a text"}, {"list", "a list"}, {"table", "a table"}, {"range", "a range"}, {"nothing", "nothing"}};
+    Text out = {0};
+    add(&out, "%s", "");
+    for (const char *at = kinds; *at;) {
+        size_t length = strcspn(at, " ");
+        const char *said = copy(at, length);
+        for (size_t k = 0; k < sizeof words / sizeof *words; k++)
+            if (!strcmp(said, words[k][0])) said = words[k][1];
+        add(&out, "%s", said);
+        at += length;
+        if (*at) add(&out, " "), at++;
+    }
+    return out.at;
+}
+/* the library a word is in, as this line's file would `use` it */
+static const char *library_of(const Line *line, const Word *word) {
+    const char *path = word->line->source->path;
+    if (package_of(path) != package_of(line->file)) return use_name(line->file, path);
+    const char *file = word->line->file;
+    if (!strncmp(file, "./", 2)) file += 2;
+    size_t length = strlen(file);
+    return length > 4 && !strcmp(file + length - 4, ".def") ? copy(file, length - 4) : file;
+}
+/* where a word is, what its writer says of it, and what it does: its versions, or its first lines */
+static void tell_word(Text *out, const Line *line, const Word *word, bool mine) {
+    const char *file = word->line->file;
+    if (mine) add(out, "\n  yours, at %s:%d:", file, word->line->number);
+    else add(out, "\n  %s's, at %s:%d:", library_of(line, word), file, word->line->number);
+    const char *comment = comment_above(file, word->line->number);
+    if (*comment) add(out, "\n      %s", comment);
+    if (word->does == CCODE) {
+        for (size_t v = 0; v < word->versions.length; v++) {
+            const Version *version = word->versions.at[v];
+            add(out, "\n      given ");
+            for (int k = 0; k < word->takes; k++) add(out, "%s%s", k ? ", " : "", kinds_in_words(version->given[k]));
+            add(out, ", it gives ");
+            for (size_t k = 0; k < version->among.length; k++)
+                add(out, "%s%s", k ? " or " : "", kinds_in_words(version->among.at[k]));
+            if (!version->among.length) add(out, "%s", version->gives ? kinds_in_words(version->gives) : "nothing");
+        }
+        return;
+    }
+    add(out, "\n      %s", word->line->text);
+    const List *below = &word->line->below;
+    for (size_t k = 0; k < below->length && k < 3; k++) add(out, "\n          %s", ((Line *)below->at[k])->text);
+    if (below->length > 3) add(out, "\n          ...");
+}
+/* two words with the same phrase, both seen by this line: say what each does, and how to keep one */
+static _Noreturn void two_alike(const Line *line, const Word *a, const Word *b) {
+    if (b->line->source == line->source && a->line->source != line->source) { const Word *t = a; a = b, b = t; }
+    bool mine = a->line->source == line->source, both_mine = mine && b->line->source == line->source;
+    const char *phrase = phrase_text(a, 0);
+    Text out = {0};
+    add(&out, "Two words are written `%s`, and this line could mean either:", phrase);
+    tell_word(&out, line, a, mine);
+    tell_word(&out, line, b, both_mine);
+    add(&out, "\nTo fix it, choose one:");
+    if (both_mine)
+        add(&out, "\n  - remove one of them (line %d or line %d)\n  - or give one a phrase of its own, and write that phrase where you mean it",
+            a->line->number, b->line->number);
+    else if (mine) {
+        const char *library = library_of(line, b);
+        add(&out, "\n  - to use %s's: remove yours (line %d)", library, a->line->number);
+        add(&out, "\n  - to keep yours: give it a phrase of its own on line %d, and write that phrase where you mean it", a->line->number);
+        add(&out, "\n  - or, when this file needs nothing else from %s: remove `use %s`", library, library);
+    } else {
+        const char *first = library_of(line, a), *second = library_of(line, b);
+        add(&out, "\n  - use only one of %s and %s in this file", first, second);
+        add(&out, "\n  - or put the lines that want each in a file of their own, which uses only that library");
+    }
+    note(out.at);
+    fail(line, "`%s` is two words here", phrase);
+}
 /* the one reading among these; NULL for none; an error for two */
 static Node *chosen(Reading *r, List *found) {
     if (!found->length) return NULL;
@@ -620,8 +715,7 @@ static Node *chosen(Reading *r, List *found) {
         Alt *a = found->at[0], *b = found->at[1];
         if (!strcmp(a->pretty, b->pretty)) unlike(&a, &b);
         if (!strcmp(a->pretty, b->pretty) && a->word && b->word && a->word != b->word && same_shape(a->word, b->word))
-            fail(r->line, "`%s` is a word of %s:%d and of %s:%d, and this line reads the same with either: use one of them, or give one another phrase",
-                 phrase_text(a->word, 0), a->word->line->file, a->word->line->number, b->word->line->file, b->word->line->number);
+            two_alike(r->line, a->word, b->word);
         if (!strcmp(a->pretty, b->pretty) && a->word && b->word && a->word != b->word)
             fail(r->line, "two words read this equally well: %s:%d and %s:%d", a->word->line->file, a->word->line->number, b->word->line->file, b->word->line->number);
         fail(r->line, "this line reads two ways: %s, and %s. Say which with brackets, a comma, or a name for a part", a->pretty, b->pretty);
