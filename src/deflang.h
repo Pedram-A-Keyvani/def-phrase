@@ -83,6 +83,7 @@ typedef struct {
     List made;   /* of Word: words made for one use of a word that takes words as written */
     List mistakes; /* of Mistake: how lines are written wrong, as the libraries declare */
     List declared; /* of Declared: every entry, to say which file a line wants */
+    List choosers; /* of Chooser: the statements that choose between words written alike */
     bool reached_only; /* run while compiling: read only the bodies the lines come to */
     long version;      /* counts words made and changed */
     List globals;      /* of Global */
@@ -92,6 +93,12 @@ typedef struct {
  * WRITE, for the reason BECAUSE; it reaches the file that declares it and the files that use it */
 typedef struct { Tokens words; const char *write, *because; struct Source *home; } Mistake;
 typedef struct { const char *kind, *name; struct Source *home; } Declared;
+/* A statement whose line says which file's word to take where two words are written alike: the
+ * fact `prefer` for the lines after it in its block, `prefer below` for the lines under it, and
+ * `prefer within` for the words `part` takes, in brackets. `files` names them, first the one
+ * taken first; it and `part` are as the hook wrote them, the names of `words` in them. */
+typedef enum { PREFER_AFTER, PREFER_BELOW, PREFER_WITHIN } Prefers;
+typedef struct { Tokens words; const char *names[8]; Prefers prefers; const char *files, *part; struct Source *home; } Chooser;
 /* a name that words share while the app runs: one C variable */
 typedef struct { const char *name; struct Source *home; unsigned kinds; int number; bool set_by_words; } Global;
 Program *load(const char *file, const char *app);

@@ -1,0 +1,6 @@
+use lib/console
+use lib/math
+use lib/statements
+
+from lib/math:
+say 2 + 5

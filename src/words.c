@@ -190,6 +190,29 @@ static Slot *slot_of(Loading *loading, Line *line, const char *name, const char 
     if (!name) push(&loading->pending, slot);
     return slot;
 }
+/* A statement whose hook says which file's word to take where two are written alike: the kernel
+ * keeps it, to know such a line wherever it is, under a question or in a word too. */
+static const char *const PREFERS[] = {"prefer", "prefer below", "prefer within"};
+static void chooser_of(Program *program, const Entry *entry) {
+    if (!entry->line || !entry->line->name) return;
+    Chooser chooser = {entry->words, {0}, PREFER_AFTER, NULL, NULL, entry->home};
+    memcpy(chooser.names, entry->arguments, sizeof chooser.names);
+    const List *lines = &entry->line->code->below;
+    for (size_t i = 0; i < lines->length; i++) {
+        const Line *line = lines->at[i];
+        Tokens t = tokens_of(line, line->text);
+        if (t.length != 6 || strcmp(t.at[0].text, entry->line->name) || strcmp(t.at[1].text, "[") || t.at[2].kind != STRING || strcmp(t.at[4].text, "is")) continue;
+        const char *fact = t.at[2].text, *value = t.at[5].text;
+        for (int k = 0; k < 3; k++)
+            if (!strcmp(fact, PREFERS[k])) chooser.prefers = (Prefers)k, chooser.files = value;
+        if (!strcmp(fact, "part")) chooser.part = value;
+    }
+    if (!chooser.files) return;
+    if ((chooser.prefers == PREFER_WITHIN) != (chooser.part != NULL)) fail(entry->line->code, "`prefer within` goes with `part`: the words in the brackets that are read");
+    Chooser *kept = take(sizeof *kept);
+    *kept = chooser;
+    push(&program->choosers, kept);
+}
 static void declare(Loading *loading, Line *line, const char *kind, const char *name) {
     Entry *entry = take(sizeof *entry);
     entry->kind = kind, entry->name = name;
@@ -230,6 +253,7 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
         *mistake = (Mistake){entry->words, entry->write, entry->because, entry->home};
         push(&loading->program->mistakes, mistake);
     }
+    if (!strcmp(kind, "statement")) chooser_of(loading->program, entry);
     Declared *known = take(sizeof *known);
     *known = (Declared){kind, name, entry->home};
     push(&loading->program->declared, known);
@@ -759,6 +783,11 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
     if (!hook->word) { /* a statement's line */
         if (!strcmp(fact, "shared c") && !adding) { if (yes) push(&hook->program->shared, hook->line); }
         else if (!strcmp(fact, "shares") && !adding) { if (yes) shares(hook); }
+        else if ((!strcmp(fact, "prefer") || !strcmp(fact, "prefer below")) && !adding) {
+            if (!hook->in_program) fail(line, "a library holds words only: write this in a program, or in a word");
+            push(&hook->program->main, hook->line); /* read in its place, with the lines of the program */
+        }
+        else if ((!strcmp(fact, "prefer within") || !strcmp(fact, "part")) && !adding) fail(line, "this is written in brackets on a line: (... from NAME)");
         else fail(line, "a statement's line has no fact `%s` that can be set to `%s`", fact, value);
         return;
     }

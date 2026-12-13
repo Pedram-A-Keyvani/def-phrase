@@ -153,6 +153,28 @@ x = 1                `=` asks whether two values are the same; a name is set wit
 All of it is tried only once a line has failed, so a program that compiles is read as before.
 When nothing explains it, it says no word fits the line, with the phrases closest to it.
 
+### Two words written alike
+
+When two files a line sees both have a word written `A + B`, and the line reads the same with
+either, the compiler stops. It says whose each word is, the first line of the comment above it,
+what it takes and gives or its first lines, and how to choose. A library declares how a line
+chooses, as statements whose facts the compiler acts on (see deflang-lib's ENTRIES.md);
+deflang-lib's `statements` say:
+
+```
+use lib/statements
+
+say (2 + 5 from lib/math)     the words in the brackets take lib/math's
+from lib/vectors:             the lines under it take lib/vectors'
+    say A + B
+prefer lib/math, lib/vectors  the lines after it in its block take lib/math's, else lib/vectors'
+say C + D
+```
+
+The nearest choice comes first: the brackets, then the lines a choice is over, and a `prefer`
+holds until another one in its block. A file chooses itself by its own name. It is all decided
+while compiling: the C is what it would be with only the chosen word.
+
 ### Clean words
 
 A word is either **vocabulary**, about the subject and said again and again (`the total of HAND`,

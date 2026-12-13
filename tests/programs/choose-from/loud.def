@@ -1,0 +1,5 @@
+use lib/languages
+use lib/joined
+
+def VALUE shouted
+    VALUE "!"

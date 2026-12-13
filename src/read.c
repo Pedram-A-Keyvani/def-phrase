@@ -8,7 +8,23 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-typedef struct Reading { Program *program; Scope *scope; Line *line; Tokens tokens; List **memo; char *done; long steps; } Reading;
+/* Which library's word to take where two words are written alike: `prefer A, B` for the lines after it,
+ * `from A:` for the lines under it, `(... from A)` inside the brackets. The nearest choice comes first. */
+typedef struct Choice {
+    List sources;               /* of Source, the first preferred */
+    const struct Choice *outer; /* the choice around this one */
+    const Source *seen_from;    /* the file whose lines `hidden` was worked out for */
+    char *hidden;               /* for each word: another word written alike comes first */
+} Choice;
+typedef struct { int open, start, end; Choice *choice; } Chosen; /* a bracket that chooses: where it opens, and the part read in it */
+#define MOST_CHOSEN 16
+typedef struct Reading {
+    Program *program; Scope *scope; Line *line; Tokens tokens; List **memo; char *done; long steps;
+    Choice *choice; /* what the line's place chose */
+    Chosen chosen[MOST_CHOSEN];
+    int chosen_count;
+} Reading;
+static Choice *preferred; /* the choice for the lines being read now */
 
 static int made; /* nodes, so far */
 int node_count(void) { return made; }
@@ -211,6 +227,7 @@ struct Alt {
 #define MOST_READINGS 96
 static List *readings(Reading *r, int from, int to);
 static Node *built(Reading *r, Alt *alt);
+static bool hidden(Reading *r, size_t number, int from, int to);
 
 static const char *span_text(const Reading *r, int from, int to) {
     Text out = {0};
@@ -418,7 +435,7 @@ static void phrases(Reading *r, int from, int to, bool block, int group, List *o
         Word *word = words->at[i];
         const char *clash;
         Word as = as_seen(r->line->source, word, &clash);
-        if ((block && !as.blocks) || !sees(r->line, word)) continue;
+        if ((block && !as.blocks) || !sees(r->line, word) || hidden(r, i, from, to)) continue;
         Word shape = *word;
         shape.naming = as.naming;
         for (size_t k = 0; k < word->patterns.length; k++) {
@@ -518,7 +535,10 @@ static void simple(Reading *r, int from, int to, List *out) {
         }
     }
     if (to - from >= 2 && is(*token, "(") && is(r->tokens.at[to - 1], ")") && balanced(r, from + 1, to - 1)) {
-        List *inner = readings(r, from + 1, to - 1);
+        int start = from + 1, end = to - 1; /* a bracket that chooses: only its part is read */
+        for (int c = 0; c < r->chosen_count; c++)
+            if (r->chosen[c].open == from && to - 1 >= r->chosen[c].end) start = r->chosen[c].start, end = r->chosen[c].end;
+        List *inner = readings(r, start, end);
         for (size_t i = 0; i < inner->length; i++) {
             Alt *alt = take(sizeof *alt);
             *alt = *(Alt *)inner->at[i];
@@ -613,6 +633,204 @@ static bool same_shape(const Word *a, const Word *b) {
     }
     return true;
 }
+
+/* ---- choosing between words written alike */
+
+/* what this file calls a file it uses: as `use` names it */
+static const char *library_of_source(const Line *line, const Source *source) {
+    if (package_of(source->path) != package_of(line->file)) return use_name(line->file, source->path);
+    const char *file = source->path, *whole = realpath(source->path, NULL), *here = realpath(line->file, NULL);
+    const char *slash = here ? strrchr(here, '/') : NULL;
+    if (whole && slash && !strncmp(whole, here, slash - here + 1)) file = whole + (slash - here + 1); /* by its place from this file */
+    if (!strncmp(file, "./", 2)) file += 2;
+    size_t length = strlen(file);
+    return length > 4 && !strcmp(file + length - 4, ".def") ? copy(file, length - 4) : file;
+}
+/* the file this line's file uses by NAME, or the file itself; NULL for none */
+static Source *library_named(const Line *line, const char *name) {
+    Source *here = line->source;
+    if (!here) return NULL;
+    for (size_t i = 0; i <= here->uses.length; i++) {
+        Source *source = i < here->uses.length ? here->uses.at[i] : here;
+        if (!strcmp(library_of_source(line, source), name) || !strcmp(use_name(line->file, source->path), name)) return source;
+    }
+    return NULL;
+}
+/* the names this file can choose: for an error that names one it cannot */
+static const char *libraries_here(const Line *line) {
+    Text out = {0};
+    for (size_t i = 0; i < line->source->uses.length; i++) {
+        const char *name = library_of_source(line, line->source->uses.at[i]);
+        if (!out.length || !strstr(form(", %s, ", out.at), form(", %s, ", name))) add(&out, "%s%s", out.length ? ", " : "", name);
+    }
+    return out.length ? out.at : "none";
+}
+/* where a file comes in a choice, the nearest choice first; past the end when it is in none */
+static int rank_of(const Choice *choice, const Source *source) {
+    int rank = 0;
+    for (; choice; choice = choice->outer)
+        for (size_t i = 0; i < choice->sources.length; i++, rank++)
+            if (choice->sources.at[i] == source) return rank;
+    return 1 << 30;
+}
+/* the choice for the part of the line from FROM to TO: the innermost (... from NAME) around it */
+static Choice *choice_for(const Reading *r, int from, int to) {
+    const Chosen *in = NULL;
+    for (int c = 0; c < r->chosen_count; c++) {
+        const Chosen *it = &r->chosen[c];
+        if (it->start <= from && to <= it->end && (!in || it->open > in->open)) in = it;
+    }
+    return in ? in->choice : r->choice;
+}
+/* whether the choice takes another word written like word NUMBER, from a file it puts first */
+static bool hidden(Reading *r, size_t number, int from, int to) {
+    Choice *choice = choice_for(r, from, to);
+    if (!choice) return false;
+    const List *words = &r->program->words;
+    if (choice->seen_from != r->line->source || !choice->hidden) {
+        choice->hidden = take(words->length + 1);
+        choice->seen_from = r->line->source;
+        for (size_t i = 0; i < words->length; i++) {
+            const Word *one = words->at[i];
+            if (!sees(r->line, one)) continue;
+            int rank = rank_of(choice, one->line->source);
+            for (size_t j = 0; j < words->length && !choice->hidden[i]; j++) {
+                const Word *other = words->at[j];
+                choice->hidden[i] = other != one && rank_of(choice, other->line->source) < rank && sees(r->line, other) && same_shape(one, other);
+            }
+        }
+    }
+    return choice->hidden[number];
+}
+/* the words of the line from token FROM to token TO, as written */
+static const char *part_text(const Reading *r, int from, int to) {
+    if (from >= to) return "";
+    const Token *first = &r->tokens.at[from], *last = &r->tokens.at[to - 1];
+    return copy(r->line->text + first->at, last->at + last->length - first->at);
+}
+/* whether a choosing statement reaches this line: declared in its file or a file it uses */
+static bool reached_by(const Line *line, const Chooser *chooser) {
+    if (line->source == chooser->home || (line->also && line->also == chooser->home)) return true;
+    for (size_t i = 0; i < line->source->uses.length; i++)
+        if (line->source->uses.at[i] == chooser->home) return true;
+    return false;
+}
+/* what a hook wrote, with what the names of `words` took written in */
+static const char *written_in(const Chooser *chooser, const char *said, const char **args) {
+    for (int n = 0; n < 8 && chooser->names[n]; n++)
+        if (!strcmp(said, chooser->names[n])) return args[n];
+    Text out = {0};
+    add(&out, "%s", "");
+    for (const char *at = said; *at;) {
+        int taken = -1;
+        for (int n = 0; n < 8 && chooser->names[n] && taken < 0; n++) {
+            size_t length = strlen(chooser->names[n]);
+            if (!strncmp(at, chooser->names[n], length) && !isalnum((unsigned char)at[length])) taken = n;
+        }
+        if (taken < 0) { add(&out, "%c", *at++); continue; }
+        add(&out, "%s", args[taken]);
+        at += strlen(chooser->names[taken]);
+    }
+    return out.at;
+}
+/* the files a list of names says, `lib/math, lib/vectors`, as a choice; NULL when one is not used here */
+static Choice *choice_of(const Line *line, const char *names, bool or_fail) {
+    Choice *choice = take(sizeof *choice);
+    for (const char *at = names; *at;) {
+        at += strspn(at, " ,");
+        size_t length = strcspn(at, ",");
+        while (length && at[length - 1] == ' ') length--;
+        if (length) {
+            const char *name = copy(at, length);
+            Source *source = library_named(line, name);
+            if (!source && or_fail) fail(line, "this file does not use %s: it uses %s", name, libraries_here(line));
+            if (!source) return NULL;
+            push(&choice->sources, source);
+        }
+        at += length;
+        at += strspn(at, " ");
+    }
+    return choice->sources.length ? choice : NULL;
+}
+/* whether tokens FROM..TO are written as a choosing statement's `words`, from its word P on; END[n]
+ * is where what the n-th name took ends. A name takes one or more words, the fewest that fit first. */
+static void args_of(const Reading *r, const Chooser *chooser, const int *ends, const char **args);
+static bool chooser_fits(const Reading *r, const Chooser *chooser, int p, int t, int to, int *ends) {
+    if (p == chooser->words.length) {
+        if (t != to || chooser->prefers != PREFER_WITHIN) return t == to;
+        const char *args[8]; /* in brackets, only where it names files the line's file uses, and its part is whole */
+        args_of(r, chooser, ends, args);
+        for (int n = 0; n < 8 && chooser->names[n]; n++)
+            if (!strcmp(chooser->names[n], chooser->part) && !balanced((Reading *)r, ends[2 * n], ends[2 * n + 1])) return false;
+        return choice_of(r->line, written_in(chooser, chooser->files, args), false) != NULL;
+    }
+    Token word = chooser->words.at[p];
+    int n = -1;
+    for (int k = 0; k < 8 && chooser->names[k]; k++)
+        if (word.kind == WORD && !strcmp(word.text, chooser->names[k])) n = k;
+    if (n < 0) return t < to && r->tokens.at[t].kind != STRING && !strcmp(r->tokens.at[t].text, word.text) && chooser_fits(r, chooser, p + 1, t + 1, to, ends);
+    for (int end = t + 1; end <= to; end++) {
+        ends[2 * n] = t, ends[2 * n + 1] = end;
+        if (chooser_fits(r, chooser, p + 1, end, to, ends)) return true;
+    }
+    return false;
+}
+/* what each name of a statement's `words` took on this line */
+static void args_of(const Reading *r, const Chooser *chooser, const int *ends, const char **args) {
+    for (int n = 0; n < 8; n++) args[n] = chooser->names[n] ? part_text(r, ends[2 * n], ends[2 * n + 1]) : NULL;
+}
+/* the line is a choosing statement: its choice, around OUTER, and whether it is for the lines under it */
+static Choice *chosen_by_line(Reading *r, const Choice *outer, bool *below) {
+    const Program *program = r->program;
+    for (size_t c = 0; c < program->choosers.length; c++) {
+        const Chooser *chooser = program->choosers.at[c];
+        int ends[16] = {0};
+        if (chooser->prefers == PREFER_WITHIN || !reached_by(r->line, chooser) || !chooser_fits(r, chooser, 0, 0, r->tokens.length, ends)) continue;
+        const char *args[8];
+        args_of(r, chooser, ends, args);
+        Choice *choice = choice_of(r->line, written_in(chooser, chooser->files, args), true);
+        choice->outer = outer;
+        *below = chooser->prefers == PREFER_BELOW;
+        return choice;
+    }
+    return NULL;
+}
+/* each bracket on the line written as a choosing statement's `words` that chooses within it */
+static void find_chosen(Reading *r) {
+    const Program *program = r->program;
+    for (int open = 0; open < r->tokens.length; open++) {
+        if (!is(r->tokens.at[open], "(")) continue;
+        int close = open + 1;
+        for (int depth = 1; close < r->tokens.length; close++) {
+            depth += step(r->tokens.at[close]);
+            if (!depth) break;
+        }
+        if (close >= r->tokens.length) continue;
+        for (size_t c = 0; c < program->choosers.length; c++) {
+            const Chooser *chooser = program->choosers.at[c];
+            int ends[16] = {0};
+            if (chooser->prefers != PREFER_WITHIN || !reached_by(r->line, chooser) || !chooser_fits(r, chooser, 0, open, close + 1, ends)) continue;
+            const char *args[8];
+            args_of(r, chooser, ends, args);
+            Choice *choice = choice_of(r->line, written_in(chooser, chooser->files, args), false);
+            int part = -1;
+            for (int n = 0; n < 8 && chooser->names[n]; n++)
+                if (!strcmp(chooser->names[n], chooser->part)) part = n;
+            if (!choice || part < 0 || !balanced(r, ends[2 * part], ends[2 * part + 1])) continue;
+            if (r->chosen_count == MOST_CHOSEN) fail(r->line, "too many choices on one line: put some of it on lines of its own");
+            r->chosen[r->chosen_count++] = (Chosen){open, ends[2 * part], ends[2 * part + 1], choice};
+            break;
+        }
+    }
+    for (int c = 0; c < r->chosen_count; c++) { /* each choice is inside the next one around it, then the line's */
+        const Chosen *around = NULL;
+        for (int d = 0; d < r->chosen_count; d++) {
+            const Chosen *it = &r->chosen[d];
+            if (d != c && it->open < r->chosen[c].open && r->chosen[c].open < it->end && (!around || it->open > around->open)) around = it;
+        }
+        r->chosen[c].choice->outer = around ? around->choice : r->choice;
+    }
+}
 /* ---- two words written alike: what each is, and how to keep one */
 
 /* the first line of the comment just above line NUMBER of a file: what its writer says the word does */
@@ -650,14 +868,7 @@ static const char *kinds_in_words(const char *kinds) {
     return out.at;
 }
 /* the library a word is in, as this line's file would `use` it */
-static const char *library_of(const Line *line, const Word *word) {
-    const char *path = word->line->source->path;
-    if (package_of(path) != package_of(line->file)) return use_name(line->file, path);
-    const char *file = word->line->file;
-    if (!strncmp(file, "./", 2)) file += 2;
-    size_t length = strlen(file);
-    return length > 4 && !strcmp(file + length - 4, ".def") ? copy(file, length - 4) : file;
-}
+static const char *library_of(const Line *line, const Word *word) { return library_of_source(line, word->line->source); }
 /* where a word is, what its writer says of it, and what it does: its versions, or its first lines */
 static void tell_word(Text *out, const Line *line, const Word *word, bool mine) {
     const char *file = word->line->file;
@@ -683,7 +894,25 @@ static void tell_word(Text *out, const Line *line, const Word *word, bool mine) 
     if (below->length > 3) add(out, "\n          ...");
 }
 /* two words with the same phrase, both seen by this line: say what each does, and how to keep one */
-static _Noreturn void two_alike(const Line *line, const Word *a, const Word *b) {
+/* a choosing statement as it would be written here: its part the words that tie, its files FILE */
+static const char *chooser_written(const Chooser *chooser, const char *part, const char *file) {
+    Text out = {0};
+    add(&out, "%s", "");
+    for (int t = 0; t < chooser->words.length; t++) {
+        const Token *token = &chooser->words.at[t];
+        const char *said = token->text;
+        if (chooser->part && !strcmp(said, chooser->part)) said = part;
+        else if (token->kind == WORD) {
+            for (int n = 0; n < 8 && chooser->names[n]; n++)
+                if (!strcmp(said, chooser->names[n])) said = file;
+        }
+        bool tight = out.length && (out.at[out.length - 1] == '(' || !strcmp(said, ")") || !strcmp(said, ":"));
+        add(&out, "%s%s", out.length && !tight ? " " : "", said);
+    }
+    return out.at;
+}
+static const Program *program_of_tie; /* the program whose line ties: its choosing statements */
+static _Noreturn void two_alike(const Line *line, const Word *a, const Word *b, const char *part) {
     if (b->line->source == line->source && a->line->source != line->source) { const Word *t = a; a = b, b = t; }
     bool mine = a->line->source == line->source, both_mine = mine && b->line->source == line->source;
     const char *phrase = phrase_text(a, 0);
@@ -691,19 +920,29 @@ static _Noreturn void two_alike(const Line *line, const Word *a, const Word *b) 
     add(&out, "Two words are written `%s`, and this line could mean either:", phrase);
     tell_word(&out, line, a, mine);
     tell_word(&out, line, b, both_mine);
+    const char *first = library_of(line, a), *second = library_of(line, b);
     add(&out, "\nTo fix it, choose one:");
     if (both_mine)
         add(&out, "\n  - remove one of them (line %d or line %d)\n  - or give one a phrase of its own, and write that phrase where you mean it",
             a->line->number, b->line->number);
-    else if (mine) {
-        const char *library = library_of(line, b);
-        add(&out, "\n  - to use %s's: remove yours (line %d)", library, a->line->number);
-        add(&out, "\n  - to keep yours: give it a phrase of its own on line %d, and write that phrase where you mean it", a->line->number);
-        add(&out, "\n  - or, when this file needs nothing else from %s: remove `use %s`", library, library);
-    } else {
-        const char *first = library_of(line, a), *second = library_of(line, b);
-        add(&out, "\n  - use only one of %s and %s in this file", first, second);
-        add(&out, "\n  - or put the lines that want each in a file of their own, which uses only that library");
+    else {
+        if (mine) add(&out, "\n  - to use %s's everywhere: remove yours (line %d), or give yours a phrase of its own", second, a->line->number);
+        bool any = false;
+        const char *needs = NULL; /* the file that declares them, when this one does not use it */
+        for (int prefers = PREFER_WITHIN; prefers >= PREFER_AFTER; prefers--) /* the statements the libraries declare for it */
+            for (size_t c = 0; c < program_of_tie->choosers.length; c++) {
+                const Chooser *chooser = program_of_tie->choosers.at[c];
+                if ((int)chooser->prefers != prefers) continue;
+                static const char *const FOR[] = {"for the lines after it", "for the lines under it", "for this part of the line"};
+                add(&out, "\n  - %s: %s", FOR[prefers], chooser_written(chooser, part, second));
+                if (!reached_by(line, chooser) && !needs) needs = library_of_source(line, chooser->home);
+                any = true;
+                break;
+            }
+        if (needs) add(&out, "\n  (these need `use %s`)", needs);
+        if (any && !mine) add(&out, "\n  (or the same with %s)", first);
+        else if (any) add(&out, "\n  (to take yours: the same with %s)", first);
+        if (!any && !mine) add(&out, "\n  - use only one of %s and %s in this file", first, second);
     }
     note(out.at);
     fail(line, "`%s` is two words here", phrase);
@@ -715,7 +954,7 @@ static Node *chosen(Reading *r, List *found) {
         Alt *a = found->at[0], *b = found->at[1];
         if (!strcmp(a->pretty, b->pretty)) unlike(&a, &b);
         if (!strcmp(a->pretty, b->pretty) && a->word && b->word && a->word != b->word && same_shape(a->word, b->word))
-            two_alike(r->line, a->word, b->word);
+            program_of_tie = r->program, two_alike(r->line, a->word, b->word, part_text(r, a->from, a->to));
         if (!strcmp(a->pretty, b->pretty) && a->word && b->word && a->word != b->word)
             fail(r->line, "two words read this equally well: %s:%d and %s:%d", a->word->line->file, a->word->line->number, b->word->line->file, b->word->line->number);
         fail(r->line, "this line reads two ways: %s, and %s. Say which with brackets, a comma, or a name for a part", a->pretty, b->pretty);
@@ -771,7 +1010,8 @@ static void in_place(Line *line, Node *node, bool alone) {
 }
 
 static Reading read_whole(Program *program, Scope *scope, Line *line, Statement *statement) {
-    Reading r = {program, scope, line, tokens_of(line, line->text), NULL, NULL, 0};
+    Reading r = {program, scope, line, tokens_of(line, line->text), NULL, NULL, 0, preferred, {{0}}, 0};
+    find_chosen(&r);
     size_t cells = (size_t)(r.tokens.length + 1) * (r.tokens.length + 1);
     r.memo = take(cells * sizeof *r.memo);
     r.done = take(cells);
@@ -1133,8 +1373,27 @@ static void say_why(Reading *r) {
 
 static List statements(Program *program, List *lines, Scope *scope) {
     List read = {0};
+    Choice *before = preferred; /* a `prefer` reaches the lines after it in its block, and what is below them */
     for (size_t i = 0; i < lines->length; i++) {
         Line *line = lines->at[i];
+        Reading said = {program, scope, line, tokens_of(line, line->text), NULL, NULL, 0, preferred, {{0}}, 0};
+        bool below = false;
+        Choice *choice = chosen_by_line(&said, before, &below); /* a line that says which word to take where two are alike */
+        if (choice && !below) {
+            if (line->below.length) fail(line, "this line takes no lines under it: it chooses for the lines after it");
+            preferred = choice;
+            continue;
+        }
+        if (choice) {
+            if (!line->below.length) fail(line, "this line chooses for the lines under it: indent them below it");
+            Choice *around = preferred;
+            choice->outer = around;
+            preferred = choice;
+            List under = statements(program, &line->below, scope);
+            preferred = around;
+            for (size_t k = 0; k < under.length; k++) push(&read, under.at[k]);
+            continue;
+        }
         Statement *statement = take(sizeof *statement);
         statement->line = line;
         Reading r = read_whole(program, scope, line, statement);
@@ -1181,10 +1440,15 @@ static List statements(Program *program, List *lines, Scope *scope) {
         } else if (statement->question) fail(line, "a question needs lines indented under it");
         push(&read, statement);
     }
+    preferred = before;
     return read;
 }
 
 List read_body(Program *program, List *lines, Scope *scope) {
     names(program, lines, scope);
-    return statements(program, lines, scope);
+    Choice *around = preferred; /* a body is read with its own choices, not those of a line that made it */
+    preferred = NULL;
+    List read = statements(program, lines, scope);
+    preferred = around;
+    return read;
 }

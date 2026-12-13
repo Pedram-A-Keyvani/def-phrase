@@ -8,5 +8,8 @@ Two words are written `VALUE shouted`, and this line could mean either:
       def VALUE shouted
           VALUE
 To fix it, choose one:
-  - use only one of ties/one and ties/two in this file
-  - or put the lines that want each in a file of their own, which uses only that library
+  - for this part of the line: (1 shouted from ties/two)
+  - for the lines under it: from ties/two:
+  - for the lines after it: prefer ties/two
+  (these need `use lib/statements`)
+  (or the same with ties/one)
