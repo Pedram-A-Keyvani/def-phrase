@@ -92,7 +92,7 @@ typedef struct {
 /* `mistake NAME`: a line written as WORDS (names in capitals take one or more words) means
  * WRITE, for the reason BECAUSE; it reaches the file that declares it and the files that use it */
 typedef struct { Tokens words; const char *write, *because; struct Source *home; } Mistake;
-typedef struct { const char *kind, *name; struct Source *home; } Declared;
+typedef struct { const char *kind, *name; struct Source *home; const char *starts; } Declared; /* starts: the words a line of it starts with */
 /* A statement whose line says which file's word to take where two words are written alike: the
  * fact `prefer` for the lines after it in its block, `prefer below` for the lines under it, and
  * `prefer within` for the words `part` takes, in brackets. `files` names them, first the one

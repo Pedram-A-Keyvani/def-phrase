@@ -213,12 +213,22 @@ static void chooser_of(Program *program, const Entry *entry) {
     *kept = chooser;
     push(&program->choosers, kept);
 }
+/* the names in capitals of how an entry is written, in order: what its hooks call what they take */
+static void names_of(Entry *entry, const Line *line) {
+    memset(entry->arguments, 0, sizeof entry->arguments);
+    for (int t = 0, n = 0; t < entry->words.length; t++)
+        if (is_argument(entry->words.at[t]) && entry->words.at[t].kind == WORD) {
+            if (n == 8) fail(line, "a pattern takes 8 names in capitals at most");
+            entry->arguments[n++] = entry->words.at[t].text;
+        }
+}
 static void declare(Loading *loading, Line *line, const char *kind, const char *name) {
     Entry *entry = take(sizeof *entry);
     entry->kind = kind, entry->name = name;
     entry->home = line->source;
     Line named = *line;
-    entry->words = tokens_of(&named, name);
+    entry->words = tokens_of(&named, name); /* the name is how it is written, unless `words` says */
+    if (!strcmp(kind, "statement") || !strcmp(kind, "flag") || !strcmp(kind, "mistake")) names_of(entry, line);
     for (size_t i = 0; i < line->below.length; i++) {
         Line *field = line->below.at[i];
         const char *rest, *name;
@@ -230,11 +240,7 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
         else if (starts(field->text, "words", &rest)) {
             if (!word) fail(field, "only a statement, a flag or a mistake is written with `words`");
             entry->words = tokens_of(field, rest);
-            for (int t = 0, n = 0; t < entry->words.length; t++)
-                if (is_argument(entry->words.at[t]) && entry->words.at[t].kind == WORD) {
-                    if (n == 8) fail(field, "a pattern takes 8 names in capitals at most");
-                    entry->arguments[n++] = entry->words.at[t].text;
-                }
+            names_of(entry, field);
         } else if (is_hook(field, "define", &name)) {
             if (word && !strcmp(kind, "statement")) fail(field, "a statement has `hook line`");
             entry->define = slot_of(loading, field, name, entry->arguments);
@@ -255,7 +261,10 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
     }
     if (!strcmp(kind, "statement")) chooser_of(loading->program, entry);
     Declared *known = take(sizeof *known);
-    *known = (Declared){kind, name, entry->home};
+    Text starts = {0}; /* the words before the first name in capitals: `prefer` of `prefer FILES` */
+    for (int t = 0; t < entry->words.length && !(is_argument(entry->words.at[t]) && entry->words.at[t].kind == WORD); t++)
+        add(&starts, "%s%s", starts.length ? " " : "", entry->words.at[t].text);
+    *known = (Declared){kind, name, entry->home, strcmp(kind, "language") && starts.length ? starts.at : name};
     push(&loading->program->declared, known);
     push(&loading->entries, entry);
 }

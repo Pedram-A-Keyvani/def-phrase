@@ -1,0 +1,14 @@
+// An entry is declared as it is written: its names in capitals take the words in their places.
+use lib/languages
+use lib/console
+use lib/math
+
+flag twice NAME
+    hook define
+        Line *one = hook_substitute(self->line, 0, self->args[0], "2");
+        push(&self->replace, one);
+
+def[twice N] N times A0
+    N * A0
+
+say 2 times 5

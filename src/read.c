@@ -1352,14 +1352,14 @@ static void check_entries(const Reading *r) {
     Program *all = load_all();
     for (size_t d = 0; d < all->declared.length; d++) {
         const Declared *entry = all->declared.at[d];
-        size_t length = strlen(entry->name);
+        size_t length = strlen(entry->starts);
         if (strcmp(entry->kind, "language") && strcmp(entry->kind, "statement")) continue;
-        if (strncmp(line->text, entry->name, length) || (line->text[length] && line->text[length] != ' ')) continue;
+        if (strncmp(line->text, entry->starts, length) || (line->text[length] && line->text[length] != ' ')) continue;
         if (!entry->home) continue;
         bool used = !strcmp(line->source->path, entry->home->path); /* load_all reads its own copy of each file */
         for (size_t u = 0; !used && u < line->source->uses.length; u++) used = !strcmp(((Source *)line->source->uses.at[u])->path, entry->home->path);
         if (used) continue;
-        FAIL_AT(line, r->tokens.at[0], "`%s` is a %s of %s, which this file does not use: `use %s`", entry->name, entry->kind,
+        FAIL_AT(line, r->tokens.at[0], "`%s` is a %s of %s, which this file does not use: `use %s`", entry->starts, entry->kind,
                 use_name(line->file, entry->home->path), use_name(line->file, entry->home->path));
     }
 }
