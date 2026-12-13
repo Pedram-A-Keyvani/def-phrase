@@ -220,6 +220,391 @@ static void show_hit(Text *out, const Hit *hit, const char *from, bool details) 
         for (size_t v = 0; v < hit->word->versions.length && v < 3; v++) add(out, "    %s\n", ((Version *)hit->word->versions.at[v])->line->text);
 }
 
+/* ---- Finding the line to write: the words asked for, shaped as phrases. A clause of the text is
+ * matched against every phrase: its words in order (a plural or a slip will do, and a word left out
+ * costs a little), each place taking the words written there or another phrase. A clause that holds
+ * more than one step gives a line for each, with the words between left out. */
+
+#define LONGEST_CLAUSE 32
+typedef struct { const Word *word; size_t k; const Tokens *pattern; bool in_scope; } Shape;
+typedef struct Fit {
+    double score;
+    const Shape *shape;      /* NULL: the words as written */
+    const char *text;        /* the line it gives */
+    List uses;               /* of char: the files it needs that the asking file does not use */
+} Fit;
+typedef struct {
+    Token *tokens;
+    int length;
+    List shapes;             /* of Shape */
+    Fit **best;              /* [from * (length + 1) + to]: the best phrase for the words from..to, or NULL */
+    char *done;
+    const char *from;        /* the asking file, for `use` names */
+} Clause;
+
+static bool is_mark(const Token *token) { return token->kind == MARK; }
+/* a mark that only groups or parts: `(`, `,`; `>` and `+` are words of their phrases */
+static bool little_mark(const Token *token) { return is_mark(token) && strchr(",()[]:", token->text[0]); }
+static const char *lower(const char *text) {
+    char *out = copy(text, strlen(text));
+    for (char *c = out; *c; c++) *c = (char)tolower((unsigned char)*c);
+    return out;
+}
+/* a word without its ending: rounded, rounds and rounding are round */
+static const char *stem(const char *word) {
+    static const char *endings[] = {"ing", "ed", "es", "s", "d"};
+    size_t length = strlen(word);
+    for (size_t e = 0; e < sizeof endings / sizeof *endings; e++) {
+        size_t n = strlen(endings[e]);
+        if (length > n + 2 && !strcmp(word + length - n, endings[e])) return copy(word, length - n);
+    }
+    return word;
+}
+/* the words of a request that ask, and say nothing of the line: `I want to`, `then`, `please` */
+static bool asking_word(const char *word) {
+    static const char *asking[] = {"i", "we", "you", "me", "us", "want", "wants", "need", "needs", "please", "then", "also", "next",
+                                   "should", "will", "can", "could", "would", "let", "just", "finally", "now", "so"};
+    for (size_t i = 0; i < sizeof asking / sizeof *asking; i++)
+        if (!strcmp(word, asking[i])) return true;
+    return false;
+}
+static bool stop_token(const Token *token) {
+    if (token->kind != WORD) return false;
+    const char *word = lower(token->text);
+    return is_stop(word) || asking_word(word);
+}
+/* how well a word of the clause is a word of a phrase */
+static double token_like(const Token *asked, const Token *wanted) {
+    if (asked->kind == STRING || asked->kind == NUMBER) return 0;
+    if (is_mark(wanted) || is_mark(asked)) return !strcmp(asked->text, wanted->text);
+    const char *a = lower(asked->text), *b = lower(wanted->text);
+    double like = likeness(a, b);
+    if (like < 0.9 && (strlen(a) < 5 || strlen(b) < 5)) like = 0; /* a slip between short words is another word: then, ten */
+    const char *sa = stem(a), *sb = stem(b);
+    bool same = !strcmp(sa, sb) || !strcmp(sa, b) || !strcmp(a, sb);
+    if (like < 0.8 && same && (strlen(sa) >= 3 || strlen(sb) >= 3)) like = 0.8; /* round, rounded; join, joined */
+    return like;
+}
+static void add_use(List *uses, const char *use) {
+    for (size_t i = 0; i < uses->length; i++)
+        if (!strcmp(uses->at[i], use)) return;
+    push(uses, (void *)use);
+}
+/* the words from..to as they are written, without the little words in front: `the list` is `list` */
+static Fit *as_written(Clause *c, int from, int to) {
+    while (from < to - 1 && stop_token(&c->tokens[from])) from++;
+    Text out = {0};
+    for (int t = from; t < to; t++) {
+        const Token *token = &c->tokens[t];
+        bool tight = t > from && (!strcmp(token->text, ",") || !strcmp(token->text, ")") || !strcmp(token->text, "]") || !strcmp(c->tokens[t - 1].text, "(") || !strcmp(c->tokens[t - 1].text, "["));
+        add(&out, "%s%s", t > from && !tight ? " " : "", token->kind == STRING ? form("\"%s\"", token->text) : token->text);
+    }
+    Fit *fit = take(sizeof *fit);
+    int content = 0;
+    for (int t = from; t < to; t++) content += (!stop_token(&c->tokens[t]) || !strcasecmp(c->tokens[t].text, "it")) && !is_mark(&c->tokens[t]); /* `say it` says the value before */
+    fit->score = -0.5 * (content > 1 ? content - 1 : 0) /* a value is a word: more are likely phrases */ - (is_mark(&c->tokens[from]) && strcmp(c->tokens[from].text, "(") ? 1 : 0)
+               - (content ? 0 : 0.5); /* only little words: `the` is no value */
+    fit->text = out.at ? out.at : "";
+    bool plain = content > 1;
+    for (int t = from; t < to; t++) plain &= c->tokens[t].kind == WORD;
+    if (plain) fit->score = -0.2, fit->text = form("\"%s\"", fit->text); /* `say too big` says a text */
+    return fit;
+}
+static Fit *best_phrase(Clause *c, int from, int to);
+/* what fills a place from..to: another phrase, or the words as written */
+static Fit *place_fit(Clause *c, int from, int to) {
+    Fit *phrase = best_phrase(c, from, to), *written = as_written(c, from, to);
+    return phrase && phrase->score > written->score ? phrase : written;
+}
+/* how well one phrase covers the words from..to: its words in order, a place taking one or more words */
+typedef struct { double score; int next; Fit *fill; } Step;
+static Fit *shape_fit(Clause *c, const Shape *shape, int from, int to) {
+    const Tokens *pattern = shape->pattern;
+    int length = pattern->length, width = to - from + 1;
+    Step *table = take((size_t)(length + 1) * width * sizeof *table); /* [p * width + (t - from)] */
+    const double NONE = -1e9;
+    for (int p = length; p >= 0; p--)
+        for (int t = to; t >= from; t--) {
+            Step *here = &table[p * width + (t - from)];
+            here->score = NONE;
+            if (p == length) { if (t == to) here->score = 0; continue; }
+            const Token *wanted = &pattern->at[p];
+            int n;
+            if (wanted->kind != STRING && is_slot(wanted->text, &n)) {
+                for (int end = t + 1; end <= to; end++) {
+                    double rest = table[(p + 1) * width + (end - from)].score;
+                    if (rest <= NONE) continue;
+                    Fit *fill = place_fit(c, t, end);
+                    if (fill->score + rest > here->score) *here = (Step){fill->score + rest, end, fill};
+                }
+                continue;
+            }
+            bool content = !little_mark(wanted) && (is_mark(wanted) || !is_stop(lower(wanted->text)));
+            double skipped = table[(p + 1) * width + (t - from)].score; /* a word of the phrase left out */
+            if (skipped > NONE) *here = (Step){skipped - (content ? 1.0 : 0.8), t, NULL};
+            if (t < to) {
+                double like = token_like(&c->tokens[t], wanted), rest = table[(p + 1) * width + (t + 1 - from)].score;
+                if (like > 0 && rest > NONE && like * (content ? 1 : 0.3) + rest > here->score) *here = (Step){like * (content ? 1 : 0.3) + rest, t + 1, NULL};
+            }
+        }
+    if (table[from - from].score <= NONE) return NULL;
+    /* the line it gives, and that some word of its own was written */
+    Fit *fit = take(sizeof *fit);
+    fit->shape = shape, fit->score = table[0].score;
+    if (!shape->in_scope) add_use(&fit->uses, form("use %s", use_name(c->from, shape->word->line->source->path)));
+    Text out = {0};
+    bool said = false, little = true, left_out = false; /* `NAME is VALUE` has only little words: all must be written */
+    for (int p = 0; p < length; p++) {
+        const Token *wanted = &pattern->at[p];
+        int n;
+        if (wanted->kind != STRING && !is_slot(wanted->text, &n) && !little_mark(wanted) && (is_mark(wanted) || !is_stop(lower(wanted->text)))) little = false;
+    }
+    for (int p = 0, t = from; p < length; p++) {
+        const Step *step = &table[p * width + (t - from)];
+        const Token *wanted = &pattern->at[p];
+        int n;
+        const char *piece;
+        if (wanted->kind != STRING && is_slot(wanted->text, &n)) {
+            piece = step->fill->text;
+            for (size_t u = 0; u < step->fill->uses.length; u++) add_use(&fit->uses, step->fill->uses.at[u]);
+            if (step->fill->shape && p + 1 < length) piece = form("(%s)", piece); /* a phrase in the middle keeps to itself */
+        } else {
+            piece = wanted->kind == STRING ? form("\"%s\"", wanted->text) : wanted->text;
+            said |= step->next > t && !little_mark(wanted) && (is_mark(wanted) || !is_stop(lower(wanted->text)));
+            left_out |= step->next == t;
+        }
+        bool tight = out.length && (!strcmp(piece, ",") || !strcmp(piece, ")") || !strcmp(piece, "]") || !strcmp(piece, ":") || out.at[out.length - 1] == '(' || out.at[out.length - 1] == '[');
+        add(&out, "%s%s", out.length && !tight ? " " : "", piece);
+        t = step->next;
+    }
+    if (little ? left_out : !said) return NULL;
+    fit->text = out.at;
+    return fit;
+}
+/* whether a word of the phrase is among the words from..to: else it is not looked at there */
+static bool may_fit(const Clause *c, const Shape *shape, int from, int to) {
+    bool little = true; /* `NAME is VALUE`: its little words are looked for */
+    for (int p = 0; p < shape->pattern->length; p++) {
+        const Token *wanted = &shape->pattern->at[p];
+        int n;
+        if (wanted->kind == STRING || is_slot(wanted->text, &n) || little_mark(wanted) || (!is_mark(wanted) && is_stop(lower(wanted->text)))) continue;
+        little = false;
+        for (int t = from; t < to; t++)
+            if (token_like(&c->tokens[t], wanted) > 0) return true;
+    }
+    for (int p = 0; little && p < shape->pattern->length; p++) {
+        const Token *wanted = &shape->pattern->at[p];
+        int n;
+        if (wanted->kind == STRING || is_slot(wanted->text, &n)) continue;
+        bool found = false;
+        for (int t = from; t < to && !found; t++) found = !strcasecmp(c->tokens[t].text, wanted->text);
+        if (!found) return false;
+    }
+    return little;
+}
+static Fit *best_phrase(Clause *c, int from, int to) {
+    size_t key = (size_t)from * (c->length + 1) + to;
+    if (c->done[key]) return c->best[key];
+    c->done[key] = 1; /* while it is worked out, a place inside it takes no phrase of the same words */
+    Fit *best = NULL;
+    for (size_t i = 0; i < c->shapes.length; i++) {
+        const Shape *shape = c->shapes.at[i];
+        if (!may_fit(c, shape, from, to)) continue;
+        Fit *fit = shape_fit(c, shape, from, to);
+        if (fit && (!best || fit->score > best->score || (fit->score == best->score && fit->shape->in_scope && !best->shape->in_scope))) best = fit;
+    }
+    if (from + 1 < to && stop_token(&c->tokens[from])) { /* `the sum of the list` is `sum of list` */
+        Fit *later = best_phrase(c, from + 1, to);
+        if (later && (!best || later->score - 0.05 > best->score)) {
+            best = take(sizeof *best);
+            *best = *later;
+            best->score -= 0.05;
+        }
+    }
+    return c->best[key] = best;
+}
+/* the phrases a file can be shown: its own and those it sees, then every library's */
+static List shapes_for(Program *program, const Line *asking) {
+    List shapes = {0}, keys = {0};
+    for (int pass = 0; pass < 2; pass++) {
+        Program *from = pass ? load_all() : program;
+        for (size_t i = 0; i < from->words.length; i++) {
+            const Word *word = from->words.at[i];
+            if (!pass && !sees(asking, word)) continue;
+            for (size_t k = 0; k < word->patterns.length; k++) {
+                const char *key = form("%s %s", key_of(word, k), ((const Line *)word->headers.at[k])->text); /* `A SIGN B` is a line for each sign */
+                if (has(&keys, key)) continue;
+                push(&keys, (void *)key);
+                Shape *shape = take(sizeof *shape);
+                *shape = (Shape){word, k, word->patterns.at[k], !pass};
+                push(&shapes, shape);
+            }
+        }
+    }
+    return shapes;
+}
+/* the steps of one clause: phrases one after another, the words between them left out */
+static List steps_of(Clause *c, double *total) {
+    double *score = take((size_t)(c->length + 1) * sizeof *score);
+    int *next = take((size_t)(c->length + 1) * sizeof *next);
+    Fit **taken = take((size_t)(c->length + 1) * sizeof *taken);
+    for (int i = c->length - 1; i >= 0; i--) {
+        bool little = stop_token(&c->tokens[i]) || is_mark(&c->tokens[i]);
+        score[i] = score[i + 1] - (little ? 0 : 0.3), next[i] = i + 1, taken[i] = NULL; /* this word left out */
+        for (int j = i + 1; j <= c->length; j++) {
+            Fit *fit = best_phrase(c, i, j);
+            if (fit && fit->score >= 0.7 && fit->score + score[j] > score[i]) score[i] = fit->score + score[j], next[i] = j, taken[i] = fit;
+        }
+    }
+    List steps = {0};
+    for (int i = 0; i < c->length; i = next[i])
+        if (taken[i]) push(&steps, taken[i]);
+    *total = score[0];
+    return steps;
+}
+/* the text, a sentence or a part of one at a time: `.`, `?`, `!`, `;` and new lines end one, and a long
+ * one is cut at its commas */
+static List clauses_of(const char *text) {
+    List clauses = {0};
+    const char *start = text;
+    for (const char *s = text;; s++) {
+        bool end = !*s || *s == '\n' || *s == ';' || *s == '?' || *s == '!' ||
+                   (*s == '.' && !(s > text && isdigit((unsigned char)s[-1]) && isdigit((unsigned char)s[1])));
+        if (!end) continue;
+        if (s > start) push(&clauses, copy(start, s - start));
+        if (!*s) break;
+        start = s + 1;
+    }
+    List cut = {0};
+    for (size_t i = 0; i < clauses.length; i++) {
+        const char *clause = clauses.at[i];
+        Line line = {0};
+        line.text = clause;
+        if (tokens_of(&line, clause).length <= LONGEST_CLAUSE || !strchr(clause, ',')) { push(&cut, (void *)clause); continue; }
+        char *parts = copy(clause, strlen(clause)), *rest;
+        for (char *part = strtok_r(parts, ",", &rest); part; part = strtok_r(NULL, ",", &rest)) push(&cut, part);
+    }
+    return cut;
+}
+static Clause clause_of(const char *text, List shapes, const char *from) {
+    Line line = {0};
+    line.text = text;
+    Tokens tokens = tokens_of(&line, text);
+    if (tokens.length > LONGEST_CLAUSE) tokens.length = LONGEST_CLAUSE; /* the rest is too far to say how it groups */
+    size_t cells = (size_t)(tokens.length + 1) * (tokens.length + 1);
+    return (Clause){tokens.at, tokens.length, shapes, take(cells * sizeof(Fit *)), take(cells), from};
+}
+/* the words a request may say for a phrase's own: `more than` is `>`, `show` is `say` */
+static const char *plainly(const char *clause) {
+    static const char *said[][2] = {
+        {"is more than", ">"}, {"is greater than", ">"}, {"is bigger than", ">"}, {"is larger than", ">"},
+        {"more than", ">"}, {"greater than", ">"}, {"bigger than", ">"}, {"larger than", ">"},
+        {"is less than", "<"}, {"is smaller than", "<"}, {"less than", "<"}, {"smaller than", "<"},
+        {"is at least", ">="}, {"at least", ">="}, {"is at most", "<="}, {"at most", "<="},
+        {"is equal to", "="}, {"equals", "="}, {"a comma", "\", \""}, {"commas", "\", \""}, {"a space", "\" \""}, {"spaces", "\" \""},
+        {"show", "say"}, {"print", "say"}, {"display", "say"},
+    };
+    Text out = {0};
+    for (const char *s = clause; *s;) {
+        bool start = s == clause || !isalnum((unsigned char)s[-1]), done = false;
+        for (size_t i = 0; start && i < sizeof said / sizeof *said; i++) {
+            size_t n = strlen(said[i][0]);
+            if (strncasecmp(s, said[i][0], n) || isalnum((unsigned char)s[n])) continue;
+            add(&out, "%s", said[i][1]), s += n, done = true;
+            break;
+        }
+        if (!done) add(&out, "%c", *s++);
+    }
+    return out.at ? out.at : "";
+}
+/* the steps of one clause, its first word tried later too: `round the price` as `the price round` */
+static List clause_steps(const char *text, List shapes, const char *from) {
+    double best = -1e9;
+    List chosen = {0};
+    for (int moved = 0; moved <= 6; moved++) {
+        Clause c = clause_of(text, shapes, from);
+        int first = 0;
+        while (first < c.length && stop_token(&c.tokens[first])) first++; /* `then`, `the`: no word to move */
+        if (moved && (first + moved >= c.length || c.tokens[first].kind != WORD)) break;
+        Token word = c.tokens[first];
+        for (int t = first; t < first + moved; t++) c.tokens[t] = c.tokens[t + 1];
+        c.tokens[first + moved] = word;
+        double total;
+        List steps = steps_of(&c, &total);
+        if (moved) total -= 0.3;
+        if (total > best) best = total, chosen = steps;
+    }
+    return chosen;
+}
+static Fit *indented(const Fit *fit) {
+    Fit *in = take(sizeof *in);
+    *in = *fit;
+    in->text = form("    %s", fit->text);
+    return in;
+}
+/* the lines to write for a text, one list of steps for each clause; `if it > 10, say "big"` is a question
+ * with its lines under it */
+static List lines_for(Program *program, const Line *asking, const char *text) {
+    List shapes = shapes_for(program, asking), out = {0}, clauses = clauses_of(text);
+    const char *from = asking->source ? asking->source->path : program->top->path;
+    for (size_t i = 0; i < clauses.length; i++) {
+        const char *clause = plainly(clauses.at[i]), *s = clause;
+        while (isspace((unsigned char)*s)) s++;
+        const char *comma = strchr(s, ',');
+        if (!strncasecmp(s, "if ", 3) && comma) {
+            List question = clause_steps(copy(s + 3, comma - s - 3), shapes, from), then = clause_steps(comma + 1, shapes, from);
+            if (question.length == 1 && then.length) {
+                Fit *asked = take(sizeof *asked);
+                *asked = *(Fit *)question.at[0];
+                asked->text = form("%s?", asked->text);
+                push(&out, asked);
+                for (size_t t = 0; t < then.length; t++) push(&out, indented(then.at[t]));
+                continue;
+            }
+        }
+        List steps = clause_steps(clause, shapes, from);
+        for (size_t t = 0; t < steps.length; t++) push(&out, steps.at[t]);
+    }
+    return out;
+}
+/* the best whole lines for a line that does not read, as phrases would say it: at most MOST */
+List rewrites_of(Program *program, const Line *line, size_t most) {
+    List shapes = shapes_for(program, line), found = {0};
+    const char *plain = plainly(line->text); /* `a comma` is `", "` */
+    Clause c = clause_of(plain, shapes, line->file);
+    if (!c.length) return found;
+    List all = {0};
+    for (size_t i = 0; i < shapes.length; i++) {
+        const Shape *shape = shapes.at[i];
+        if (!may_fit(&c, shape, 0, c.length)) continue;
+        Fit *fit = shape_fit(&c, shape, 0, c.length);
+        if (!fit || fit->score < 0.7 || !strcmp(fit->text, line->text)) continue;
+        int quotes = 0;
+        for (const char *q = plain; *q; q++) quotes -= *q == '"';
+        for (const char *q = fit->text; *q; q++) quotes += *q == '"';
+        if (quotes <= 0) push(&all, fit); /* words made a text are a guess at what the line means, not how to write it */
+    }
+    double first = 0;
+    while (found.length < most && all.length) { /* the best first, each line once */
+        size_t top = 0;
+        for (size_t i = 1; i < all.length; i++)
+            if (((Fit *)all.at[i])->score > ((Fit *)all.at[top])->score) top = i;
+        Fit *fit = all.at[top];
+        all.at[top] = all.at[--all.length];
+        if (found.length && fit->score < first - 0.5) break; /* far worse than the best: another line altogether */
+        if (!found.length) first = fit->score;
+        bool again = false;
+        for (size_t i = 0; i < found.length; i++) again |= !strcmp(((Rewrite *)found.at[i])->text, fit->text);
+        if (again) continue;
+        Rewrite *rewrite = take(sizeof *rewrite);
+        Text uses = {0};
+        for (size_t u = 0; u < fit->uses.length; u++) add(&uses, "%s%s", u ? ", " : "", (char *)fit->uses.at[u]);
+        *rewrite = (Rewrite){fit->text, uses.length ? uses.at : ""};
+        push(&found, rewrite);
+    }
+    return found;
+}
+
 void find_words(Program *program, const char *text) {
     List query = {0}, all = words_of(text, NULL);
     for (size_t i = 0; i < all.length; i++)
@@ -228,12 +613,23 @@ void find_words(Program *program, const char *text) {
     if (!query.length) fail(NULL, "find needs words to look for: deflang find \"add to a list\"");
     Line asking = {0};
     asking.source = program->top;
-    List chosen = best(program, &asking, &query, false, 8);
-    if (!chosen.length) {
+    asking.file = program->top->path;
+    List lines = lines_for(program, &asking, text), chosen = best(program, &asking, &query, false, 8);
+    if (!chosen.length && !lines.length) {
         printf("no phrase says anything like \"%s\"\n", text);
         return;
     }
     Text out = {0};
+    if (lines.length) { /* what to write, as the phrases say it */
+        add(&out, "write:\n");
+        for (size_t i = 0; i < lines.length; i++) {
+            const Fit *fit = lines.at[i];
+            Text uses = {0};
+            for (size_t u = 0; u < fit->uses.length; u++) add(&uses, "%s%s", u ? ", " : "", (char *)fit->uses.at[u]);
+            add(&out, "    %-40s %s\n", fit->text, uses.length ? uses.at : "");
+        }
+        if (chosen.length) add(&out, "\nphrases:\n");
+    }
     for (size_t i = 0; i < chosen.length; i++) show_hit(&out, chosen.at[i], program->top->path, true);
     fputs(out.at, stdout);
 }

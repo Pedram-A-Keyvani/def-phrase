@@ -1,0 +1,6 @@
+use lib/console
+use lib/lists
+use lib/forms
+
+prices is [3, 4, 5]
+say the largest prices

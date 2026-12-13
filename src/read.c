@@ -1075,7 +1075,7 @@ static const char *under(const Line *line, Token token) {
         if ((line->text[i] & 0xC0) != 0x80) add(&out, "^");
     return out.at;
 }
-#define FAIL_AT(line, token, ...) (note(under(line, token)), fail(line, __VA_ARGS__))
+#define FAIL_AT(line, token, ...) (note(noted() ? form("%s\n%s", under(line, token), noted()) : under(line, token)), fail(line, __VA_ARGS__))
 
 /* What TEXT, read as a line in LINE's place, is read as: the first phrase of its word ("" for a
  * reading without one), or NULL when it does not read. With BLOCK it has a line under it; a
@@ -1122,6 +1122,22 @@ static const char *reading_of(Program *program, const Scope *scope, const Line *
     int status;
     if (waitpid(child, &status, 0) != child || !WIFEXITED(status) || WEXITSTATUS(status)) return NULL;
     return said.at;
+}
+/* the line as the phrases would say it, each tried here first: a line that reads, or one that would
+ * after a `use` */
+static const char *rewritten(Program *program, const Scope *scope, const Line *line) {
+    List rewrites = rewrites_of(program, line, 6);
+    Text out = {0};
+    int shown = 0;
+    bool unsure = false; /* a line that needs a `use` cannot be tried here: only the best of those is shown */
+    for (size_t i = 0; i < rewrites.length && shown < 3; i++) {
+        const Rewrite *rewrite = rewrites.at[i];
+        if (*rewrite->uses ? unsure : !reading_of(program, scope, line, rewrite->text, line->below.length > 0)) continue;
+        unsure |= *rewrite->uses != 0;
+        if (!shown++) add(&out, "    did you mean:\n");
+        add(&out, "      %s%s%s\n", rewrite->text, *rewrite->uses ? "    after " : "", rewrite->uses);
+    }
+    return out.at ? out.at : "";
 }
 /* a phrase of WORD as it is written on a line of its own: one without `: BODY` when it has one */
 static const char *shown(const Word *word) {
@@ -1433,8 +1449,10 @@ static List statements(Program *program, List *lines, Scope *scope) {
         loose = 0;
         if (!statement->node) {
             if (said_files) choice_of(line, said_files, true); /* says which file it names that is not used here */
+            const char *rewrite = rewritten(program, scope, line); /* what it may mean, said under any error */
+            if (*rewrite) note(copy(rewrite, strlen(rewrite) - 1));
             say_why(&r);
-            const char *close = suggest(program, line);
+            const char *close = *rewrite ? "" : suggest(program, line);
             if (*close) note(copy(close, strlen(close) - 1));
             fail(line, "cannot read this line: no word fits it, or it uses a name that is never set");
         }

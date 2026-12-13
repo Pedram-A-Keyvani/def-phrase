@@ -12,6 +12,7 @@
 
 static const char *after; /* set by `note` */
 void note(const char *text) { after = text; }
+const char *noted(void) { return after; }
 static bool structured; /* `deflang problems`: the error is a record for a tool, not words for a person */
 void report_problems(bool on) { structured = on; }
 

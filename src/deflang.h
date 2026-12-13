@@ -40,6 +40,7 @@ typedef struct { Kind kind; const char *text; int at, length; } Token; /* at: wh
 typedef struct { Token *at; int length; } Tokens;
 _Noreturn void fail(const Line *line, const char *format, ...) __attribute__((format(printf, 2, 3)));
 void report_problems(bool on); /* `deflang problems`: errors as records for a tool */
+const char *noted(void); /* what `note` set, or NULL */
 void note(const char *text); /* what `fail` says after the line, once: help for fixing it */
 List read_file(const char *path); /* the lines of level 0 */
 Tokens tokens_of(const Line *line, const char *text);
@@ -199,6 +200,9 @@ char *report(const Types *types); /* what was worked out, to be read */
 void find_words(Program *program, const char *query);
 void index_words(Program *program); /* every phrase of the libraries, as a page to read */
 const char *suggest(Program *program, const Line *line); /* "" when nothing is close */
+/* a line nothing reads, written as phrases would say it: the best first, each with the `use` lines it needs */
+typedef struct { const char *text, *uses; } Rewrite;
+List rewrites_of(Program *program, const Line *line, size_t most);
 
 /* emit.c */
 char *translate(Program *program);

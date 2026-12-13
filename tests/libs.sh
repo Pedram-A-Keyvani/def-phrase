@@ -91,5 +91,11 @@ check add-as "as geometry" sh -c '"$0" add app example.test/shapes --as geometry
 total=$((total + 1))
 "$deflang" problems "git/$LIB.git/flags/for.def" >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED problems of a file in a package with no package.txt"; }
 check "an app still needs its package.txt" "deflang new" "$deflang" run "git/$LIB.git/math.def"
+"$deflang" new finder >/dev/null 2>&1
+# `deflang find` writes the line for a request, each step of it, and the `use` it needs
+check find-line "say largest of numbers" "$deflang" find "say the largest of the numbers" finder
+check find-steps "add 3 to list" "$deflang" find "add 3 to the list and then say the sum of it" finder
+check find-question "    say \"too big\"" "$deflang" find "if the price is more than 10, show too big" finder
+check find-use "use lib/math" "$deflang" find "round the price to 2 places" finder
 echo "$total package checks, $failed failed"
 [ $failed = 0 ]
