@@ -265,7 +265,7 @@ static const char *stem(const char *word) {
 static bool asking_word(const char *word) {
     static const char *asking[] = {"i", "we", "you", "me", "us", "want", "wants", "need", "needs", "please", "then", "also", "next",
                                    "should", "will", "can", "could", "would", "let", "just", "finally", "now", "so",
-                                   "what", "calculate", "compute", "work", "out", "figure"};
+                                   "what", "calculate", "compute", "work", "out", "figure", "does", "do"};
     for (size_t i = 0; i < sizeof asking / sizeof *asking; i++)
         if (!strcmp(word, asking[i])) return true;
     return false;
@@ -294,6 +294,7 @@ static void add_use(List *uses, const char *use) {
 }
 /* the words from..to as they are written, without the little words in front: `the list` is `list` */
 static Fit *as_written(Clause *c, int from, int to) {
+    bool joined = !strcasecmp(c->tokens[from].text, "and") || !strcasecmp(c->tokens[from].text, "then"); /* `and read it` starts another step */
     while (from < to - 1 && stop_token(&c->tokens[from])) from++;
     Text out = {0};
     for (int t = from; t < to; t++) {
@@ -310,6 +311,7 @@ static Fit *as_written(Clause *c, int from, int to) {
     bool plain = content > 1;
     for (int t = from; t < to; t++) plain &= c->tokens[t].kind == WORD && strcasecmp(c->tokens[t].text, "and") && strcasecmp(c->tokens[t].text, "then"); /* `a and b` is two things */
     if (plain) fit->score = -0.2, fit->text = form("\"%s\"", fit->text); /* `say too big` says a text */
+    if (joined) fit->score -= 2;
     return fit;
 }
 static Fit *best_phrase(Clause *c, int from, int to);
@@ -319,7 +321,7 @@ static Fit *place_fit(Clause *c, int from, int to) {
     return phrase && phrase->score > written->score ? phrase : written;
 }
 /* how well one phrase covers the words from..to: its words in order, a place taking one or more words */
-typedef struct { double score; int next; Fit *fill; } Step;
+typedef struct { double score; int next; Fit *fill; bool over; /* a little word of the text passed, the phrase's word still to come */ } Step;
 static Fit *shape_fit(Clause *c, const Shape *shape, int from, int to) {
     const Tokens *pattern = shape->pattern;
     int length = pattern->length, width = to - from + 1;
@@ -333,21 +335,31 @@ static Fit *shape_fit(Clause *c, const Shape *shape, int from, int to) {
             const Token *wanted = &pattern->at[p];
             int n;
             if (wanted->kind != STRING && is_slot(wanted->text, &n)) {
+                double after = table[(p + 1) * width + (t - from)].score; /* a place the words do not fill keeps its name: `PATH` */
+                if (after > NONE && shape->word->names[n]) {
+                    Fit *blank = take(sizeof *blank);
+                    blank->score = -0.7, blank->text = shape->word->names[n];
+                    if (blank->score + after > here->score) *here = (Step){blank->score + after, t, blank, false};
+                }
                 for (int end = t + 1; end <= to; end++) {
                     double rest = table[(p + 1) * width + (end - from)].score;
                     if (rest <= NONE) continue;
                     Fit *fill = place_fit(c, t, end);
                     if (shape->word->names[n] && !strncmp(shape->word->names[n], "NAME", 4) && (fill->shape || strchr(fill->text, ' ') || strchr(fill->text, '"'))) continue; /* a name is one word */
-                    if (fill->score + rest > here->score) *here = (Step){fill->score + rest, end, fill};
+                    if (fill->score + rest > here->score) *here = (Step){fill->score + rest, end, fill, false};
                 }
                 continue;
             }
             bool content = !little_mark(wanted) && (is_mark(wanted) || !is_stop(lower(wanted->text)));
+            if (t < to && stop_token(&c->tokens[t])) { /* a little word between the phrase's words: `to a file` is `to file` */
+                double over = table[p * width + (t + 1 - from)].score;
+                if (over > NONE && over - 0.1 > here->score) *here = (Step){over - 0.1, t + 1, NULL, true};
+            }
             double skipped = table[(p + 1) * width + (t - from)].score; /* a word of the phrase left out */
-            if (skipped > NONE) *here = (Step){skipped - (content ? 1.0 : 0.8), t, NULL};
+            if (skipped > NONE && skipped - (content ? 1.0 : 0.8) > here->score) *here = (Step){skipped - (content ? 1.0 : 0.8), t, NULL, false};
             if (t < to) {
                 double like = token_like(&c->tokens[t], wanted), rest = table[(p + 1) * width + (t + 1 - from)].score;
-                if (like > 0 && rest > NONE && like * (content ? 1 : 0.3) + rest > here->score) *here = (Step){like * (content ? 1 : 0.3) + rest, t + 1, NULL};
+                if (like > 0 && rest > NONE && like * (content ? 1 : 0.3) + rest > here->score) *here = (Step){like * (content ? 1 : 0.3) + rest, t + 1, NULL, false};
             }
         }
     if (table[from - from].score <= NONE) return NULL;
@@ -364,6 +376,7 @@ static Fit *shape_fit(Clause *c, const Shape *shape, int from, int to) {
     }
     for (int p = 0, t = from; p < length; p++) {
         const Step *step = &table[p * width + (t - from)];
+        if (step->over) { t = step->next, p--; continue; }
         const Token *wanted = &pattern->at[p];
         int n;
         const char *piece;
@@ -509,7 +522,7 @@ static const char *plainly(const char *clause) {
         {"more than", ">"}, {"greater than", ">"}, {"bigger than", ">"}, {"larger than", ">"},
         {"is less than", "<"}, {"is smaller than", "<"}, {"less than", "<"}, {"smaller than", "<"},
         {"is at least", ">="}, {"at least", ">="}, {"is at most", "<="}, {"at most", "<="},
-        {"is equal to", "="}, {"equals", "="}, {"percentage", "percent"}, {"percentages", "percent"}, {"a comma", "\", \""}, {"commas", "\", \""}, {"a space", "\" \""}, {"spaces", "\" \""},
+        {"is equal to", "="}, {"equals", "="}, {"save", "write"}, {"store", "write"}, {"percentage", "percent"}, {"percentages", "percent"}, {"a comma", "\", \""}, {"commas", "\", \""}, {"a space", "\" \""}, {"spaces", "\" \""},
         {"show", "say"}, {"print", "say"}, {"display", "say"},
     };
     Text out = {0};
@@ -524,6 +537,13 @@ static const char *plainly(const char *clause) {
         if (!done) add(&out, "%c", *s++);
     }
     return out.at ? out.at : "";
+}
+/* whether TEXT has WORD as a whole word, in any case */
+static bool has_word_in(const char *text, const char *word) {
+    size_t n = strlen(word);
+    for (const char *s = text; (s = strcasestr(s, word)); s++)
+        if ((s == text || !isalnum((unsigned char)s[-1])) && !isalnum((unsigned char)s[n])) return true;
+    return false;
 }
 /* the steps of one clause, its first word tried later too: `round the price` as `the price round` */
 static List clause_steps(const char *text, List shapes, const char *from) {
@@ -540,6 +560,13 @@ static List clause_steps(const char *text, List shapes, const char *from) {
         double total;
         List steps = steps_of(&c, &total);
         if (moved) total -= 0.3;
+        bool taken_as_value = false; /* a word moved later is a word of the phrase, not what fills a place: `lines of file read` */
+        for (size_t i = 0; moved && i < steps.length && !taken_as_value; i++) {
+            const Fit *fit = steps.at[i];
+            if (!fit->shape) continue;
+            taken_as_value = has_word_in(fit->text, word.text) && !has_word_in(phrase_text(fit->shape->word, fit->shape->k), word.text);
+        }
+        if (taken_as_value) continue;
         if (total > best) best = total, chosen = steps;
     }
     return chosen;
@@ -590,7 +617,14 @@ List rewrites_of(Program *program, const Line *line, size_t most) {
         int quotes = 0;
         for (const char *q = plain; *q; q++) quotes -= *q == '"';
         for (const char *q = fit->text; *q; q++) quotes += *q == '"';
-        if (quotes <= 0) push(&all, fit); /* words made a text are a guess at what the line means, not how to write it */
+        bool blank = false; /* a place left as its name is no line to write */
+        for (const char *w = fit->text; *w && !blank; w++)
+            if (isupper((unsigned char)w[0]) && isupper((unsigned char)w[1]) && (w == fit->text || !isalnum((unsigned char)w[-1]))) {
+                size_t n = 0;
+                while (isupper((unsigned char)w[n]) || isdigit((unsigned char)w[n]) || w[n] == '_') n++;
+                blank = !strstr(line->text, copy(w, n));
+            }
+        if (quotes <= 0 && !blank) push(&all, fit); /* words made a text are a guess at what the line means, not how to write it */
     }
     double first = 0;
     while (found.length < most && all.length) { /* the best first, each line once */

@@ -102,5 +102,8 @@ check find-not-less ">= 0" "$deflang" find "a number is not less than zero" find
 # a long request: each part's phrases, and none for a word of it alone
 check find-parts 'phrases for "ask for a bill amount"' "$deflang" find "ask for a bill amount and tip percentage, and split between people" finder
 check find-parts-alone "no split by" sh -c '"$0" find "ask for a bill amount and split between people" finder | grep -q "split by" && echo "split by listed" || echo "no split by"' "$deflang"
+# a place no word fills keeps its name, and little words between a phrase's words are passed
+check find-blank "write books to file PATH" "$deflang" find "save the books to a file" finder
+check find-moved-not-value "lines of file PATH" "$deflang" find "read the lines of the file" finder
 echo "$total package checks, $failed failed"
 [ $failed = 0 ]
