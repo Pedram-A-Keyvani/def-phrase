@@ -1,0 +1,25 @@
+use lib/languages
+use lib/console
+use lib/forms
+use lib/joined
+use lib/lists
+use lib/tables
+use lib/formats
+use lib/files
+
+// a file kept from one run to the next: written, added to, read back as lines and as JSON
+path is "/tmp/deflang-files-test.json"
+book is a new table
+put "Dune" in book at "title"
+put [412, 2.5] in book at "pages"
+write ([book] as json) to file path
+say file path exists
+books is (text of file path) read as json
+say "title: " ((first of books) at "title")
+say ((first of books) at "pages")
+log is "/tmp/deflang-files-test.log"
+write "" to file log
+append "one" to file log
+append "two" to file log
+say lines of file log
+say count of (lines of file "/dev/null")
