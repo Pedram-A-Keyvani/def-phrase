@@ -102,6 +102,8 @@ int main(int count, char **arguments) {
     struct stat found;
     bool package = !stat(path, &found) && S_ISDIR(found.st_mode); /* a folder means the package in it */
     const char *command = arguments[1];
+    static const char *const READING[] = {"problems", "check", "read", "words", "find", "index"};
+    for (size_t i = 0; i < sizeof READING / sizeof *READING; i++) reading_only |= !strcmp(command, READING[i]);
     report_problems(!strcmp(command, "problems"));
     if (package && strcmp(command, "new") && strcmp(command, "add") && strcmp(command, "remove") && strcmp(command, "install") && strcmp(command, "list")) {
         const char *start = start_of(app);

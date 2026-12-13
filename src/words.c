@@ -388,15 +388,17 @@ static List files_in(const char *folder) {
     }
     return files;
 }
-/* The app a file belongs to: its folder, or the nearest above it that has a package.txt. */
+/* The app a file belongs to: its folder, or the nearest above it that has a package.txt. A file
+ * only read, in a package that needs nothing and so has none, is of the repository it is in. */
 const char *app_folder(const char *file) {
     const char *slash = strrchr(file, '/'), *here = slash ? copy(file, slash - file) : ".";
-    char *folder = realpath(here, NULL);
+    char *folder = realpath(here, NULL), *repository = NULL;
     while (folder && *folder) {
         if (!access(form("%s/package.txt", folder), F_OK)) return folder;
+        if (!repository && !access(form("%s/.git", folder), F_OK)) repository = copy(folder, strlen(folder));
         *strrchr(folder, '/') = 0;
     }
-    return here;
+    return reading_only && repository ? repository : here;
 }
 /* The files `NAME` means for a line: NAME.def, or every file of the folder NAME, beside the line's
  * file or at the top of its package; or a library of a package the line's package needs, written

@@ -214,6 +214,7 @@ typedef struct Package {
 } Package;
 const char *package_cache(void);
 void use_packages(const char *folder, const char *app); /* reads package.txt and package.sum; fetches nothing */
+extern bool reading_only; /* get.c: a command that only reads a file: it may be in a package with no package.txt */
 const Package *app_package(void);
 List package_list(void);                  /* of Package: the app's own first */
 const Package *package_of(const char *file); /* the one a file is in: the app, for what is in no other */

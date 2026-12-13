@@ -87,5 +87,9 @@ check not-needed "needs no example.test/shapes" "$deflang" remove app example.te
 check as-needed "a line is" sh -c 'printf "needs example.test/shapes v1.0.0\n" > bare.txt && mkdir -p bare && mv bare.txt bare/package.txt && "$0" list bare' "$deflang"
 check as-twice "is the name of" sh -c 'mkdir -p twice && printf "needs example.test/shapes v1.0.0 as x\nneeds example.test/base v1.0.0 as x\n" > twice/package.txt && "$0" list twice' "$deflang"
 check add-as "as geometry" sh -c '"$0" add app example.test/shapes --as geometry >/dev/null 2>&1; "$0" add app example.test/shapes@v1.0.0 >/dev/null 2>&1; cat app/package.txt' "$deflang"
+# a library is read in its repository, which has no package.txt: a package that needs nothing
+total=$((total + 1))
+"$deflang" problems "git/$LIB.git/flags/for.def" >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED problems of a file in a package with no package.txt"; }
+check "an app still needs its package.txt" "deflang new" "$deflang" run "git/$LIB.git/math.def"
 echo "$total package checks, $failed failed"
 [ $failed = 0 ]

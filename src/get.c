@@ -328,10 +328,12 @@ static void needs_of(Package *package, const Manifest *m, const char *app) {
         push(&package->names, (void *)((Need *)m->needs.at[i])->name);
     }
 }
+/* only reading a file, not making an app: a folder with no package.txt is a package that needs nothing */
+bool reading_only;
 void use_packages(const char *folder, const char *app) {
     if (built_for) return;
     built_for = folder;
-    Manifest m = manifest(folder);
+    Manifest m = manifest_of(folder, !reading_only);
     List sum = sum_of(folder);
     Package *own = take(sizeof *own);
     const char *whole = realpath(folder, NULL);
