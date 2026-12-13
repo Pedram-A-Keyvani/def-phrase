@@ -1,0 +1,16 @@
+// `from NAME` takes the lines under it, with or without a colon.
+use lib/console
+use lib/languages
+use lib/joined
+use lib/math
+use lib/statements
+
+def LEFT + RIGHT
+    LEFT "" RIGHT
+
+say "Hello world!"
+say ("This is " + 1 from from-without-colon)
+from lib/math
+    say 1 + 2
+from lib/math:
+    say 3 + 4

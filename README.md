@@ -171,7 +171,7 @@ prefer lib/math, lib/vectors  the lines after it in its block take lib/math's, e
 say C + D
 ```
 
-The nearest choice comes first: the brackets, then the lines a choice is over, and a `prefer`
+`from lib/vectors` without the colon says the same. The nearest choice comes first: the brackets, then the lines a choice is over, and a `prefer`
 holds until another one in its block. A file chooses itself by its own name. It is all decided
 while compiling: the C is what it would be with only the chosen word.
 

@@ -780,7 +780,9 @@ static void args_of(const Reading *r, const Chooser *chooser, const int *ends, c
     for (int n = 0; n < 8; n++) args[n] = chooser->names[n] ? part_text(r, ends[2 * n], ends[2 * n + 1]) : NULL;
 }
 /* the line is a choosing statement: its choice, around OUTER, and whether it is for the lines under it */
+static const char *unchosen; /* a line written as a choosing statement, naming files not used here: what it names */
 static Choice *chosen_by_line(Reading *r, const Choice *outer, bool *below) {
+    unchosen = NULL;
     const Program *program = r->program;
     for (size_t c = 0; c < program->choosers.length; c++) {
         const Chooser *chooser = program->choosers.at[c];
@@ -788,7 +790,9 @@ static Choice *chosen_by_line(Reading *r, const Choice *outer, bool *below) {
         if (chooser->prefers == PREFER_WITHIN || !reached_by(r->line, chooser) || !chooser_fits(r, chooser, 0, 0, r->tokens.length, ends)) continue;
         const char *args[8];
         args_of(r, chooser, ends, args);
-        Choice *choice = choice_of(r->line, written_in(chooser, chooser->files, args), true);
+        const char *files = written_in(chooser, chooser->files, args);
+        Choice *choice = choice_of(r->line, files, false);
+        if (!choice) { unchosen = files; continue; } /* not a file used here: may be a line of other words */
         choice->outer = outer;
         *below = chooser->prefers == PREFER_BELOW;
         return choice;
@@ -1379,6 +1383,7 @@ static List statements(Program *program, List *lines, Scope *scope) {
         Reading said = {program, scope, line, tokens_of(line, line->text), NULL, NULL, 0, preferred, {{0}}, 0};
         bool below = false;
         Choice *choice = chosen_by_line(&said, before, &below); /* a line that says which word to take where two are alike */
+        const char *said_files = unchosen;
         if (choice && !below) {
             if (line->below.length) fail(line, "this line takes no lines under it: it chooses for the lines after it");
             preferred = choice;
@@ -1427,6 +1432,7 @@ static List statements(Program *program, List *lines, Scope *scope) {
         if (loose == 3 && statement->node) in_place(line, statement->node, !statement->question), statement->node = NULL; /* says where steps go */
         loose = 0;
         if (!statement->node) {
+            if (said_files) choice_of(line, said_files, true); /* says which file it names that is not used here */
             say_why(&r);
             const char *close = suggest(program, line);
             if (*close) note(copy(close, strlen(close) - 1));

@@ -9,7 +9,7 @@ Two words are written `VALUE shouted`, and this line could mean either:
           VALUE
 To fix it, choose one:
   - for this part of the line: (1 shouted from ties/two)
-  - for the lines under it: from ties/two:
+  - for the lines under it: from ties/two
   - for the lines after it: prefer ties/two
   (these need `use lib/statements`)
   (or the same with ties/one)
