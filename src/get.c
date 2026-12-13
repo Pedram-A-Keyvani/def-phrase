@@ -323,14 +323,15 @@ static Package *named_package(List list, const char *path) {
 static void needs_of(Package *package, const Manifest *m, const char *app) {
     for (size_t i = 0; i < m->needs.length; i++) {
         Package *used = named_package(built, ((Need *)m->needs.at[i])->path);
-        if (!used) fail(NULL, "%s is not installed: run `deflang install %s`", ((Need *)m->needs.at[i])->path, app);
+        const Need *need = m->needs.at[i];
+        if (!used) fail(NULL, "%s %s is not installed: run `deflang install %s` to fetch it", need->path, need->version, app);
         push(&package->needs, used);
         push(&package->names, (void *)((Need *)m->needs.at[i])->name);
     }
 }
 /* only reading a file, not making an app: a folder with no package.txt is a package that needs nothing */
 bool reading_only;
-void use_packages(const char *folder, const char *app) {
+void use_packages(const char *folder) {
     if (built_for) return;
     built_for = folder;
     Manifest m = manifest_of(folder, !reading_only);
@@ -352,16 +353,16 @@ void use_packages(const char *folder, const char *app) {
     for (size_t i = 0; i < sum.length; i++) {
         const Need *one = sum.at[i];
         const char *where = realpath(kept(one->path, one->version), NULL);
-        if (!where) fail(NULL, "%s %s is not installed: run `deflang install %s`", one->path, one->version, app);
+        if (!where) fail(NULL, "%s %s is not installed: run `deflang install %s` to fetch it", one->path, one->version, folder);
         Package *package = take(sizeof *package);
         *package = (Package){one->path, one->version, where, {0}, {0}};
         push(&built, package);
     }
-    needs_of(own, &m, app);
+    needs_of(own, &m, folder);
     for (size_t i = 1; i < built.length; i++) {
         Package *package = built.at[i];
         Manifest dependency = manifest_of(package->folder, false);
-        needs_of(package, &dependency, app);
+        needs_of(package, &dependency, folder);
     }
 }
 /* the package a file is in: the app, for what is not in another */
@@ -472,8 +473,8 @@ void new_package(const char *folder, const char *app) {
         fclose(file);
     }
 }
-void list_packages(const char *folder, const char *app) {
-    use_packages(folder, app);
+void list_packages(const char *folder) {
+    use_packages(folder);
     for (size_t i = 1; i < built.length; i++) {
         const Package *package = built.at[i];
         printf("%s\t%s\t%s\n", package->path, *package->version ? package->version : "replaced", package->folder);

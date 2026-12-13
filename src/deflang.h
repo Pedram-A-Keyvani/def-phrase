@@ -217,7 +217,7 @@ typedef struct Package {
     List needs, names; /* of Package, of char: the ones it may use, and what it calls each */
 } Package;
 const char *package_cache(void);
-void use_packages(const char *folder, const char *app); /* reads package.txt and package.sum; fetches nothing */
+void use_packages(const char *folder); /* reads package.txt and package.sum; fetches nothing */
 extern bool reading_only; /* get.c: a command that only reads a file: it may be in a package with no package.txt */
 const Package *app_package(void);
 List package_list(void);                  /* of Package: the app's own first */
@@ -227,7 +227,7 @@ void new_package(const char *folder, const char *app);
 void add_package(const char *folder, const char *app, const char *what, const char *alias);
 void remove_package(const char *folder, const char *app, const char *path);
 void install_packages(const char *folder, const char *app);
-void list_packages(const char *folder, const char *app);
+void list_packages(const char *folder);
 const char *app_folder(const char *file); /* words.c: where an app's package.txt is: its folder, or the nearest above with a package.txt */
 const char *start_of(const char *folder); /* get.c: the file a package starts in, from its `start` line, or NULL */
 const char *use_name(const char *from, const char *path); /* words.c: what a file at `from` writes to use the file `path` */

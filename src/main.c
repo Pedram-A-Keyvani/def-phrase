@@ -184,7 +184,7 @@ int main(int count, char **arguments) {
         if (!strcmp(command, "add")) add_package(folder, app, arguments[3], named ? arguments[5] : NULL);
         else if (!strcmp(command, "remove")) remove_package(folder, app, arguments[3]);
         else if (!strcmp(command, "install")) install_packages(folder, app);
-        else list_packages(folder, app);
+        else list_packages(folder);
         return fflush(stdout) != 0;
     }
     Program *program = load(path, app);

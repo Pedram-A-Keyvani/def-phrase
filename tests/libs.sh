@@ -61,7 +61,7 @@ check shapes-same "example.test/shapes	v1.0.0" "$deflang" list app
 
 # everything again, with nothing kept
 rm -rf cache
-check not-installed "is not installed: run \`deflang install app\`" "$deflang" run app
+check not-installed "v1.2.0 is not installed: run \`deflang install $t/app\` to fetch it" "$deflang" run app
 check install "3 packages" "$deflang" install app
 check installed-runs "square edge" "$deflang" run app
 

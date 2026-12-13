@@ -1077,7 +1077,7 @@ Program *load_all(void) {
 }
 
 Program *load(const char *file, const char *app) {
-    use_packages(app_folder(file), app);
+    use_packages(app_folder(file));
     Loading loading = {take(sizeof(Program)), {0}, {0}, {0}, 0, NULL, app, app_folder(file)};
     loading.program->app = app;
     loading.program->state = loading.program->told = "";
