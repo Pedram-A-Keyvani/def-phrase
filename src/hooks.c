@@ -22,7 +22,7 @@ unsigned long long hash_of(const char *text, unsigned long long hash) {
     for (const unsigned char *c = (const unsigned char *)text; *c; c++) hash = (hash ^ *c) * 1099511628211ull;
     return hash;
 }
-static char *contents(const char *path) {
+char *contents(const char *path) {
     FILE *file = fopen(path, "rb");
     if (!file) return "";
     Text out = {0};

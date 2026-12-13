@@ -7,6 +7,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include <limits.h>
+#include <dirent.h>
+#include <sys/time.h>
 
 const char *kernel_home(void) { /* where src/ and runtime/ are */
     const char *set = getenv("DEFLANG_HOME");
@@ -47,28 +49,91 @@ static int wait_for(char **arguments) {
     if (waitpid(child, &status, 0) != child) return 1;
     return WIFEXITED(status) ? WEXITSTATUS(status) : 128;
 }
-bool build_c(const char *c, const char *out, const char *flags) {
-    const char *source = form("%s.c", out);
-    FILE *file = fopen(source, "w");
-    if (!file || fputs(c, file) < 0 || fclose(file)) fail(NULL, "cannot write %s", source);
-    List arguments = {0};
-    push(&arguments, (void *)c_compiler());
-    /* Some Intel processors run a loop at half speed when a jump crosses a 32-byte
-     * boundary of the code. This asks the assembler to keep jumps clear of them. */
+/* Some Intel processors run a loop at half speed when a jump crosses a 32-byte
+ * boundary of the code. This asks the assembler to keep jumps clear of them. */
 #if defined(__x86_64__) || defined(__i386__)
 #define FASTER " -Wa,-mbranches-within-32B-boundaries"
 #else
 #define FASTER ""
 #endif
-    const char *chosen = flags ? flags : "-O3 -flto=auto -falign-jumps=32 -falign-loops=32" FASTER;
+static const char *flags_of(const char *flags) { return flags ? flags : "-O3 -flto=auto -falign-jumps=32 -falign-loops=32" FASTER; }
+
+/* the C compiler as it is now: its file and when it changed, so a new one builds again */
+static const char *compiler_stamp(void) {
+    const char *name = c_compiler(), *path = getenv("PATH");
+    char *folders = copy(path ? path : "", strlen(path ? path : ""));
+    struct stat found;
+    if (strchr(name, '/') && !stat(name, &found)) return form("%s %lld %lld", name, (long long)found.st_mtime, (long long)found.st_size);
+    for (char *folder = strtok(folders, ":"); folder; folder = strtok(NULL, ":"))
+        if (*folder && !stat(form("%s/%s", folder, name), &found)) return form("%s/%s %lld %lld", folder, name, (long long)found.st_mtime, (long long)found.st_size);
+    return name;
+}
+/* what a build is made of besides the program's C: the C compiler, its flags and the runtime */
+static unsigned long long made_with(const char *flags) {
+    const char *runtime = form("%s/runtime", kernel_home());
+    unsigned long long hash = hash_of(flags_of(flags), hash_of(compiler_stamp(), HASH));
+    return hash_of(contents(form("%s/dl.h", runtime)), hash_of(contents(form("%s/dl.c", runtime)), hash));
+}
+/* the C compiler, with the flags, on these files */
+static int compile(const char *flags, const char **files, size_t count) {
+    List arguments = {0};
+    push(&arguments, (void *)c_compiler());
+    const char *chosen = flags_of(flags);
     char *words = copy(chosen, strlen(chosen));
     for (char *word = strtok(words, " "); word; word = strtok(NULL, " ")) push(&arguments, word);
-    const char *fixed[] = {"-std=gnu17", "-D_GNU_SOURCE", "-w", "-I", form("%s/runtime", kernel_home()), source, form("%s/runtime/dl.c", kernel_home()), "-o", out, "-lm", "-pthread"};
+    const char *fixed[] = {"-std=gnu17", "-D_GNU_SOURCE", "-w", "-I", form("%s/runtime", kernel_home())};
     for (size_t i = 0; i < sizeof fixed / sizeof *fixed; i++) push(&arguments, (void *)fixed[i]);
+    for (size_t i = 0; i < count; i++) push(&arguments, (void *)files[i]);
     push(&arguments, NULL);
-    int status = wait_for((char **)arguments.at);
+    return wait_for((char **)arguments.at);
+}
+/* The runtime, compiled once for these flags and kept: with -flto it is still optimized together
+ * with the program when they are linked, so the app is the same as when both are compiled at once.
+ * NULL when it cannot be kept: then dl.c is compiled with the program. */
+static const char *runtime_object(const char *flags) {
+    const char *folder = cache_folder(), *object = form("%s/runtime-%016llx.o", folder, made_with(flags));
+    if (!access(object, R_OK)) return object;
+    if (access(folder, W_OK)) return NULL;
+    const char *temporary = form("%s.%d", object, (int)getpid());
+    const char *files[] = {"-c", form("%s/runtime/dl.c", kernel_home()), "-o", temporary};
+    if (compile(flags, files, 4) || rename(temporary, object)) { unlink(temporary); return NULL; }
+    return object;
+}
+bool build_c(const char *c, const char *out, const char *flags) {
+    const char *source = form("%s.c", out);
+    FILE *file = fopen(source, "w");
+    if (!file || fputs(c, file) < 0 || fclose(file)) fail(NULL, "cannot write %s", source);
+    const char *runtime = runtime_object(flags);
+    const char *files[] = {source, runtime ? runtime : form("%s/runtime/dl.c", kernel_home()), "-o", out, "-lm", "-pthread"};
+    int status = compile(flags, files, 6);
     if (!getenv("DEFLANG_KEEP_C")) unlink(source);
     return !status;
+}
+/* The app `run` builds, kept under a name made of its C and what it is built with, so running
+ * it again unchanged starts at once. The 20 run last are kept. NULL when it cannot be kept. */
+#define KEPT_APPS 20
+static const char *kept_app(const char *c, const char *flags) {
+    if (getenv("DEFLANG_KEEP_C")) return NULL; /* the C is asked for: build it where it can be seen */
+    const char *folder = cache_folder(), *app = form("%s/app-%016llx", folder, hash_of(c, made_with(flags)));
+    if (access(folder, W_OK)) return NULL;
+    if (!access(app, X_OK)) { utimes(app, NULL); return app; } /* used now: kept longest */
+    const char *temporary = form("%s.%d", app, (int)getpid());
+    if (!build_c(c, temporary, flags)) { unlink(temporary); fail(NULL, "%s could not compile the program", c_compiler()); }
+    if (rename(temporary, app)) { unlink(temporary); return NULL; }
+    DIR *dir = opendir(folder); /* the apps run longest ago go */
+    List apps = {0};
+    for (struct dirent *entry; dir && (entry = readdir(dir));)
+        if (!strncmp(entry->d_name, "app-", 4) && !strchr(entry->d_name, '.')) push(&apps, form("%s/%s", folder, entry->d_name));
+    if (dir) closedir(dir);
+    while (apps.length > KEPT_APPS) {
+        size_t oldest = 0;
+        struct stat a, b;
+        for (size_t i = 1; i < apps.length; i++)
+            if (!stat(apps.at[i], &a) && !stat(apps.at[oldest], &b) && a.st_mtime < b.st_mtime) oldest = i;
+        unlink(apps.at[oldest]);
+        apps.at[oldest] = apps.at[--apps.length];
+    }
+    return app;
 }
 
 #ifndef DEFLANG_VERSION
@@ -154,6 +219,11 @@ int main(int count, char **arguments) {
         const char *out = count > 3 ? arguments[3] : "program";
         if (!build_c(c, out, getenv("DEFLANG_CFLAGS"))) fail(NULL, "%s could not compile the program", c_compiler());
         return 0;
+    }
+    const char *kept = kept_app(c, getenv("DEFLANG_CFLAGS"));
+    if (kept) {
+        char *run[] = {(char *)kept, NULL};
+        return wait_for(run);
     }
     char *folder = temporary_folder();
     const char *out = form("%s/program", folder);

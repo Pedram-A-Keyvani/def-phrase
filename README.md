@@ -35,7 +35,7 @@ Every command is `deflang COMMAND PROGRAM`. PROGRAM is a `.def` file, or a folde
 
 | Command | Does |
 |---|---|
-| `deflang run PROGRAM` | runs it |
+| `deflang run PROGRAM` | runs it; the app is kept (the 20 run last, in `~/.cache/deflang`), so running it again unchanged starts at once |
 | `deflang build PROGRAM OUTPUT` | makes the executable OUTPUT |
 | `deflang c PROGRAM` | shows the C it writes |
 | `deflang kinds PROGRAM` | shows the kinds of value it worked out |
