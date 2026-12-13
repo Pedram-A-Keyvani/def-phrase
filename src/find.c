@@ -497,6 +497,11 @@ static Clause clause_of(const char *text, List shapes, const char *from) {
 /* the words a request may say for a phrase's own: `more than` is `>`, `show` is `say` */
 static const char *plainly(const char *clause) {
     static const char *said[][2] = {
+        {"is not less than", ">="}, {"is not smaller than", ">="}, {"is no less than", ">="}, {"not less than", ">="}, {"no less than", ">="},
+        {"is not more than", "<="}, {"is not greater than", "<="}, {"is no more than", "<="}, {"not more than", "<="}, {"no more than", "<="},
+        {"not greater than", "<="},
+        {"decimal places", "places"}, {"decimal place", "place"}, {"zero", "0"}, {"one", "1"}, {"two", "2"}, {"three", "3"},
+        {"four", "4"}, {"five", "5"}, {"six", "6"}, {"seven", "7"}, {"eight", "8"}, {"nine", "9"}, {"ten", "10"},
         {"is more than", ">"}, {"is greater than", ">"}, {"is bigger than", ">"}, {"is larger than", ">"},
         {"more than", ">"}, {"greater than", ">"}, {"bigger than", ">"}, {"larger than", ">"},
         {"is less than", "<"}, {"is smaller than", "<"}, {"less than", "<"}, {"smaller than", "<"},

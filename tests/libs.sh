@@ -97,5 +97,7 @@ check find-line "say largest of numbers" "$deflang" find "say the largest of the
 check find-steps "add 3 to list" "$deflang" find "add 3 to the list and then say the sum of it" finder
 check find-question "    say \"too big\"" "$deflang" find "if the price is more than 10, show too big" finder
 check find-use "use lib/math" "$deflang" find "round the price to 2 places" finder
+check find-number-words "number rounded to 2 places" "$deflang" find "round a number to two decimal places" finder
+check find-not-less ">= 0" "$deflang" find "a number is not less than zero" finder
 echo "$total package checks, $failed failed"
 [ $failed = 0 ]
