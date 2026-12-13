@@ -1154,21 +1154,6 @@ static void check_brackets(const Reading *r) {
     if (depth) FAIL_AT(r->line, open[depth - 1 < 64 ? depth - 1 : 63], "a `%s` without its `%s`", open[depth - 1 < 64 ? depth - 1 : 63].text, *open[depth - 1 < 64 ? depth - 1 : 63].text == '(' ? ")" : "]");
 }
 
-/* `1 + 2` in backticks: messages mark code so, but a text is in quotes */
-static void check_backticks(const Reading *r) {
-    for (int t = 0; t < r->tokens.length; t++) {
-        Token token = r->tokens.at[t];
-        if (token.kind == STRING || !strchr(token.text, '`')) continue;
-        int end = t + 1;
-        while (end < r->tokens.length && (r->tokens.at[end].kind == STRING || !strchr(r->tokens.at[end].text, '`'))) end++;
-        const char *inside = end < r->tokens.length ? part_text(r, t, end + 1) : "";
-        size_t length = strlen(inside);
-        if (length > 2 && inside[0] == '`' && inside[length - 1] == '`')
-            FAIL_AT(r->line, token, "a ` is not a quote: write %s for its value, or \"%.*s\" for the text. Messages put ` around code to mark it: leave them out",
-                    copy(inside + 1, length - 2), (int)(length - 2), inside + 1);
-        FAIL_AT(r->line, token, "a ` is not a quote: a text is in \"double quotes\", or 'single quotes' to keep it letter for letter");
-    }
-}
 /* two steps on one line: `x is 1 y is 2` */
 static void check_two_steps(const Reading *r) {
     for (int k = 2; k + 2 <= r->tokens.length; k++) {
@@ -1381,7 +1366,6 @@ static void check_entries(const Reading *r) {
 
 static void say_why(Reading *r) {
     check_entries(r);
-    check_backticks(r);
     check_brackets(r);
     check_mistakes(r);
     check_question(r);

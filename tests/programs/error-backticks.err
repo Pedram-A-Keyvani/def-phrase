@@ -1,3 +1,0 @@
-error-backticks.def, line 4: a ` is not a quote: write 1 + 2 for its value, or "1 + 2" for the text. Messages put ` around code to mark it: leave them out
-    say `1 + 2`
-        ^
