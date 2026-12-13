@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #define DEEPEST 40
 #define LONGEST 200 /* tokens in a line */
@@ -18,9 +20,14 @@ void report_problems(bool on) { structured = on; }
 
 /* a record, tab between its fields: file, line, message, and the `use` lines that would fix it, apart by |.
  * The fix is what a message that says it cannot read the line without `use X` names. */
+/* whether a message says which `use` lines would fix it */
+static bool asks_use(const char *message) {
+    return !strncmp(message, "cannot read this line without ", 30) || strstr(message, ", which this file does not use: `use ") ||
+           strstr(message, "and no word this file uses has it"); /* `say`, a word of lib/console */
+}
 static void problem(const Line *line, const char *message) {
     Text fixes = {0};
-    if (!strncmp(message, "cannot read this line without ", 30))
+    if (asks_use(message))
         for (const char *s = strchr(message, '`'); s; s = strchr(s, '`')) {
             const char *end = strchr(s + 1, '`');
             if (!end) break;
@@ -129,4 +136,90 @@ Tokens tokens_of(const Line *line, const char *text) {
         tokens.at[tokens.length++] = (Token){kind, word, (int)(start - text), (int)(s - start)};
     }
     return tokens;
+}
+
+/* the `use X` lines named in backticks in TEXT, added to USES once each */
+static void uses_named(const char *text, List *uses) {
+    for (const char *s = strstr(text, "`use "); s; s = strstr(s + 1, "`use ")) {
+        const char *end = strchr(s + 1, '`');
+        if (!end) break;
+        const char *use = copy(s + 1, end - s - 1);
+        bool again = false;
+        for (size_t i = 0; i < uses->length; i++) again |= !strcmp(uses->at[i], use);
+        if (!again) push(uses, (void *)use);
+        s = end;
+    }
+}
+
+/* What else FILE needs, when a line of it cannot be read without the `use` lines SAID names: the
+ * file is read again with them added after its own, by this compiler in another process, until no
+ * line asks for another. One build tells them all, not one a build. "" when there are none; it runs
+ * only when a build has failed already. */
+const char *more_uses(const char *file, int number, const char *said) {
+    if (getenv("DEFLANG_ONE_USE")) return ""; /* the reading in the other process: it says only its own */
+    const char *text = contents(file);
+    if (!*text) return "";
+    List uses = {0};
+    uses_named(said, &uses);
+    size_t first = uses.length;
+    if (!first) return "";
+    const char *slash = strrchr(file, '/');
+    const char *trial = slash ? form("%.*s.%s-uses-%d.def", (int)(slash - file + 1), file, slash + 1, (int)getpid())
+                              : form(".%s-uses-%d.def", file, (int)getpid());
+    for (int round = 0; round < 16; round++) {
+        /* the file with the `use` lines found, after its last `use` (else after its opening comments) */
+        List lines = {0};
+        for (const char *s = text; *s;) { /* every line, the empty ones too */
+            const char *end = strchr(s, '\n');
+            if (!end) end = s + strlen(s);
+            push(&lines, copy(s, end - s));
+            s = *end ? end + 1 : end;
+        }
+        size_t at = 0, last = 0;
+        bool any = false;
+        for (size_t i = 0; i < lines.length; i++)
+            if (!strncmp(lines.at[i], "use ", 4)) last = i + 1, any = true;
+        if (!any) while (at < lines.length && !strncmp(lines.at[at], "//", 2)) at++;
+        else at = last;
+        FILE *out = fopen(trial, "w");
+        if (!out) return "";
+        for (size_t i = 0; i < lines.length; i++) {
+            if (i == at) for (size_t u = 0; u < uses.length; u++) fprintf(out, "%s\n", (char *)uses.at[u]);
+            fprintf(out, "%s\n", (char *)lines.at[i]);
+        }
+        if (at >= lines.length) for (size_t u = 0; u < uses.length; u++) fprintf(out, "%s\n", (char *)uses.at[u]);
+        fclose(out);
+        /* `deflang problems` of it, by this same compiler */
+        int pipes[2];
+        if (pipe(pipes)) break;
+        fflush(NULL);
+        pid_t child = fork();
+        if (child < 0) { close(pipes[0]), close(pipes[1]); break; }
+        if (!child) {
+            dup2(pipes[1], 1), close(pipes[0]), close(pipes[1]);
+            if (!freopen("/dev/null", "w", stderr)) _exit(1);
+            setenv("DEFLANG_ONE_USE", "1", 1);
+            execl("/proc/self/exe", "deflang", "problems", trial, (char *)NULL);
+            _exit(1);
+        }
+        close(pipes[1]);
+        Text said_there = {0};
+        char buffer[4096];
+        ssize_t got;
+        while ((got = read(pipes[0], buffer, sizeof buffer)) > 0) add(&said_there, "%.*s", (int)got, buffer);
+        close(pipes[0]);
+        waitpid(child, NULL, 0);
+        size_t before = uses.length;
+        const char *message = said_there.length ? strchr(said_there.at, '\t') : NULL;
+        int there = message ? atoi(message + 1) : 0; /* the line that failed is wrong for more than a `use` */
+        if (there == number + (number - 1 >= (int)at ? (int)uses.length : 0)) break;
+        if (message) message = strchr(message + 1, '\t');
+        if (message && asks_use(message + 1)) uses_named(message + 1, &uses);
+        if (uses.length == before) break;
+    }
+    unlink(trial);
+    Text more = {0};
+    for (size_t u = first; u < uses.length; u++)
+        add(&more, "%s`%s`", u == first ? "" : u + 1 == uses.length ? " and " : ", ", (char *)uses.at[u]);
+    return more.at ? more.at : "";
 }

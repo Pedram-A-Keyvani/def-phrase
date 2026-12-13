@@ -1331,8 +1331,9 @@ static void check_words(const Reading *r) {
             for (size_t w = 0; w < all->words.length; w++) {
                 const Word *word = all->words.at[w];
                 if (!has_word(word, token.text) || !word->line || !word->line->source) continue;
+                const char *name = use_name(line->file, word->line->source->path), *more = more_uses(line->file, line->number, form("`use %s`", name));
                 FAIL_AT(line, token, "%s is not set before this line, and no word this file uses has it: set it on a line before "
-                        "(`%s is ...`), or for `%s`, `use %s`", token.text, token.text, shown(word), use_name(line->file, word->line->source->path));
+                        "(`%s is ...`), or for `%s`, `use %s`%s%s", token.text, token.text, shown(word), name, *more ? "; the file also needs " : "", more);
             }
         }
         if (close) FAIL_AT(line, token, "no word here has `%s`: did you mean %s%s?", token.text, listed > 1 ? "one of " : "", phrases.at);
@@ -1375,8 +1376,9 @@ static void check_entries(const Reading *r) {
         bool used = !strcmp(line->source->path, entry->home->path); /* load_all reads its own copy of each file */
         for (size_t u = 0; !used && u < line->source->uses.length; u++) used = !strcmp(((Source *)line->source->uses.at[u])->path, entry->home->path);
         if (used) continue;
-        FAIL_AT(line, r->tokens.at[0], "`%s` is a %s of %s, which this file does not use: `use %s`", entry->starts, entry->kind,
-                use_name(line->file, entry->home->path), use_name(line->file, entry->home->path));
+        const char *name = use_name(line->file, entry->home->path), *more = more_uses(line->file, line->number, form("`use %s`", name));
+        FAIL_AT(line, r->tokens.at[0], "`%s` is a %s of %s, which this file does not use: `use %s`%s%s", entry->starts, entry->kind,
+                name, name, *more ? "; the file also needs " : "", more);
     }
 }
 
@@ -1422,7 +1424,10 @@ static List statements(Program *program, List *lines, Scope *scope) {
             Text needed = {0};
             wanted(program, scope, line, &needed);
             if (!needed.length) wanted(load_all(), scope, line, &needed);
-            if (needed.length) fail(line, "cannot read this line without %s", needed.at);
+            if (needed.length) {
+                const char *more = more_uses(line->file, line->number, needed.at);
+                fail(line, "cannot read this line without %s%s%s", needed.at, *more ? "; the file also needs " : "", more);
+            }
             for (int t = 0; t < r.tokens.length; t++) /* a name a used file shares, not taken here */
                 for (size_t g = 0; g < program->globals.length; g++) {
                     const Global *global = program->globals.at[g];

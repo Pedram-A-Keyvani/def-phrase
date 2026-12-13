@@ -235,5 +235,6 @@ bool build_c(const char *c, const char *out, const char *flags); /* main.c */
 #define HASH 14695981039346656037ull
 unsigned long long hash_of(const char *text, unsigned long long hash); /* hooks.c */
 const char *cache_folder(void);
-char *contents(const char *path); /* hooks.c: a file's text, "" when it cannot be read */
+char *contents(const char *path);
+const char *more_uses(const char *file, int number, const char *said); /* source.c: the other `use` lines a file needs */ /* hooks.c: a file's text, "" when it cannot be read */
 #endif

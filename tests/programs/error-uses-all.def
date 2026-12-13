@@ -1,0 +1,7 @@
+use lib/console
+use lib/forms
+
+books is []
+add "Dune" to books
+say (count of books) > 0
+say "Dune" with "D" replaced by "d"

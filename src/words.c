@@ -304,7 +304,8 @@ const char *use_name(const char *from, const char *path) {
     return form("%s/%s", in->path, name);
 }
 static _Noreturn void unused(const Line *line, const Entry *entry) {
-    fail(line, "cannot read this line without `use %s`", use_name(line->file, entry->home->path));
+    const char *needed = form("`use %s`", use_name(line->file, entry->home->path)), *more = more_uses(line->file, line->number, needed);
+    fail(line, "cannot read this line without %s%s%s", needed, *more ? "; the file also needs " : "", more);
 }
 
 static Entry *entry_of(Loading *loading, const Line *line, const char *kind, const char *text, const char **rest) {
