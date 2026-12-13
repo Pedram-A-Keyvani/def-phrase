@@ -1,0 +1,4 @@
+use lib/console
+use lib/math
+
+say `1 + 2`
