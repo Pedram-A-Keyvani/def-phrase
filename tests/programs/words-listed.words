@@ -1,9 +1,10 @@
 area of SIDE                                 shapes.def:4
 say VALUE                                    console.def:12
 give NAME                                    console.def:18
-the environment NAME                         console.def:40
-the environment NAME or else ELSE            console.def:50
-wait COUNT times                             console.def:57
-wait COUNT                                   console.def:58
+ask for NAME                                 console.def:19
+the environment NAME                         console.def:41
+the environment NAME or else ELSE            console.def:51
+wait COUNT times                             console.def:58
+wait COUNT                                   console.def:59
 LOUD shouted                                 words-listed.def:6
 LOUD yelled                                  words-listed.def:7

@@ -12,6 +12,7 @@ typedef struct {
     int number;
     bool in_scope;
     bool literal; /* a word of the query is a word of the phrase itself, written the same or nearly */
+    int matched;  /* how many words of the query are words of the phrase */
     double score;
 } Hit;
 
@@ -128,7 +129,7 @@ static void collect(List *hits, List *keys, Program *program, bool in_scope, con
             push(keys, (void *)key);
             Hit *hit = take(sizeof *hit);
             const Line *header = word->headers.at[k];
-            *hit = (Hit){word, phrase_text(word, k), header->source->path, header->number, in_scope, false, 0};
+            *hit = (Hit){word, phrase_text(word, k), header->source->path, header->number, in_scope, false, 0, 0};
             push(hits, hit);
         }
     }
@@ -165,7 +166,7 @@ static void score(List *hits, const List *query) {
                 if (like > 0) hit->literal = true;
                 if (like > best) best = like;
             }
-            if (best > 0) { hit->score += best * (0.4 + rare); continue; }
+            if (best > 0) { hit->score += best * (0.4 + rare); hit->matched++; continue; }
             for (size_t p = 0; p < places.length; p++)
                 if (likeness(wanted, places.at[p]) > 0) best = 0.3;
             for (size_t c = 0; !best && c < said.length; c++)
@@ -263,7 +264,8 @@ static const char *stem(const char *word) {
 /* the words of a request that ask, and say nothing of the line: `I want to`, `then`, `please` */
 static bool asking_word(const char *word) {
     static const char *asking[] = {"i", "we", "you", "me", "us", "want", "wants", "need", "needs", "please", "then", "also", "next",
-                                   "should", "will", "can", "could", "would", "let", "just", "finally", "now", "so"};
+                                   "should", "will", "can", "could", "would", "let", "just", "finally", "now", "so",
+                                   "what", "calculate", "compute", "work", "out", "figure"};
     for (size_t i = 0; i < sizeof asking / sizeof *asking; i++)
         if (!strcmp(word, asking[i])) return true;
     return false;
@@ -303,10 +305,10 @@ static Fit *as_written(Clause *c, int from, int to) {
     int content = 0;
     for (int t = from; t < to; t++) content += (!stop_token(&c->tokens[t]) || !strcasecmp(c->tokens[t].text, "it")) && !is_mark(&c->tokens[t]); /* `say it` says the value before */
     fit->score = -0.5 * (content > 1 ? content - 1 : 0) /* a value is a word: more are likely phrases */ - (is_mark(&c->tokens[from]) && strcmp(c->tokens[from].text, "(") ? 1 : 0)
-               - (content ? 0 : 0.5); /* only little words: `the` is no value */
+               - (content ? 0 : 1.5); /* only little words: `the` is no value */
     fit->text = out.at ? out.at : "";
     bool plain = content > 1;
-    for (int t = from; t < to; t++) plain &= c->tokens[t].kind == WORD;
+    for (int t = from; t < to; t++) plain &= c->tokens[t].kind == WORD && strcasecmp(c->tokens[t].text, "and") && strcasecmp(c->tokens[t].text, "then"); /* `a and b` is two things */
     if (plain) fit->score = -0.2, fit->text = form("\"%s\"", fit->text); /* `say too big` says a text */
     return fit;
 }
@@ -335,6 +337,7 @@ static Fit *shape_fit(Clause *c, const Shape *shape, int from, int to) {
                     double rest = table[(p + 1) * width + (end - from)].score;
                     if (rest <= NONE) continue;
                     Fit *fill = place_fit(c, t, end);
+                    if (shape->word->names[n] && !strncmp(shape->word->names[n], "NAME", 4) && (fill->shape || strchr(fill->text, ' ') || strchr(fill->text, '"'))) continue; /* a name is one word */
                     if (fill->score + rest > here->score) *here = (Step){fill->score + rest, end, fill};
                 }
                 continue;
@@ -506,7 +509,7 @@ static const char *plainly(const char *clause) {
         {"more than", ">"}, {"greater than", ">"}, {"bigger than", ">"}, {"larger than", ">"},
         {"is less than", "<"}, {"is smaller than", "<"}, {"less than", "<"}, {"smaller than", "<"},
         {"is at least", ">="}, {"at least", ">="}, {"is at most", "<="}, {"at most", "<="},
-        {"is equal to", "="}, {"equals", "="}, {"a comma", "\", \""}, {"commas", "\", \""}, {"a space", "\" \""}, {"spaces", "\" \""},
+        {"is equal to", "="}, {"equals", "="}, {"percentage", "percent"}, {"percentages", "percent"}, {"a comma", "\", \""}, {"commas", "\", \""}, {"a space", "\" \""}, {"spaces", "\" \""},
         {"show", "say"}, {"print", "say"}, {"display", "say"},
     };
     Text out = {0};
@@ -610,17 +613,71 @@ List rewrites_of(Program *program, const Line *line, size_t most) {
     return found;
 }
 
-void find_words(Program *program, const char *text) {
-    List query = {0}, all = words_of(text, NULL);
+/* the parts of a request, each looked up alone: its sentences, cut at commas and at `and` and `then` */
+static List parts_of(const char *text) {
+    List parts = {0}, clauses = clauses_of(text);
+    for (size_t c = 0; c < clauses.length; c++) {
+        const char *clause = clauses.at[c], *start = clause;
+        for (const char *s = clause;; s++) {
+            size_t cut = !*s || *s == ',' ? 1 : 0;
+            static const char *joints[] = {"and ", "then "};
+            for (size_t k = 0; !cut && (s == clause || s[-1] == ' ') && k < sizeof joints / sizeof *joints; k++)
+                if (!strncasecmp(s, joints[k], strlen(joints[k]))) cut = strlen(joints[k]);
+            if (!cut) continue;
+            const char *from = start, *to = s;
+            while (from < to && isspace((unsigned char)*from)) from++;
+            while (to > from && isspace((unsigned char)to[-1])) to--;
+            if (to > from) push(&parts, (void *)plainly(copy(from, to - from)));
+            if (!*s) break;
+            start = s + cut, s += cut - 1;
+        }
+    }
+    return parts;
+}
+/* the words of a part that say what it wants: not the little ones, nor `I want to` */
+static List wanted_words(const char *part) {
+    List query = {0}, all = words_of(part, NULL);
     for (size_t i = 0; i < all.length; i++)
-        if (!is_stop(all.at[i])) push(&query, all.at[i]);
-    if (!query.length) query = all;
-    if (!query.length) fail(NULL, "find needs words to look for: deflang find \"add to a list\"");
+        if (!is_stop(all.at[i]) && !asking_word(all.at[i])) push(&query, all.at[i]);
+    return query;
+}
+void find_words(Program *program, const char *text) {
+    List all = words_of(text, NULL);
+    if (!all.length) fail(NULL, "find needs words to look for: deflang find \"add to a list\"");
     Line asking = {0};
     asking.source = program->top;
     asking.file = program->top->path;
-    List lines = lines_for(program, &asking, text), chosen = best(program, &asking, &query, false, 8);
-    if (!chosen.length && !lines.length) {
+    List lines = lines_for(program, &asking, text), parts = parts_of(text);
+    if (!parts.length) push(&parts, (void *)text);
+    /* each part's phrases: those that have half its words, or one when it has one or two. A word of a
+     * long request alone (`split` of `split between people`) is too little to go by */
+    List found = {0}, shown = {0}, labels = {0};
+    for (size_t p = 0; p < parts.length; p++) {
+        List query = wanted_words(parts.at[p]);
+        if (!query.length && parts.length == 1) query = all;
+        if (!query.length) continue;
+        int need = query.length <= 2 ? 1 : (int)(query.length + 1) / 2;
+        List hits = best(program, &asking, &query, false, 40), chosen = {0};
+        for (size_t i = 0; i < hits.length; i++) { /* a phrase that starts with the part's first word says what it does: `ask for NAME` */
+            Hit *hit = hits.at[i];
+            List places = {0}, words = words_of(hit->phrase, &places);
+            const char *first = hit->phrase;
+            while (*first == ' ') first++;
+            if (words.length && isupper((unsigned char)*first) == 0 && likeness(query.at[0], words.at[0]) >= 0.9) hit->matched++;
+        }
+        size_t most = parts.length == 1 ? 8 : 3;
+        for (size_t i = 0; i < hits.length && chosen.length < most; i++) {
+            Hit *hit = hits.at[i];
+            if (hit->matched < need || has(&shown, hit->phrase)) continue;
+            push(&chosen, hit), push(&shown, (void *)hit->phrase);
+        }
+        if (!chosen.length) continue;
+        List *kept = take(sizeof *kept);
+        *kept = chosen;
+        push(&found, kept);
+        push(&labels, parts.at[p]);
+    }
+    if (!found.length && !lines.length) {
         printf("no phrase says anything like \"%s\"\n", text);
         return;
     }
@@ -633,9 +690,13 @@ void find_words(Program *program, const char *text) {
             for (size_t u = 0; u < fit->uses.length; u++) add(&uses, "%s%s", u ? ", " : "", (char *)fit->uses.at[u]);
             add(&out, "    %-40s %s\n", fit->text, uses.length ? uses.at : "");
         }
-        if (chosen.length) add(&out, "\nphrases:\n");
     }
-    for (size_t i = 0; i < chosen.length; i++) show_hit(&out, chosen.at[i], program->top->path, true);
+    for (size_t f = 0; f < found.length; f++) {
+        const List *chosen = found.at[f];
+        if (parts.length > 1) add(&out, "%sphrases for \"%s\":\n", out.length ? "\n" : "", (char *)labels.at[f]);
+        else if (lines.length) add(&out, "\nphrases:\n");
+        for (size_t i = 0; i < chosen->length; i++) show_hit(&out, chosen->at[i], program->top->path, true);
+    }
     fputs(out.at, stdout);
 }
 

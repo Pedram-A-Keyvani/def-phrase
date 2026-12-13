@@ -99,5 +99,8 @@ check find-question "    say \"too big\"" "$deflang" find "if the price is more 
 check find-use "use lib/math" "$deflang" find "round the price to 2 places" finder
 check find-number-words "number rounded to 2 places" "$deflang" find "round a number to two decimal places" finder
 check find-not-less ">= 0" "$deflang" find "a number is not less than zero" finder
+# a long request: each part's phrases, and none for a word of it alone
+check find-parts 'phrases for "ask for a bill amount"' "$deflang" find "ask for a bill amount and tip percentage, and split between people" finder
+check find-parts-alone "no split by" sh -c '"$0" find "ask for a bill amount and split between people" finder | grep -q "split by" && echo "split by listed" || echo "no split by"' "$deflang"
 echo "$total package checks, $failed failed"
 [ $failed = 0 ]
