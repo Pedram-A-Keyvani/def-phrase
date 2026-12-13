@@ -362,7 +362,12 @@ static Value emit(Writer *w, Node *node, bool ranges) {
         return result;
     }
     case RULE_LINE: { /* ACTION when QUESTION: the action's value is what the word gives, and it ends */
-        if (w->instance == w->types->instances.at[0]) fail(w->line, "a rule ends a word: write it in one");
+        if (w->instance == w->types->instances.at[0]) {
+            const char *when = strstr(w->line->text, " when "), *last = when;
+            while (last && (when = strstr(last + 1, " when "))) last = when;
+            fail(w->line, "`... when ...` is a rule: it gives a word's value and ends the word, so it goes in a word. "
+                          "To run lines only when something holds, ask a question with them indented under it: `%s?`", last ? last + 6 : "QUESTION");
+        }
         Answer answer = answered(w->instance, node->at[1]);
         if (answer == NO || answer == NOT_YET) return (Value){"dl_nothing()", false, NOTHING};
         if (answer != YES) {

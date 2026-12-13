@@ -1,2 +1,2 @@
-error-rule-outside.def, line 7: a rule ends a word: write it in one
+error-rule-outside.def, line 7: `... when ...` is a rule: it gives a word's value and ends the word, so it goes in a word. To run lines only when something holds, ask a question with them indented under it: `x = 1?`
     "one" when x = 1
