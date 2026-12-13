@@ -1,0 +1,6 @@
+use lib/console
+use lib/math
+use lib/forms
+
+x is `1 + 2`
+say x

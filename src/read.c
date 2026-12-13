@@ -1164,7 +1164,7 @@ static void check_backticks(const Reading *r) {
         const char *inside = end < r->tokens.length ? part_text(r, t, end + 1) : "";
         size_t length = strlen(inside);
         if (length > 2 && inside[0] == '`' && inside[length - 1] == '`')
-            FAIL_AT(r->line, token, "a ` is not a quote: write %s for what it gives, or \"%.*s\" for the text. Messages put ` around code to mark it: leave them out",
+            FAIL_AT(r->line, token, "a ` is not a quote: write %s for its value, or \"%.*s\" for the text. Messages put ` around code to mark it: leave them out",
                     copy(inside + 1, length - 2), (int)(length - 2), inside + 1);
         FAIL_AT(r->line, token, "a ` is not a quote: a text is in \"double quotes\", or 'single quotes' to keep it letter for letter");
     }
