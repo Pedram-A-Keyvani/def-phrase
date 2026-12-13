@@ -2,7 +2,8 @@
 # Compiles and runs every program in tests/programs and compares what it prints:
 # NAME.out on standard output, NAME.err for a program that fails, NAME.in typed in,
 # NAME.c lines that the C written for it must contain, NAME.words what `words` lists for it,
-# NAME.read how `read` says its lines are read, NAME.check what `check` finds.
+# NAME.read how `read` says its lines are read, NAME.check what `check` finds,
+# NAME.problems what `problems` says (a record for an editor).
 cd "$(dirname "$0")/programs" || exit 1
 export DEFLANG_TEST_VALUE="hello from the environment"
 unset DEFLANG_TEST_MISSING
@@ -27,6 +28,11 @@ for program in *.def; do
     if [ -f "$name.check" ] && ! ../../deflang check "$program" | cmp -s - "$name.check"; then
         failed=$((failed + 1))
         echo "FAILED $name: check says something else"
+        continue
+    fi
+    if [ -f "$name.problems" ] && ! ../../deflang problems "$program" | cmp -s - "$name.problems"; then
+        failed=$((failed + 1))
+        echo "FAILED $name: problems says something else"
         continue
     fi
     DEFLANG_COUNT_OBJECTS=1 ../../deflang run "$program" <"$input" >"$out" 2>"$err"

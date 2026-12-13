@@ -82,7 +82,7 @@ int main(int count, char **arguments) {
      * and then it is the package in the current folder */
     static const struct { const char *name; int arguments; bool optional; const char *usage; } commands[] = {
         {"run", 3, true, "run [PROGRAM]"}, {"build", 4, false, "build PROGRAM OUTPUT"}, {"c", 3, true, "c [PROGRAM]"}, {"kinds", 3, true, "kinds [PROGRAM]"},
-        {"words", 3, true, "words [PROGRAM]"}, {"find", 4, true, "find QUERY [PROGRAM]"}, {"index", 3, true, "index [PROGRAM]"}, {"read", 3, true, "read [PROGRAM]"}, {"check", 3, true, "check [PROGRAM]"}, {"new", 3, false, "new FOLDER"}, {"add", 4, false, "add PROGRAM PACKAGE[@VERSION] [--as NAME]"},
+        {"words", 3, true, "words [PROGRAM]"}, {"find", 4, true, "find QUERY [PROGRAM]"}, {"index", 3, true, "index [PROGRAM]"}, {"read", 3, true, "read [PROGRAM]"}, {"check", 3, true, "check [PROGRAM]"}, {"problems", 3, true, "problems [PROGRAM]"}, {"new", 3, false, "new FOLDER"}, {"add", 4, false, "add PROGRAM PACKAGE[@VERSION] [--as NAME]"},
         {"remove", 4, false, "remove PROGRAM PACKAGE"}, {"install", 3, true, "install [PROGRAM]"}, {"list", 3, true, "list [PROGRAM]"}};
     size_t chosen = sizeof commands / sizeof *commands;
     for (size_t i = 0; count > 1 && i < chosen; i++)
@@ -102,6 +102,7 @@ int main(int count, char **arguments) {
     struct stat found;
     bool package = !stat(path, &found) && S_ISDIR(found.st_mode); /* a folder means the package in it */
     const char *command = arguments[1];
+    report_problems(!strcmp(command, "problems"));
     if (package && strcmp(command, "new") && strcmp(command, "add") && strcmp(command, "remove") && strcmp(command, "install") && strcmp(command, "list")) {
         const char *start = start_of(app);
         if (!start) fail(NULL, "%s/package.txt has no `start FILE` line: add one, or say which file to use", app);
@@ -130,6 +131,10 @@ int main(int count, char **arguments) {
     }
     if (!strcmp(arguments[1], "words")) {
         list_words(program, count > 3 && !strcmp(arguments[3], "--tabs"));
+        return fflush(stdout) != 0;
+    }
+    if (!strcmp(arguments[1], "problems")) {
+        work_out(program); /* reads every line and works out its kinds: an error is printed as a record */
         return fflush(stdout) != 0;
     }
     if (!strcmp(arguments[1], "read")) {

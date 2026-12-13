@@ -39,6 +39,7 @@ typedef enum { WORD, NUMBER, STRING, MARK } Kind;
 typedef struct { Kind kind; const char *text; int at, length; } Token; /* at: where it starts in the line */
 typedef struct { Token *at; int length; } Tokens;
 _Noreturn void fail(const Line *line, const char *format, ...) __attribute__((format(printf, 2, 3)));
+void report_problems(bool on); /* `deflang problems`: errors as records for a tool */
 void note(const char *text); /* what `fail` says after the line, once: help for fixing it */
 List read_file(const char *path); /* the lines of level 0 */
 Tokens tokens_of(const Line *line, const char *text);

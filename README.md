@@ -42,6 +42,7 @@ Every command is `deflang COMMAND PROGRAM`. PROGRAM is a `.def` file, or a folde
 | `deflang words PROGRAM` | lists every phrase its lines are read with, and where it is |
 | `deflang find "WORDS" [PROGRAM]` | looks through every phrase of the program and of all libraries for the ones that say what WORDS ask for: each with its file, the `use` line it needs (none, when the program can write it already), what it does, an example and the kinds it takes. A line that no phrase reads gets the closest phrases in its error |
 | `deflang index [PROGRAM]` | writes a page with every phrase of every library, a line each, grouped by the `use` that brings it, with what it does and an example: `deflang index > PHRASES.md` |
+| `deflang problems [PROGRAM]` | for an editor: the error that stops the program, as one line with tabs between file, line number, message and the `use` lines that would fix it (apart by `|`); nothing when the program reads |
 | `deflang read PROGRAM` | shows how each line is grouped, for the editor |
 | `deflang check PROGRAM` | says what could be cleaner in the words the program defines (see [Clean words](#clean-words)) |
 | `deflang new FOLDER` | makes a folder with a `package.txt` and the file it starts in |

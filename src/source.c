@@ -12,10 +12,36 @@
 
 static const char *after; /* set by `note` */
 void note(const char *text) { after = text; }
+static bool structured; /* `deflang problems`: the error is a record for a tool, not words for a person */
+void report_problems(bool on) { structured = on; }
+
+/* a record, tab between its fields: file, line, message, and the `use` lines that would fix it, apart by |.
+ * The fix is what a message that says it cannot read the line without `use X` names. */
+static void problem(const Line *line, const char *message) {
+    Text fixes = {0};
+    if (!strncmp(message, "cannot read this line without ", 30))
+        for (const char *s = strchr(message, '`'); s; s = strchr(s, '`')) {
+            const char *end = strchr(s + 1, '`');
+            if (!end) break;
+            if (!strncmp(s + 1, "use ", 4)) add(&fixes, "%s%.*s", fixes.length ? "|" : "", (int)(end - s - 1), s + 1);
+            s = end + 1;
+        }
+    printf("%s\t%d\t", line ? line->file : "", line ? line->number : 0);
+    for (const char *s = message; *s; s++) putchar(*s == '\t' || *s == '\n' ? ' ' : *s);
+    printf("\t%s\n", fixes.length ? fixes.at : "");
+}
 
 _Noreturn void fail(const Line *line, const char *format, ...) {
+    va_list rest; va_start(rest, format);
+    if (structured) {
+        char message[2000];
+        vsnprintf(message, sizeof message, format, rest);
+        problem(line, message);
+        fflush(stdout);
+        exit(1);
+    }
     if (line) fprintf(stderr, "%s, line %d: ", line->file, line->number);
-    va_list rest; va_start(rest, format); vfprintf(stderr, format, rest); va_end(rest);
+    vfprintf(stderr, format, rest); va_end(rest);
     if (line) fprintf(stderr, "\n    %s", line->text);
     if (after) fprintf(stderr, "\n%s", after);
     fputc('\n', stderr);
