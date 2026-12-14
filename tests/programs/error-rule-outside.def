@@ -4,4 +4,4 @@ use lib/console
 use lib/comparison
 
 x is 1
-"one" when x = 1
+finish with "one" when x = 1

@@ -48,6 +48,7 @@ int sure_version(const Word *word, const Kinds *given) {
     }
     return -1;
 }
+bool in_place_word(const Word *word) { return word->does == CCODE && (later_places(word) || word->ends || word->sets_name); }
 bool takes_range(const Word *word, int place) {
     if (word->does != CCODE) return false;
     for (size_t k = 0; k < word->versions.length; k++) {

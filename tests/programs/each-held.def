@@ -9,7 +9,7 @@ use lib/lists
 
 def first over A0 in A1
     for each x in A1
-        x when x > A0
+        finish with x when x > A0
     0
 
 def emptied A0
@@ -27,7 +27,7 @@ def doubled A0
 
 def letters until A0 in A1
     for each l in A1
-        l when l = A0
+        finish with l when l = A0
     "none"
 
 say first over 2 in [1, 2, 3, 4]

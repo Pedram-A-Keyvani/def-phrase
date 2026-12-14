@@ -1,2 +1,4 @@
-error-rule-inside.def, line 7: `ACTION when QUESTION` ends the word it is in, so it is a line of its own
+error-rule-inside.def, line 7: cannot read this line: no word fits it, or it uses a name that is never set
     say (1 when N = 1)
+    did you mean:
+      (say (1) when N = 1)

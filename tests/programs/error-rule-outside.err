@@ -1,2 +1,2 @@
-error-rule-outside.def, line 7: `ACTION when QUESTION` ends the word it is in, and gives that word's value, so it goes in a word. To run lines only when something holds, ask a question with them indented under it: `x = 1?`
-    "one" when x = 1
+error-rule-outside.def, line 7: `finish with VALUE` ends the word it is in, and gives that word's value, so it goes in a word
+    finish with "one" when x = 1

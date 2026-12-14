@@ -342,7 +342,7 @@ static const char *later_value(Writer *w, Node *node, bool truth_of, Kinds kinds
  * loops hold dropped, and then its end */
 static const char *ending(Writer *w, Node *node) {
     Saved saved = saving(w);
-    Value value = emit(w, node, false);
+    Value value = node ? emit(w, node, false) : (Value){"dl_nothing()", false, 0}; /* END(): the word gives what it has */
     Kinds result = w->instance->result;
     if (!value.kinds) ;
     else if (plain(result)) add(&w->out, "result = %s;\n", as(value, result));
@@ -460,9 +460,9 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
             int n = -1;
             for (int p = 0; p < word->takes; p++)
                 if (!strcmp(inner, word->names[p]) && later & ~blocks & 1u << p) n = p;
-            if (n < 0 || !word->ends) fail(version->line, "END takes a later place of a word that ends: END(%s)", inner);
-            if (skipped & 1u << n) { add(&done, "(void)0"); continue; }
-            add(&done, "{\n%s}", ending(w, node->at[n]));
+            if ((n < 0 && *inner) || !word->ends) fail(version->line, "END takes a later place of a word that ends, or nothing: END(%s)", inner);
+            if (n >= 0 && skipped & 1u << n) { add(&done, "(void)0"); continue; }
+            add(&done, "{\n%s}", ending(w, n < 0 ? NULL : node->at[n]));
             continue;
         }
         int n = -1;
@@ -474,7 +474,7 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
             add(&done, "%s", !strcmp(version->given[0], "int") ? as((Value){form("v%d", variable), false, variable_kinds(w, variable)}, INT) : box(form("v%d", variable), variable_kinds(w, variable)));
             continue;
         }
-        if (skipped & 1u << n) add(&done, blocks & 1u << n ? "{}" : "false"); /* never reached */
+        if (skipped & 1u << n) add(&done, blocks & 1u << n ? "{}" : strcmp(version->given[n], "bool") ? "(void)0" : "false"); /* never reached */
         else if (blocks & 1u << n) {
             Saved saved = saving(w);
             size_t held = w->open.length; /* an END inside drops what the word holds */
@@ -483,8 +483,12 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
             block(w, &node->at[n]->block, 0);
             w->open.length = held;
             add(&done, "{\n%s}", restoring(w, saved));
+        } else if (later & 1u << n && !strcmp(version->given[n], "nothing")) { /* a step */
+            Saved saved = saving(w);
+            release(w, emit(w, node->at[n], false));
+            add(&done, "{\n%s}", restoring(w, saved));
         } else if (later & 1u << n) {
-            if (strcmp(version->given[n], "bool")) fail(version->line, "a later place outside GIVE is a question: `given bool` for %s", said);
+            if (strcmp(version->given[n], "bool")) fail(version->line, "a later place outside GIVE and END is a question, `given bool`, or a step, `given nothing`: %s", said);
             add(&done, "%s", later_value(w, node->at[n], true, BOOL));
         } else add(&done, "%s", argument(values[n], version->given[n]));
     }
@@ -598,15 +602,8 @@ static Value emit(Writer *w, Node *node, bool ranges) {
     int decides = decides_place(word);
     Answer answer = decides >= 0 ? answered(w->instance, node->at[decides]) : AT_RUN;
     if (answer == NOT_YET) return kinds & ~NOTHING ? fresh(w, kinds, empty(kinds)) : (Value){"dl_nothing()", false, NOTHING}; /* nothing ever gets here */
-    if (word->ends && w->instance == w->types->instances.at[0]) {
-        const Tokens *pattern = word->patterns.at[0];
-        const char *before = NULL, *hint = NULL; /* the words that ask its question, and what follows them */
-        for (int t = 1, p; t < pattern->length; t++)
-            if (pattern->at[t].kind != STRING && is_slot(pattern->at[t].text, &p) && p == decides && !is_slot(pattern->at[t - 1].text, &p)) before = form(" %s ", pattern->at[t - 1].text);
-        for (const char *at = before ? strstr(w->line->text, before) : NULL; at; at = strstr(at + 1, before)) hint = at + strlen(before);
-        fail(w->line, "`%s` ends the word it is in, and gives that word's value, so it goes in a word. "
-                      "To run lines only when something holds, ask a question with them indented under it: `%s?`", phrase_text(word, 0), hint ? hint : "QUESTION");
-    }
+    if (word->ends && w->instance == w->types->instances.at[0])
+        fail(w->line, "`%s` ends the word it is in, and gives that word's value, so it goes in a word", phrase_text(word, 0));
     for (int i = 0; i < word->takes; i++) {
         if (later & 1u << i) { values[i] = (Value){NULL, false, ANY}; continue; } /* where its C uses it */
         if (i == decides && (answer == YES || answer == NO)) { values[i] = (Value){answer == YES ? "true" : "false", false, BOOL}; continue; } /* known while compiling */
@@ -620,7 +617,7 @@ static Value emit(Writer *w, Node *node, bool ranges) {
     }
     /* what the call gives, which for a word that names is what the name gets */
     Kinds back = node->naming && !word->sets_name ? variable_kinds(w, node->at[0]->variable) : kinds;
-    Value result = later ? in_place(w, node, values, back) : word->does == TREE ? call(w, node, values, back) : native_call(w, node, values, node->naming ? ANY : back);
+    Value result = in_place_word(word) ? in_place(w, node, values, back) : word->does == TREE ? call(w, node, values, back) : native_call(w, node, values, node->naming ? ANY : back);
     for (int i = 0; i < word->takes; i++)
         if (!(later & 1u << i)) release(w, values[i]);
     if (!ranges && (result.kinds & RANGE)) /* only `for each` sees a range */
@@ -786,7 +783,7 @@ char *translate(Program *program) {
     add(&head, "#include \"dl.h\"\n");
     for (size_t i = 0; i < program->shared.length; i++) raw(&head, &((Line *)program->shared.at[i])->below);
     for (size_t i = 0; i < program->words.length; i++)
-        if (((Word *)program->words.at[i])->does == CCODE && !later_places(program->words.at[i])) native(&w, program->words.at[i]);
+        if (((Word *)program->words.at[i])->does == CCODE && !in_place_word(program->words.at[i])) native(&w, program->words.at[i]);
     Text natives = w.out;
     w.out = (Text){0};
     size_t found = w.types->instances.length;

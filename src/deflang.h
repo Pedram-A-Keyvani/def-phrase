@@ -217,6 +217,7 @@ typedef enum { NO, YES, AT_RUN, NOT_YET, NOT_ASKED } Answer;
 Answer answered(const Instance *instance, const Node *node);
 unsigned unchosen_places(const Instance *instance, const Node *node); /* the later places a known answer leaves out */
 int sure_version(const Word *word, const Kinds *given); /* the first version that takes all these kinds, or -1 */
+bool in_place_word(const Word *word);                  /* its C is written where it is used: a later place, an END, a SET */
 bool takes_range(const Word *word, int place);         /* a version is given a range there: it is not made a list */
 Kinds takes(const char *kind);  /* what `given KIND` accepts */
 Kinds gives(const Version *version);

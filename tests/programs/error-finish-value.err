@@ -1,0 +1,3 @@
+error-finish-value.def, line 8: a word gives a value and ends with `finish with`: `finish with "one" when N = 1`
+    "one" when N = 1
+          ^^^^

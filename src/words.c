@@ -967,6 +967,7 @@ static void read_versions(Word *word) {
             bool known = false;
             for (int k = 0; k < 7; k++) known |= !strcmp(kind, kinds[k]); /* value, int, float, text, list, table, range */
             known |= taken < word->takes && (later_places(word) & 1u << taken || decides_place(word) == taken) && !strcmp(kind, "bool"); /* a question */
+            known |= taken < word->takes && later_places(word) & 1u << taken && !strcmp(kind, "nothing"); /* a step, run where the C puts it */
             if (!known || taken >= word->takes) fail(line, "`given` lists one kind for each argument, in order");
             version->given[taken++] = kind;
             while (taken < word->takes && blocks & 1u << taken) taken++;
