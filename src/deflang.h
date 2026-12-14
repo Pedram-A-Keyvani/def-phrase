@@ -94,6 +94,8 @@ typedef struct {
     struct Source *top; /* the file that was asked for */
     void (*read_lines)(struct Hook *); /* `hook lines` of the language that reads the program's own lines */
     void (*done_lines)(struct Hook *); /* and its `hook done` */
+    void (*command)(struct Hook *);    /* and its `hook command`: the commands of that language */
+    const char *language;              /* its name */
 } Program;
 /* `mistake NAME`: a line written as WORDS (names in capitals take one or more words) means
  * WRITE, for the reason BECAUSE; it reaches the file that declares it and the files that use it */
@@ -131,6 +133,7 @@ typedef struct Hook {
     struct Scope *scope; /* and the names they see: a word's places first */
     List read;           /* what they read: a Statement for each line */
     struct Body *body;   /* `hook done`: the tree that was made */
+    int status;          /* `hook command`: what the command exits with */
 } Hook;
 typedef void (*HookFunction)(Hook *);
 /* a copy of `line` with NAME written as VALUE, without its first `skip` lines below */

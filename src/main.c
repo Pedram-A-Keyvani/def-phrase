@@ -147,27 +147,49 @@ int main(int count, char **arguments) {
      * and then it is the package in the current folder */
     static const struct { const char *name; int arguments; bool optional; const char *usage; } commands[] = {
         {"run", 3, true, "run [PROGRAM]"}, {"build", 4, false, "build PROGRAM OUTPUT"}, {"c", 3, true, "c [PROGRAM]"}, {"kinds", 3, true, "kinds [PROGRAM]"},
-        {"words", 3, true, "words [PROGRAM]"}, {"find", 4, true, "find QUERY [PROGRAM]"}, {"index", 3, true, "index [PROGRAM]"}, {"read", 3, true, "read [PROGRAM]"}, {"check", 3, true, "check [PROGRAM]"}, {"problems", 3, true, "problems [PROGRAM]"}, {"new", 3, false, "new FOLDER"}, {"add", 4, false, "add PROGRAM PACKAGE[@VERSION] [--as NAME]"},
+        {"words", 3, true, "words [PROGRAM]"}, {"problems", 3, true, "problems [PROGRAM]"}, {"new", 3, false, "new FOLDER"}, {"add", 4, false, "add PROGRAM PACKAGE[@VERSION] [--as NAME]"},
         {"remove", 4, false, "remove PROGRAM PACKAGE"}, {"install", 3, true, "install [PROGRAM]"}, {"list", 3, true, "list [PROGRAM]"}};
     size_t chosen = sizeof commands / sizeof *commands;
     for (size_t i = 0; count > 1 && i < chosen; i++)
         if (!strcmp(arguments[1], commands[i].name)) chosen = i;
     bool known = chosen < sizeof commands / sizeof *commands;
+    /* a command the kernel does not know is the language's: `deflang COMMAND [WORDS...] [PROGRAM]`,
+     * the program last when there is one */
+    if (!known && count >= 2 && arguments[1][0] != '-') {
+        struct stat at;
+        bool given = count >= 3 && !stat(arguments[count - 1], &at);
+        const char *app = given ? arguments[count - 1] : ".", *path = app;
+        reading_only = true;
+        report_problems(false);
+        if (!given || S_ISDIR(at.st_mode)) {
+            const char *start = start_of(app);
+            if (!start) fail(NULL, "%s/package.txt has no `start FILE` line: add one, or say which file to use", app);
+            path = form("%s/%s", app, start);
+        }
+        Program *program = load(path, app);
+        Hook hook = {.program = program};
+        hook.args[0] = arguments[1];
+        for (int i = 2, n = 1; i < count - given && n < 8; i++, n++) hook.args[n] = arguments[i];
+        if (program->command) program->command(&hook);
+        if (!program->command || hook.declined)
+            fail(NULL, "there is no command `deflang %s`: %s", arguments[1], program->language ? form("the language %s reads this program with has none", program->language) : "this program uses no language that reads its lines");
+        return fflush(stdout) != 0 || hook.status;
+    }
     bool tabs = known && !strcmp(commands[chosen].name, "words") && count >= 3 && !strcmp(arguments[count - 1], "--tabs");
     bool named = known && !strcmp(commands[chosen].name, "add") && count == 6 && !strcmp(arguments[4], "--as");
     bool left_out = known && commands[chosen].optional && (count == commands[chosen].arguments - 1 || (tabs && count == 3));
     if (!known || (count != commands[chosen].arguments && !tabs && !left_out && !named)) {
         fputs("usage:", stderr);
         for (size_t i = 0; i < sizeof commands / sizeof *commands; i++) fprintf(stderr, "%s deflang %s\n", i ? "      " : "", commands[i].usage);
+        fputs("       deflang COMMAND [PROGRAM]   a command of the language the program is written in\n", stderr);
         fputs("       deflang --version\n", stderr);
         return 2;
     }
-    bool finding = known && !strcmp(commands[chosen].name, "find");
-    const char *app = left_out ? "." : arguments[finding ? 3 : 2], *path = app;
+    const char *app = left_out ? "." : arguments[2], *path = app;
     struct stat found;
     bool package = !stat(path, &found) && S_ISDIR(found.st_mode); /* a folder means the package in it */
     const char *command = arguments[1];
-    static const char *const READING[] = {"problems", "check", "read", "words", "find", "index"};
+    static const char *const READING[] = {"problems", "words"};
     for (size_t i = 0; i < sizeof READING / sizeof *READING; i++) reading_only |= !strcmp(command, READING[i]);
     report_problems(!strcmp(command, "problems"));
     if (package && strcmp(command, "new") && strcmp(command, "add") && strcmp(command, "remove") && strcmp(command, "install") && strcmp(command, "list")) {
@@ -188,14 +210,6 @@ int main(int count, char **arguments) {
         return fflush(stdout) != 0;
     }
     Program *program = load(path, app);
-    if (!strcmp(arguments[1], "index")) {
-        index_words(program);
-        return fflush(stdout) != 0;
-    }
-    if (finding) {
-        find_words(program, arguments[2]);
-        return fflush(stdout) != 0;
-    }
     if (!strcmp(arguments[1], "words")) {
         list_words(program, count > 3 && !strcmp(arguments[3], "--tabs"));
         return fflush(stdout) != 0;
@@ -203,14 +217,6 @@ int main(int count, char **arguments) {
     if (!strcmp(arguments[1], "problems")) {
         work_out(program); /* reads every line and works out its kinds: an error is printed as a record */
         return fflush(stdout) != 0;
-    }
-    if (!strcmp(arguments[1], "read")) {
-        show_reading(program);
-        return fflush(stdout) != 0;
-    }
-    if (!strcmp(arguments[1], "check")) {
-        int status = check_program(program);
-        return fflush(stdout) != 0 || status;
     }
     if (!strcmp(arguments[1], "kinds")) return fputs(report(work_out(program)), stdout) < 0;
     const char *c = translate(program);

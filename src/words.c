@@ -18,6 +18,7 @@ typedef struct {
     const char *arguments[8]; /* the names in capitals in its `words`, in order: what a hook calls each */
     Slot *define, *body, *line;
     Slot *read, *lines, *done; /* a language: its reader, of a word's body and of a program's lines, and what runs after */
+    Slot *command;             /* a language: the commands of `deflang` it knows, for a program it reads */
     const char *write, *because; /* a mistake: what is meant, and why */
     Source *home;            /* the file that declared it: it reaches that file and those that use it */
 } Entry;
@@ -187,7 +188,7 @@ static bool is_hook(Line *line, const char *moment, const char **name) {
     if (!starts(line->text, hook, &rest)) return false;
     Tokens said = tokens_of(line, rest);
     if ((!strcmp(moment, "define") || !strcmp(moment, "line")) && said.length == 1 && is_argument(said.at[0]) && !is_slot(rest, NULL)) { *name = rest; return true; }
-    fail(line, "a hook line is `hook define`, `hook body`, `hook line`, `hook read`, `hook lines` or `hook done` with its C below, or `hook define NAME` or `hook line NAME` with def-lang below");
+    fail(line, "a hook line is `hook define`, `hook body`, `hook line`, `hook read`, `hook lines`, `hook done` or `hook command` with its C below, or `hook define NAME` or `hook line NAME` with def-lang below");
 }
 static Slot *slot_of(Loading *loading, Line *line, const char *name, const char **arguments) {
     Slot *slot = take(sizeof *slot);
@@ -254,9 +255,9 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
         } else if (is_hook(field, "body", &name)) {
             if (strcmp(kind, "language")) fail(field, "only a language reads a body");
             entry->body = slot_of(loading, field, name, entry->arguments);
-        } else if (is_hook(field, "read", &name) || is_hook(field, "lines", &name) || is_hook(field, "done", &name)) {
+        } else if (is_hook(field, "read", &name) || is_hook(field, "lines", &name) || is_hook(field, "done", &name) || is_hook(field, "command", &name)) {
             if (strcmp(kind, "language")) fail(field, "only a language has `%s`", field->text);
-            Slot **slot = !strcmp(field->text, "hook read") ? &entry->read : !strcmp(field->text, "hook lines") ? &entry->lines : &entry->done;
+            Slot **slot = !strcmp(field->text, "hook read") ? &entry->read : !strcmp(field->text, "hook lines") ? &entry->lines : !strcmp(field->text, "hook done") ? &entry->done : &entry->command;
             *slot = slot_of(loading, field, NULL, entry->arguments);
         } else if (is_hook(field, "line", &name)) {
             if (strcmp(kind, "statement")) fail(field, "only a statement has `hook line`");
@@ -731,19 +732,22 @@ static void take_back(Loading *loading, const Line *where, const char *given, Wo
     }
     self_wrote(where->source, given, data.at);
 }
-/* the language that reads a file's own lines: the one with `hook lines` that the file uses */
+/* the language that reads a file's own lines: the one with `hook lines` that the file uses, or the only one */
 static void lines_reader(Loading *loading, const Source *file) {
     Line at = {0};
     at.source = (Source *)file;
     Entry *found = NULL;
-    for (size_t i = 0; i < loading->entries.length; i++) {
-        Entry *entry = loading->entries.at[i];
-        if (!entry->lines || !reaches(entry, &at)) continue;
-        if (found && found->lines != entry->lines) fail(NULL, "two languages read the lines of %s: `%s` and `%s`", file->path, found->name, entry->name);
-        found = entry;
-    }
+    for (int near = 1; near >= 0 && !found; near--) /* one the file uses; else the only one there is */
+        for (size_t i = 0; i < loading->entries.length; i++) {
+            Entry *entry = loading->entries.at[i];
+            if (!entry->lines || (near && !reaches(entry, &at))) continue;
+            if (found && found->lines != entry->lines) fail(NULL, "two languages read the lines of %s: `%s` and `%s`", file->path, found->name, entry->name);
+            found = entry;
+        }
     loading->program->read_lines = found ? function_of(loading, found->lines) : NULL;
     loading->program->done_lines = found ? function_of(loading, found->done) : NULL;
+    loading->program->command = found ? function_of(loading, found->command) : NULL;
+    loading->program->language = found ? found->name : NULL;
 }
 static void run_self(Loading *loading, const Line *where, List lines, Word *definition) {
     lines_reader(loading, where->source);
