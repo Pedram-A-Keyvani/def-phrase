@@ -17,6 +17,7 @@ typedef struct {
     Tokens words;            /* how a statement or flag is written: its name, or its `words` */
     const char *arguments[8]; /* the names in capitals in its `words`, in order: what a hook calls each */
     Slot *define, *body, *line;
+    Slot *read, *lines, *done; /* a language: its reader, of a word's body and of a program's lines, and what runs after */
     const char *write, *because; /* a mistake: what is meant, and why */
     Source *home;            /* the file that declared it: it reaches that file and those that use it */
 } Entry;
@@ -164,6 +165,12 @@ static void build_pending(Loading *loading) {
     loading->pending = (List){0};
 }
 static void run_def_hook(Loading *loading, Slot *slot, Hook *hook);
+/* the C of a hook, compiled now if it is not yet: for the kernel to call after loading */
+static HookFunction function_of(Loading *loading, Slot *slot) {
+    if (!slot) return NULL;
+    if (!slot->function) build_pending(loading);
+    return slot->function;
+}
 static void run(Loading *loading, Slot *slot, Hook *hook) {
     if (!slot) return;
     if (slot->name) { run_def_hook(loading, slot, hook); return; }
@@ -179,8 +186,8 @@ static bool is_hook(Line *line, const char *moment, const char **name) {
     if (!strcmp(line->text, hook)) return true;
     if (!starts(line->text, hook, &rest)) return false;
     Tokens said = tokens_of(line, rest);
-    if (strcmp(moment, "body") && said.length == 1 && is_argument(said.at[0]) && !is_slot(rest, NULL)) { *name = rest; return true; }
-    fail(line, "a hook line is `hook define`, `hook body` or `hook line` with its C below, or `hook define NAME` or `hook line NAME` with def-lang below");
+    if ((!strcmp(moment, "define") || !strcmp(moment, "line")) && said.length == 1 && is_argument(said.at[0]) && !is_slot(rest, NULL)) { *name = rest; return true; }
+    fail(line, "a hook line is `hook define`, `hook body`, `hook line`, `hook read`, `hook lines` or `hook done` with its C below, or `hook define NAME` or `hook line NAME` with def-lang below");
 }
 static Slot *slot_of(Loading *loading, Line *line, const char *name, const char **arguments) {
     Slot *slot = take(sizeof *slot);
@@ -247,6 +254,10 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
         } else if (is_hook(field, "body", &name)) {
             if (strcmp(kind, "language")) fail(field, "only a language reads a body");
             entry->body = slot_of(loading, field, name, entry->arguments);
+        } else if (is_hook(field, "read", &name) || is_hook(field, "lines", &name) || is_hook(field, "done", &name)) {
+            if (strcmp(kind, "language")) fail(field, "only a language has `%s`", field->text);
+            Slot **slot = !strcmp(field->text, "hook read") ? &entry->read : !strcmp(field->text, "hook lines") ? &entry->lines : &entry->done;
+            *slot = slot_of(loading, field, NULL, entry->arguments);
         } else if (is_hook(field, "line", &name)) {
             if (strcmp(kind, "statement")) fail(field, "only a statement has `hook line`");
             entry->line = slot_of(loading, field, name, entry->arguments);
@@ -720,7 +731,22 @@ static void take_back(Loading *loading, const Line *where, const char *given, Wo
     }
     self_wrote(where->source, given, data.at);
 }
+/* the language that reads a file's own lines: the one with `hook lines` that the file uses */
+static void lines_reader(Loading *loading, const Source *file) {
+    Line at = {0};
+    at.source = (Source *)file;
+    Entry *found = NULL;
+    for (size_t i = 0; i < loading->entries.length; i++) {
+        Entry *entry = loading->entries.at[i];
+        if (!entry->lines || !reaches(entry, &at)) continue;
+        if (found && found->lines != entry->lines) fail(NULL, "two languages read the lines of %s: `%s` and `%s`", file->path, found->name, entry->name);
+        found = entry;
+    }
+    loading->program->read_lines = found ? function_of(loading, found->lines) : NULL;
+    loading->program->done_lines = found ? function_of(loading, found->done) : NULL;
+}
 static void run_self(Loading *loading, const Line *where, List lines, Word *definition) {
+    lines_reader(loading, where->source);
     /* a modifier's lines are its own file's, run for the file it is written in */
     const Source *home = lines.length ? ((Line *)lines.at[0])->source : NULL;
     const char *given = self_view(where, &lines, where->source, home);
@@ -937,7 +963,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
             if (other && !reaches(other, line)) hidden = other;
             if (other && hidden) unused(line, hidden);
         }
-        Hook hook = {program, line, NULL, loading->last, NULL, {0}, {0}, is_program, false};
+        Hook hook = {.program = program, .line = line, .before = loading->last, .in_program = is_program};
         if (!language) {
             if (open) no_body(open);
             if (modifiers.length || in_words.length) fail(line, "a word was expected here");
@@ -1031,6 +1057,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
         open = NULL;
         hook.word = word, hook.line = line;
         if (body) all_used(word), run(loading, language->body, &hook);
+        word->read = function_of(loading, language->read), word->done = function_of(loading, language->done);
         if (word->reads == BODY_VERSIONS && !language->body) read_versions(word); /* the kernel reads C versions itself */
         word->number = program->words.length;
         push(&program->words, word);
@@ -1083,6 +1110,7 @@ Program *load(const char *file, const char *app) {
     loading.program->app = app;
     loading.program->state = loading.program->told = "";
     loading.program->top = load_file(&loading, file, true);
+    lines_reader(&loading, loading.program->top);
     loading.program->state = state_of(&loading, ((Source *)loading.loaded.at[0]), NULL);
     return loading.program;
 }

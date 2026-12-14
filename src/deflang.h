@@ -46,6 +46,7 @@ List read_file(const char *path); /* the lines of level 0 */
 Tokens tokens_of(const Line *line, const char *text);
 
 /* words.c */
+struct Hook; /* below: what a library's hook is given */
 typedef enum { DEF, CCODE, SET, CHOOSE, EACH, REPEAT, WHILE, RULE } Does;
 typedef enum { BODY_NONE, BODY_WORDS, BODY_VERSIONS } BodyKind; /* how a word's body is read: not at all, as def-lang lines, or as C versions */
 /* what the compiler knows about a question without running it */
@@ -73,6 +74,8 @@ typedef struct {
     struct Body *body; /* for DEF */
     List headers;  /* of Line: where each phrase is written */
     bool used_while_compiling; /* by lines run while compiling, which `deflang check` cannot see */
+    void (*read)(struct Hook *); /* its language's `hook read`: makes its body a tree */
+    void (*done)(struct Hook *); /* its language's `hook done`: runs when the tree is made */
 } Word;
 typedef struct {
     List words;  /* of Word, in the order they are defined */
@@ -89,6 +92,8 @@ typedef struct {
     long version;      /* counts words made and changed */
     List globals;      /* of Global */
     struct Source *top; /* the file that was asked for */
+    void (*read_lines)(struct Hook *); /* `hook lines` of the language that reads the program's own lines */
+    void (*done_lines)(struct Hook *); /* and its `hook done` */
 } Program;
 /* `mistake NAME`: a line written as WORDS (names in capitals take one or more words) means
  * WRITE, for the reason BECAUSE; it reaches the file that declares it and the files that use it */
@@ -122,6 +127,10 @@ typedef struct Hook {
     List replace;        /* lines to read in the place of `line`, when a hook sets it */
     bool in_program;     /* the line is in the program, not a library */
     bool declined;       /* a statement's hook: the line is not mine, read it as any other */
+    List *lines;         /* `hook read` and `hook lines`: the lines to read, each with the lines under it */
+    struct Scope *scope; /* and the names they see: a word's places first */
+    List read;           /* what they read: a Statement for each line */
+    struct Body *body;   /* `hook done`: the tree that was made */
 } Hook;
 typedef void (*HookFunction)(Hook *);
 /* a copy of `line` with NAME written as VALUE, without its first `skip` lines below */
@@ -143,7 +152,7 @@ const char *self_view(const Line *where, const List *lines, const Source *file, 
 void self_wrote(Source *file, const char *given, const char *told);
 
 /* read.c */
-typedef struct { List names; int parameters; List globals; /* of Global, or NULL, for each name */ } Scope;
+typedef struct Scope { List names; int parameters; List globals; /* of Global, or NULL, for each name */ } Scope;
 typedef struct { const char *name; Global *global; } Take; /* a shared name, as a file calls it */
 Global *global_of(const Scope *scope, size_t n); /* the shared name that a variable is, or NULL */
 typedef enum { INTEGER, REAL, STRING_VALUE, VARIABLE, LIST_VALUE, CALL, ASSIGN, PICK, LOOP, TIMES, WHILE_LOOP, RULE_LINE } What;

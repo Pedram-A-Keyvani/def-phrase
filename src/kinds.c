@@ -45,8 +45,13 @@ static void read_one(Program *program, Word *word, Body *body) {
     for (int n = 0; word && n < word->takes; n++) push(&body->scope.names, (void *)word->names[n]);
     body->scope.parameters = word ? word->takes : 0;
     body->first = node_count() + 1;
-    body->lines = read_body(program, word ? &word->line->below : &program->main, &body->scope);
+    Hook hook = {.program = program, .line = word ? word->line : NULL, .word = word, .lines = word ? &word->line->below : &program->main, .scope = &body->scope};
+    void (*read)(Hook *) = word ? word->read : program->read_lines, (*done)(Hook *) = word ? word->done : program->done_lines;
+    if (read) read(&hook), body->lines = hook.read;
+    else body->lines = read_body(program, hook.lines, &body->scope); /* until the libraries say who reads */
     body->last = node_count();
+    hook.body = body;
+    if (done) done(&hook);
 }
 
 static Kinds given_back(const Word *word, const Kinds *given) {
