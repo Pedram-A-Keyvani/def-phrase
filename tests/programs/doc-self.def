@@ -1,0 +1,24 @@
+use lib/languages
+use lib/forms
+use lib/console
+use lib/tables
+use lib/modifiers
+use lib/joined
+use lib/kernel as self
+
+// a def that names a value if the word before it does
+language def alike
+    hook define WORD
+        WORD["does"] is "def"
+        WORD["reads"] is "words"
+        WORD["naming"] is self["last word"]["naming"]
+
+naming def NAME becomes its name
+    NAME
+def alike NAME shouted
+    NAME "!"
+
+x is 0
+x becomes its name
+x shouted
+say x

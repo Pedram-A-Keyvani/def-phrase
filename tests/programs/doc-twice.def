@@ -1,6 +1,5 @@
 use lib/console
 
-// a statement in C that reads its line again in its place, twice (KERNEL.md shows it)
 statement twice
     words twice WORDS
     hook line

@@ -1,0 +1,5 @@
+doc-mistake.def, line 7: def-lang shows a value with `say`: `say 5`
+    print 5
+    ^^^^^
+    did you mean:
+      say 5

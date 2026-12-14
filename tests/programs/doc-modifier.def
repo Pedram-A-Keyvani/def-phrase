@@ -1,0 +1,14 @@
+use lib/languages
+use lib/forms
+use lib/console
+
+modifier changes
+    hook define WORD
+        WORD["naming"] is true
+
+changes def NAME becomes its name
+    NAME
+
+x is 5
+x becomes its name
+say x

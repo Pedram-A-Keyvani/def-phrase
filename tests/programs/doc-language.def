@@ -1,0 +1,12 @@
+use lib/console
+use lib/math
+
+language recipe
+    hook define WORD
+        WORD["does"] is "def"
+        WORD["reads"] is "words"
+
+recipe double NUMBER
+    NUMBER * 2
+
+say double 21

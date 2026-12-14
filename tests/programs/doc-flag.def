@@ -1,0 +1,12 @@
+use lib/languages
+use lib/console
+use lib/math
+
+flag keep NAMES
+    hook define WORD
+        add "NAMES" to WORD["literal"]
+
+def[keep KM] AMOUNT KM in meters
+    AMOUNT * 1000
+
+say 5 KM in meters

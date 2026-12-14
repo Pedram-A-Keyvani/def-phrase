@@ -1,0 +1,8 @@
+use lib/languages
+use lib/console
+
+machine square NUMBER
+    given int gives int
+        return NUMBER * NUMBER;
+
+say square 7
