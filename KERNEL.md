@@ -27,7 +27,7 @@ set **facts**: `WORD["FACT"] is VALUE`.
    nothing run or compiled.
 2. **Use def-lang for more**, when a hook must decide something. It runs while compiling.
 3. **Use C only when you must**, for example to make new lines or to write a reader.
-4. **Put library behaviour in a library.** Change the kernel only for something no hook can do.
+4. **Put library behavior in a library.** Change the kernel only for something no hook can do.
 5. **Never make the app slower.** Hooks cost compile time, never app time.
 6. **Give every entry a comment and a test.**
 

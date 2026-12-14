@@ -1,2 +1,2 @@
-error-hook-fact.def, line 5: a word has no fact `colour` that can be set to `red`
-    WORD["colour"] is "red"
+error-hook-fact.def, line 5: a word has no fact `color` that can be set to `red`
+    WORD["color"] is "red"

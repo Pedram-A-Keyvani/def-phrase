@@ -2,7 +2,7 @@ use lib/languages/def
 
 language describe
     hook define WORD
-        WORD["colour"] is "red"
+        WORD["color"] is "red"
 
 describe NUMBER twice
     NUMBER
