@@ -1,5 +1,5 @@
 // A shared name is taken by asking for it; without that a name is local.
-use lib/languages
+use lib/languages/def
 use taking/b
 use taking/c
 use taking/d

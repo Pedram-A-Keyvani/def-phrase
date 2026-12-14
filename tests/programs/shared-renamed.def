@@ -1,5 +1,5 @@
 // `as` tells two apart.
-use lib/languages
+use lib/languages/def
 use visits from views/counter
 use visits as others from views/other
 use lib/console

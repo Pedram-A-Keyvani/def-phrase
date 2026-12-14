@@ -1,4 +1,4 @@
-use lib/languages
+use lib/languages/def
 use figures
 use lib/console
 

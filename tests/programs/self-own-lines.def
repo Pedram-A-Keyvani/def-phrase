@@ -1,5 +1,5 @@
 // The library keeps its own values in its own lines.
-use lib/languages
+use lib/languages/def
 use views/units
 use lib/kernel as self
 use lib/console

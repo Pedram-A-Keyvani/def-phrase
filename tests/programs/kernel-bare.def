@@ -3,7 +3,7 @@ use lib/kernel
 use lib/console
 use lib/forms
 use lib/tables
-use lib/languages
+use lib/languages/def
 
 kernel["rate"] is 5
 

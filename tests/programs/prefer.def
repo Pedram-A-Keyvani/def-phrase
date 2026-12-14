@@ -1,7 +1,7 @@
 // Two words written alike: `prefer`, `from NAME:` and `(... from NAME)` say which one a line takes.
 use choose-from/loud
 use choose-from/calm
-use lib/languages
+use lib/languages/def
 use lib/console
 use lib/math
 use lib/joined

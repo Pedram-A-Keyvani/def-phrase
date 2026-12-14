@@ -317,19 +317,24 @@ static bool reaches(const Entry *entry, const Line *line) {
 }
 /* what a file at `from` writes to `use` the file `path`: a file of its own package by its place in
  * the package (a folder gives its name), one of another package by that package's name first */
-const char *use_name(const char *from, const char *path) {
+static const char *use_of(const char *from, const char *path, bool file) {
     const Package *in = package_of(path), *where = package_of(from);
     const char *whole = realpath(path, NULL);
     if (!in || !whole) return copy(strrchr(path, '/') + 1, strlen(strrchr(path, '/') + 1) - 4);
-    const char *inside = whole + strlen(in->folder) + 1, *slash = strchr(inside, '/');
+    const char *inside = whole + strlen(in->folder) + 1, *slash = file ? NULL : strchr(inside, '/');
     const char *name = slash ? copy(inside, slash - inside) : copy(inside, strlen(inside) - 4);
     if (in == where) return name;
     for (size_t i = 0; where && i < where->needs.length; i++)
         if (where->needs.at[i] == in) return form("%s/%s", (char *)where->names.at[i], name);
     return form("%s/%s", in->path, name);
 }
+const char *use_name(const char *from, const char *path) { return use_of(from, path, false); }
+/* the same for the one file itself, even in a folder: `lib/languages/def` */
+static const char *use_file(const char *from, const char *path) { return use_of(from, path, true); }
 static _Noreturn void unused(const Line *line, const Entry *entry) {
-    const char *needed = form("`use %s`", use_name(line->file, entry->home->path)), *more = more_uses(line->file, line->number, needed);
+    /* a language by its own file: `lib/languages/def`, not all of lib/languages */
+    const char *file = entry->home->path, *use = strcmp(entry->kind, "language") ? use_name(line->file, file) : use_file(line->file, file);
+    const char *needed = form("`use %s`", use), *more = more_uses(line->file, line->number, needed);
     fail(line, "cannot read this line without %s%s%s", needed, *more ? "; the file also needs " : "", more);
 }
 
@@ -1141,7 +1146,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
                 else unseen = named;
             }
             if (word->reader && (!reader || strcmp(reader->name, word->reader)) && unseen) {
-                const char *needed = use_name(language->home->path, unseen->home->path), *slash = strrchr(language->home->path, '/');
+                const char *needed = use_file(language->home->path, unseen->home->path), *slash = strrchr(language->home->path, '/');
                 if (language->home == line->source) fail(line, "this file does not see the language `%s` that reads the body: `use %s`", word->reader, needed);
                 fail(line, "%s, where `%s` is written, does not see the language `%s` that reads the body: it needs `use %s`", slash ? slash + 1 : language->home->path, language->name, word->reader, needed);
             }
@@ -1200,7 +1205,7 @@ _Noreturn void no_reader(const Line *line) {
     for (size_t i = 0; i < all->declared.length; i++) {
         const Declared *known = all->declared.at[i];
         if (!known->reads_lines) continue;
-        const char *needed = form("`use %s`", use_name(line->file, known->home->path)), *more = more_uses(line->file, line->number, needed);
+        const char *needed = form("`use %s`", use_file(line->file, known->home->path)), *more = more_uses(line->file, line->number, needed);
         fail(line, "cannot read this line without %s, whose language `%s` reads a program's lines%s%s", needed, known->name, *more ? "; the file also needs " : "", more);
     }
     fail(line, "no language reads these lines: no library has one with `hook lines`");

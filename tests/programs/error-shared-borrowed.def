@@ -1,5 +1,5 @@
 // What a file took is not passed on.
-use lib/languages
+use lib/languages/def
 use taking/c
 use lib/console
 

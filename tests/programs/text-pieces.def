@@ -1,6 +1,6 @@
 // Lists of pieces of one text (split by, letters of) behave as lists of texts: indexed,
 // joined, searched, printed, copied and changed, gone through, compared and freed.
-use lib/languages
+use lib/languages/def
 use lib/forms
 use lib/console
 use lib/math

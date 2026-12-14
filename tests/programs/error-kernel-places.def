@@ -1,4 +1,5 @@
-use lib/languages
+use lib/languages/def
+use lib/languages/kernel
 use lib/forms
 use lib/console
 use lib/comparison

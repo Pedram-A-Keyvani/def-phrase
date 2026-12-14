@@ -5,7 +5,7 @@ use lib/kernel as self
 use lib/console
 use lib/forms
 use lib/tables
-use lib/languages
+use lib/languages/def
 
 self["rate"] is 7
 

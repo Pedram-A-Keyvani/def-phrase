@@ -1,5 +1,5 @@
 // a question with lines under it, without its `?`
-use lib/languages
+use lib/languages/def
 use lib/forms
 use lib/console
 use lib/math

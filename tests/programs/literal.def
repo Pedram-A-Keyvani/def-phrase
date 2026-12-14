@@ -1,5 +1,5 @@
 use lib/flags
-use lib/languages
+use lib/languages/def
 use lib/console
 use lib/joined
 use lib/comparison

@@ -1,5 +1,5 @@
 // Number words: a word says what it goes inside, where the kinds cannot tell (hundred inside thousand).
-use lib/languages
+use lib/languages/def
 use lib/console
 use lib/number-words
 

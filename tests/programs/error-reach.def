@@ -1,5 +1,5 @@
 // What a library borrows is not passed on to the file that uses it.
-use lib/languages
+use lib/languages/def
 use reach/shapes
 use lib/console
 

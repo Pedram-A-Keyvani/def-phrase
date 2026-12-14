@@ -36,7 +36,7 @@ The last five are **entries**. What an entry does is said by its **hooks**.
 A language says who reads a word's body. `recipe` is read like `def`:
 
 ```
-use lib/languages
+use lib/languages/def
 use lib/console
 use lib/math
 
@@ -55,7 +55,8 @@ Output: `42`
 `machine` says `WORD["reads"] is "c"`: its body is C, which the kernel reads itself.
 
 ```
-use lib/languages
+use lib/languages/def
+use lib/languages/machine
 use lib/console
 
 machine square NUMBER
@@ -73,7 +74,7 @@ A modifier changes the word that follows it. Here `changes` makes the word's fir
 variable that gets what the word gives:
 
 ```
-use lib/languages
+use lib/languages/def
 use lib/forms
 use lib/console
 
@@ -97,7 +98,7 @@ A flag is written in `[...]` after the language. Here `keep` makes `KM` part of 
 not a place:
 
 ```
-use lib/languages
+use lib/languages/def
 use lib/console
 use lib/math
 
@@ -119,7 +120,8 @@ A statement is a line that is not a word. Here the lines under `helpers` are C t
 words share:
 
 ```
-use lib/languages
+use lib/languages/def
+use lib/languages/machine
 use lib/console
 
 statement helpers
@@ -143,7 +145,7 @@ Output: `27`
 A mistake says what a wrong line meant:
 
 ```
-use lib/languages
+use lib/languages/def
 use lib/console
 
 mistake print WORDS
@@ -195,7 +197,7 @@ A fact line is `WORD["FACT"] is VALUE` or `add VALUE to WORD["FACT"]`. VALUE is 
 
 | Fact | Values | Means |
 |---|---|---|
-| `reads` | a language's name, like `"def"` | that language's reader reads the body; the file the entry is written in must see it, so the `language recipe` example above has `use lib/languages` |
+| `reads` | a language's name, like `"def"` | that language's reader reads the body; the file the entry is written in must see it, so the `language recipe` example above has `use lib/languages/def` |
 | | `"c"` | the body is C, under `given` lines |
 | | `"nothing"` | the word has no body |
 | `naming` | `true`, `false` | the first place is a variable that gets what the word gives |
@@ -242,7 +244,7 @@ deflang-lib's [template.def](https://github.com/Pedram-A-Keyvani/deflang-lib/blo
 does this:
 
 ```
-use lib/languages
+use lib/languages/def
 use lib/console
 use lib/template
 
@@ -311,7 +313,7 @@ c for hooks
 This statement reads its own line twice:
 
 ```
-use lib/languages
+use lib/languages/def
 use lib/console
 
 statement twice

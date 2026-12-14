@@ -1,5 +1,5 @@
 // A file that does not use the one that made the change reads as before.
-use lib/languages
+use lib/languages/def
 use views/usual
 use lib/math
 use lib/console

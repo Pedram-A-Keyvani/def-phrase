@@ -1,5 +1,5 @@
 // A change to a borrowed word reaches the files that use the one that made it.
-use lib/languages
+use lib/languages/def
 use views/word
 use views/tight
 use views/usual

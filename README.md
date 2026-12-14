@@ -6,7 +6,7 @@ come from libraries. [deflang-lib](https://github.com/Pedram-A-Keyvani/deflang-l
 standard one.
 
 ```
-use lib/languages
+use lib/languages/def
 use lib/console
 use lib/math
 
@@ -55,7 +55,8 @@ Step 2 is what makes the app fast, and it is the same for every language.
 
 1. **A file sees what it uses.** A file reads its own words and the words of the files it `use`s,
    not what those files use in turn. That goes for languages too: a program written in def-lang
-   says `use lib/languages`, even when its other libraries use it already.
+   says `use lib/languages/def`, even when its other libraries use it already. Name the one
+   language file you write with: `lib/languages/def`, `lib/languages/machine`, not the whole folder.
 2. **Every word comes from a library.** `def`, `say`, `is` and `+` are all library words.
 3. **The kernel knows six words:** `use`, and the five entries that libraries are written with:
    `language`, `modifier`, `statement`, `flag` and `mistake` ([KERNEL.md](KERNEL.md)).

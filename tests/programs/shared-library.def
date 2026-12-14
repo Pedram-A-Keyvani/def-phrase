@@ -4,7 +4,7 @@ use visits from views/counter
 use lib/forms
 use lib/console
 use lib/math
-use lib/languages
+use lib/languages/def
 
 say visit
 say visits

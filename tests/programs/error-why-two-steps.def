@@ -1,5 +1,5 @@
 // two steps on one line
-use lib/languages
+use lib/languages/def
 use lib/forms
 use lib/console
 use lib/math

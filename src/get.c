@@ -470,7 +470,7 @@ void new_package(const char *folder, const char *app) {
     if (!exists(main)) {
         file = fopen(main, "w");
         if (!file) fail(NULL, "cannot write %s", main);
-        fputs("use lib/languages\nuse lib/console\n\nsay \"Hello world!\"\n", file);
+        fputs("use lib/languages/def\nuse lib/console\n\nsay \"Hello world!\"\n", file);
         fclose(file);
     }
 }

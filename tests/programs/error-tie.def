@@ -1,4 +1,4 @@
-use lib/languages
+use lib/languages/def
 use ties/one
 use ties/two
 use lib/console

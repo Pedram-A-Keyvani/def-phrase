@@ -1,4 +1,4 @@
-use lib/languages
+use lib/languages/def
 use lib/console
 
 mistake print WORDS

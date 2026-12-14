@@ -1,5 +1,5 @@
 // Words and the program read and set one shared name.
-use lib/languages
+use lib/languages/def
 use lib/statements
 use lib/forms
 use lib/console

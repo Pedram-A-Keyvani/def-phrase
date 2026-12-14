@@ -1,5 +1,5 @@
 // A language whose file does not see the language it names.
-use lib/languages
+use lib/languages/def
 use unseen/recipe
 use lib/console
 use lib/math

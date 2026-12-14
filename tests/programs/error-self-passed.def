@@ -4,7 +4,7 @@ use lib/kernel as self
 use lib/console
 use lib/forms
 use lib/tables
-use lib/languages
+use lib/languages/def
 use lib/math
 
 def (UNIT as written) long

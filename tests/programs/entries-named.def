@@ -1,5 +1,5 @@
 // An entry is declared as it is written: its names in capitals take the words in their places.
-use lib/languages
+use lib/languages/def
 use lib/console
 use lib/math
 

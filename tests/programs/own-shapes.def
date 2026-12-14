@@ -1,6 +1,6 @@
 // A program's own words group by their shape: a phrase that starts with a word takes all that
 // follows it, one with places at both ends reads from the left, and signs join whole phrases.
-use lib/languages
+use lib/languages/def
 use lib/forms
 use lib/console
 use lib/math

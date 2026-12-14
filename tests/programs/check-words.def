@@ -1,5 +1,5 @@
 // What `deflang check` finds in a program's own words; the library's are not looked at.
-use lib/languages
+use lib/languages/def
 use lib/forms
 use lib/console
 use lib/math
