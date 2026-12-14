@@ -27,7 +27,8 @@ Output:
 42
 ```
 
-- `use lib/console` lets the file use the words of a library file. Here that means `say`.
+- `use lib/console` lets the file use the words of a library file, [console.def](https://github.com/Pedram-A-Keyvani/deflang-lib/blob/main/console.def).
+  Here that means `say`.
 - `def double NUMBER` makes a new word. The indented lines under it are its body.
 - `say double 21` uses two words: `double 21` gives 42, and `say` shows it.
 
@@ -37,7 +38,7 @@ The program is compiled to C, and then to an app.
 
 `say`, `*` and even `def` are not part of the compiler. They are all written in libraries.
 [deflang-lib](https://github.com/Pedram-A-Keyvani/deflang-lib) is the standard one. For example,
-this is how deflang-lib declares `def`:
+this is how deflang-lib declares `def`, in [languages/def.def](https://github.com/Pedram-A-Keyvani/deflang-lib/blob/main/languages/def.def):
 
 ```
 language def
@@ -56,7 +57,7 @@ The part of the compiler that reads these declarations is the **kernel**. It kno
 | `language` | declares a way to start a word, like `def` |
 | `modifier` | declares a word written before a language, like `naming` in `naming def` |
 | `flag` | declares something written in `[...]` after a language, like `def[for ...]` |
-| `statement` | declares a line of its own kind, like `cshared` |
+| `statement` | declares a line of its own kind, like [`cshared`](https://github.com/Pedram-A-Keyvani/deflang-lib/blob/main/statements/cshared.def) |
 | `mistake` | declares a common mistake, and the message the compiler shows for it |
 
 The last five are called **entries**. Everything else in the language is made from them.
@@ -89,7 +90,7 @@ The lines under `hook define WORD` run each time a word is made with `recipe`. `
 word, and each line sets one **fact** about it. Here, `does` is `def` (the body is def-lang), and
 `reads` is `words` (read the body as lines of words).
 
-deflang-lib's `machine` is a language whose body is C:
+deflang-lib's `machine` ([languages/machine.def](https://github.com/Pedram-A-Keyvani/deflang-lib/blob/main/languages/machine.def)) is a language whose body is C:
 
 ```
 use lib/languages
@@ -132,7 +133,7 @@ say x
 Output: `x`
 
 `x becomes its name` puts the text "x" into `x`. deflang-lib has the same modifier, called
-`naming`.
+`naming` ([modifiers/naming.def](https://github.com/Pedram-A-Keyvani/deflang-lib/blob/main/modifiers/naming.def)).
 
 ### flag: something in brackets after the language
 
@@ -159,7 +160,7 @@ Output: `5000`
 Without `[keep KM]`, `KM` would be a place too. In the hook, `"NAMES"` is replaced by what was
 written for NAMES, here `KM`.
 
-deflang-lib's `for` flag makes one word for each item of a list:
+deflang-lib's `for` flag ([flags/for.def](https://github.com/Pedram-A-Keyvani/deflang-lib/blob/main/flags/for.def)) makes one word for each item of a list:
 
 ```
 use lib/languages
@@ -307,7 +308,7 @@ the entry, like `NAMES`.
 
 Six things cannot be ordinary words, because part of the line waits, a variable is set, or a word
 ends. The compiler writes their C itself, and a library gives them their phrases. deflang-lib's
-`forms.def` does it like this:
+[forms.def](https://github.com/Pedram-A-Keyvani/deflang-lib/blob/main/forms.def) does it like this:
 
 ```
 kernel set NAME is VALUE
@@ -318,7 +319,7 @@ kernel while repeat while QUESTION : BODY
 kernel rule ACTION when QUESTION
 ```
 
-`kernel set` is a language (from `languages/kernel.def`) with `does` set to `set`, and
+`kernel set` is a language (from [languages/kernel.def](https://github.com/Pedram-A-Keyvani/deflang-lib/blob/main/languages/kernel.def)) with `does` set to `set`, and
 `NAME is VALUE` is the phrase. To write `let x be 5` instead, a library could add:
 
 ```
@@ -416,7 +417,7 @@ These words and marks belong to the kernel. Do not use them for anything else.
 - `:` is part of a phrase only in a loop (`each`, `repeat`, `while`)
 - `?` at the end of a line asks a question
 
-`def`, `machine`, `is`, `say` and `for each` are not reserved. They come from deflang-lib.
+`def`, `machine`, `is`, `say` and `for each` are not reserved. They come from [deflang-lib](https://github.com/Pedram-A-Keyvani/deflang-lib).
 
 ## How to add to the language
 
@@ -430,8 +431,8 @@ Almost everything can be added as an entry in a library, without changing the co
    - in `[...]` after a language → `flag`
    - a line of its own → `statement`
    - a common mistake → `mistake`
-2. Put it in deflang-lib, one file for each entry: `languages/`, `modifiers/`, `flags/` or
-   `statements/`. Or declare it at the top of your own program.
+2. Put it in [deflang-lib](https://github.com/Pedram-A-Keyvani/deflang-lib), one file for each entry: [languages/](https://github.com/Pedram-A-Keyvani/deflang-lib/tree/main/languages),
+   [modifiers/](https://github.com/Pedram-A-Keyvani/deflang-lib/tree/main/modifiers), [flags/](https://github.com/Pedram-A-Keyvani/deflang-lib/tree/main/flags) or [statements/](https://github.com/Pedram-A-Keyvani/deflang-lib/tree/main/statements). Or declare it at the top of your own program.
 3. Write its hook with facts. If facts are not enough, read `self`, or write the hook in C.
 4. Add a comment above it that says what it is for.
 5. Add a test in `deflang-c/tests/programs`: `NAME.def` with the output it must give in `NAME.out`.
@@ -449,7 +450,8 @@ Look at how `rule` was added (search for `RULE` in `src/`) and do the same:
 3. `src/read.c`: in `fits`, say what its places take and what it gives.
 4. `src/kinds.c`: the kinds of values it gives.
 5. `src/emit.c`: the C it writes. Check it with `deflang c FILE`.
-6. deflang-lib: add `language kernel NAME` to `languages/kernel.def`, and its phrase to `forms.def`.
+6. [deflang-lib](https://github.com/Pedram-A-Keyvani/deflang-lib): add `language kernel NAME` to [languages/kernel.def](https://github.com/Pedram-A-Keyvani/deflang-lib/blob/main/languages/kernel.def),
+   and its phrase to [forms.def](https://github.com/Pedram-A-Keyvani/deflang-lib/blob/main/forms.def).
 7. Tests in `tests/programs`, for how it is used and for each error. Run `make check`, then
    `make clean` and `CC=clang make check`.
 8. Compare the C of the other tests before and after: it must not change. Time programs that loop
