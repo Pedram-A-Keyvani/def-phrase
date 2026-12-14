@@ -84,6 +84,7 @@ typedef struct {
     const char *decides;
     bool ends;
     bool sets_name; /* its C writes SET(NAME, x): a word that names sets the name itself */
+    int set_from;   /* SET(NAME, PLACE): the place whose value the name gets, or -1 */
     List versions; /* of Version, for CCODE */
     Answers answers; /* a question the compiler can answer itself, */
     unsigned asks;   /* ASKS_KIND: yes when A0 is one of these kinds */

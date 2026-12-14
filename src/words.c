@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <dirent.h>
 #include <stdlib.h>
+#include <ctype.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -919,15 +920,14 @@ static void run_def_hook(Loading *loading, Slot *slot, Hook *hook) {
     run_self(loading, hook->line, body, hook->word);
 }
 
-/* whether any of LINES, or the lines below them, has TEXT */
-static bool mentions(const List *lines, const char *text) {
+/* the text of LINES and the lines below them, one after another */
+static void written_lines(Text *out, const List *lines) {
     for (size_t i = 0; i < lines->length; i++) {
         const Line *line = lines->at[i];
-        if (strstr(line->text, text) || mentions(&line->below, text)) return true;
+        add(out, "%s\n", line->text);
+        written_lines(out, &line->below);
     }
-    return false;
 }
-
 /* The lines below a word of C: a `given` line for each version, with the kinds of its arguments and
  * `gives` the kinds it makes, and an `answers` line for a question the compiler can answer. */
 static void read_versions(Word *word) {
@@ -989,8 +989,21 @@ static void read_versions(Word *word) {
         push(&word->versions, version);
     }
     if (!word->versions.length) fail(word->line, "a C body needs a `given` line");
-    for (size_t v = 0; v < word->versions.length; v++)
-        word->sets_name |= mentions(&((Version *)word->versions.at[v])->line->below, "SET(");
+    word->set_from = -1;
+    for (size_t v = 0; v < word->versions.length; v++) {
+        Text code = {0};
+        written_lines(&code, &((Version *)word->versions.at[v])->line->below);
+        for (const char *at = code.at ? strstr(code.at, "SET(") : NULL; at; at = strstr(at + 1, "SET(")) {
+            if (at > code.at && (isalnum((unsigned char)at[-1]) || at[-1] == '_')) continue;
+            word->sets_name = true;
+            const char *comma = strchr(at, ','), *close = comma ? strchr(comma, ')') : NULL;
+            if (!close) continue;
+            const char *from = comma + 1;
+            while (*from == ' ') from++;
+            for (int p = 1; p < word->takes; p++) /* SET(NAME, PLACE): the name gets what the place has */
+                if (strlen(word->names[p]) == (size_t)(close - from) && !strncmp(from, word->names[p], close - from)) word->set_from = p;
+        }
+    }
 }
 
 /* The lines a language's `hook body WORD` wrote are the word's body: read as if written under its

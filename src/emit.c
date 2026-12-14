@@ -238,6 +238,15 @@ static bool is_name(const Node *node, int n) { return node->what == VARIABLE && 
 static bool a_step(const Node *node, int n) { /* what a line may set the name n to */
     if (literal_within(node, SMALL_START) || is_name(node, n)) return true;
     if (node->what == PICK) return a_step(node->at[0], n) && a_step(node->at[2], n);
+    if (node->what == CALL && node->word->does == CCODE && !node->naming) { /* `A if Q otherwise B`: what it gives is one of its places */
+        unsigned gives = 0;
+        for (size_t v = 0; v < node->word->versions.length; v++) gives |= ((const Version *)node->word->versions.at[v])->gives_places;
+        if (gives) {
+            for (int p = 0; p < node->length; p++)
+                if (gives & 1u << p && !a_step(node->at[p], n)) return false;
+            return true;
+        }
+    }
     if (node->what != CALL || !node->word->adds || node->naming) return false;
     const Node *one = node->at[1], *other = node->at[0];
     if (is_name(other, n) && one->what == INTEGER && !strcmp(one->text, "1")) return true;
@@ -248,7 +257,7 @@ static bool only_steps(const Node *node, int n) { /* whether the lines under it 
     if (!node) return true;
     if (node->what == ASSIGN && node->at[0]->variable == n && !a_step(node->at[1], n)) return false;
     if (node->what == LOOP && node->at[0]->variable == n) return false;
-    if (node->what == CALL && node->naming && node->at[0]->variable == n) return false;
+    if (node->what == CALL && node->naming && node->at[0]->variable == n && !(node->word->set_from > 0 && a_step(node->at[node->word->set_from], n))) return false;
     for (int i = node->what == ASSIGN || node->what == LOOP || node->naming ? 1 : 0; i < node->length; i++)
         if (!only_steps(node->at[i], n)) return false;
     return lines_only_step(&node->block, n);
@@ -445,9 +454,17 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
                 continue;
             }
             if (!comma) fail(version->line, "write SET(NAME, VALUE)");
-            bool whole = !strcmp(version->given[0], "int");
             Saved saved = saving(w);
-            set(w, variable, (Value){copy(comma + 1, strlen(comma + 1)), !whole, whole ? INT : ANY});
+            int from = word->set_from;
+            if (from > 0 && !strcmp(comma + 1 + strspn(comma + 1, " "), word->names[from])) { /* a place's value, which the name takes over */
+                Kinds to = variable_kinds(w, variable);
+                const char *new = owned(w, values[from], to);
+                set(w, variable, (Value){plain(to) ? new : form("dl_kept(%s)", new), true, to});
+                values[from].owned = false;
+            } else {
+                bool whole = !strcmp(version->given[0], "int");
+                set(w, variable, (Value){copy(comma + 1, strlen(comma + 1)), !whole, whole ? INT : ANY});
+            }
             add(&done, "{\n%s}", restoring(w, saved));
             continue;
         }

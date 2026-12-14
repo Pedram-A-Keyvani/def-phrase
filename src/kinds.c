@@ -314,8 +314,8 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
         for (int n = 0; n < word->takes; n++) /* a place the deciding answer leaves out is never worked out */
             if (later & 1u << n) given[n] = skipped & 1u << n ? 0 : expression(types, instance, node->at[n], false);
         if (!reached) break;
-        if (word->sets_name && node->naming) { /* its C sets the name, as its version says */
-            more(types, variable(instance, node->at[0]->variable), set_kinds(word, given));
+        if (word->sets_name && node->naming) { /* its C sets the name: to a place's value, or as its version says */
+            more(types, variable(instance, node->at[0]->variable), word->set_from > 0 ? given[word->set_from] : set_kinds(word, given));
             kinds = NOTHING;
             break;
         }
