@@ -62,9 +62,18 @@ static const char *indented_with(const char *margin) {
     return !strchr(margin, '\t') ? "spaces" : strchr(margin, ' ') ? "tabs and spaces" : "tabs";
 }
 
+static List read_stream(const char *path, FILE *file);
 List read_file(const char *path) {
     FILE *file = fopen(path, "rb");
     if (!file) fail(NULL, errno == ENOENT ? "there is no file or folder called %s here" : "cannot open %s: %s", path, strerror(errno));
+    return read_stream(path, file);
+}
+List read_text(const char *path, const char *text) {
+    FILE *file = fmemopen((void *)text, strlen(text), "rb");
+    if (!file) fail(NULL, "cannot read the lines made for %s", path);
+    return read_stream(path, file);
+}
+static List read_stream(const char *path, FILE *file) {
     /* A line is under the line above it when its indentation starts with that line's and goes on:
      * any number of spaces or tabs, or both, as long as the lines of a block are indented alike. */
     List top = {0};
@@ -82,7 +91,7 @@ List read_file(const char *path) {
         while (indent < got && (buffer[indent] == ' ' || buffer[indent] == '\t')) indent++;
         if (indent == got || !strncmp(buffer + indent, "//", 2)) continue;
         Line *line = take(sizeof *line);
-        *line = (Line){path, copy(buffer + indent, got - indent), number, indent, {0}, NULL, false, NULL};
+        *line = (Line){path, copy(buffer + indent, got - indent), number, indent, {0}, NULL, false, NULL, NULL};
         const char *mine = copy(buffer, indent);
         while (depth && !(strlen(margin[depth - 1]) < (size_t)indent && starts_with(mine, margin[depth - 1]))) depth--;
         if (depth == DEEPEST) fail(line, "indented too deeply");

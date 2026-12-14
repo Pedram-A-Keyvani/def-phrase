@@ -1,0 +1,10 @@
+use lib/languages
+use lib/console
+use lib/template
+
+template welcome for NAME at NUMBER
+    Dear NAME,
+        your seat is "NUMBER".
+    See you soon.
+
+say welcome for "Ada" at 12

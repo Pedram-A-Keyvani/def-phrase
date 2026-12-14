@@ -24,6 +24,7 @@ struct Line {
     struct Source *source; /* the file it is in */
     bool sees_all;         /* a line of the compiler's own: every word reads it */
     struct Source *also;   /* a line a hook wrote may use the entries of the hook's file too */
+    struct Source *words_of; /* a line a language's `hook body` wrote sees the words of the language's file too */
 };
 /* A file, and the files it `use`s: its lines are read with its own words and theirs, not with
  * what those use in turn. */
@@ -44,6 +45,7 @@ void report_problems(bool on); /* `deflang problems`: errors as records for a to
 const char *noted(void); /* what `note` set, or NULL */
 void note(const char *text); /* what `fail` says after the line, once: help for fixing it */
 List read_file(const char *path); /* the lines of level 0 */
+List read_text(const char *path, const char *text); /* the same, of a text, as if it were the file at `path` */
 Tokens tokens_of(const Line *line, const char *text);
 
 /* words.c */
@@ -66,6 +68,8 @@ typedef struct {
     const char *values; /* a made word: what was written */
     const char *language; /* the one it was defined in */
     const char *reader;   /* `reads`: the language whose `hook read` reads its body */
+    List said;            /* of char: the lines a `hook body WORD` wrote for its body, `WORD["lines"]` */
+    bool translated;      /* it wrote some: they are the body */
     const char *names[8]; /* what the arguments are called: A0, A1, ... or words in capitals */
     List literal;  /* of char: words in capitals that are part of the phrase, not arguments */
     List inside;   /* of char: words whose phrases this one goes inside, where kinds cannot tell (hundred inside thousand) */

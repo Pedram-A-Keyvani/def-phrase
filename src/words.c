@@ -200,8 +200,8 @@ static bool is_hook(Line *line, const char *moment, const char **name) {
     if (!strcmp(line->text, hook)) return true;
     if (!starts(line->text, hook, &rest)) return false;
     Tokens said = tokens_of(line, rest);
-    if ((!strcmp(moment, "define") || !strcmp(moment, "line")) && said.length == 1 && is_argument(said.at[0]) && !is_slot(rest, NULL)) { *name = rest; return true; }
-    fail(line, "a hook line is `hook define`, `hook body`, `hook line`, `hook read`, `hook lines`, `hook done` or `hook command` with its C below, or `hook define NAME` or `hook line NAME` with def-lang below");
+    if ((!strcmp(moment, "define") || !strcmp(moment, "line") || !strcmp(moment, "body")) && said.length == 1 && is_argument(said.at[0]) && !is_slot(rest, NULL)) { *name = rest; return true; }
+    fail(line, "a hook line is `hook define`, `hook body`, `hook line`, `hook read`, `hook lines`, `hook done` or `hook command` with its C below, or `hook define NAME`, `hook body NAME` or `hook line NAME` with def-lang below");
 }
 static Slot *slot_of(Loading *loading, Line *line, const char *name, const char **arguments) {
     Slot *slot = take(sizeof *slot);
@@ -377,6 +377,7 @@ static Entry *written_by(Loading *loading, const Line *from, const char *kind, L
 bool sees(const Line *line, const Word *word) {
     const Source *here = line->source, *home = word->line->source;
     if (line->sees_all || here == home) return true;
+    if (line->words_of && uses(line->words_of, home)) return true;
     for (size_t i = 0; i < here->uses.length; i++)
         if (here->uses.at[i] == home) return true;
     return false;
@@ -595,6 +596,16 @@ static const char *escaped(const char *text) {
     for (; *text; text++)
         if (*text == '\\') add(&out, "\\\\");
         else if (*text == '\t') add(&out, "\\t");
+        else if (*text == '\n') add(&out, "\\n");
+        else add(&out, "%c", *text);
+    return out.at;
+}
+/* a record's value as it was: \\, \t and \n are a backslash, a tab and a line break */
+static char *unescaped(const char *text) {
+    Text out = {0};
+    add(&out, "%s", "");
+    for (; *text; text++)
+        if (*text == '\\' && text[1]) text++, add(&out, "%c", *text == 't' ? '\t' : *text == 'n' ? '\n' : *text);
         else add(&out, "%c", *text);
     return out.at;
 }
@@ -604,6 +615,14 @@ static const char *phrase_of(const Word *word, const Tokens *pattern) {
     return said.at;
 }
 const char *phrase_text(const Word *word, size_t k) { return phrase_of(word, word->patterns.at[k]); }
+/* the lines as written, indented as they are under the first */
+static void body_text(Text *out, const List *lines, int margin) {
+    for (size_t i = 0; i < lines->length; i++) {
+        const Line *line = lines->at[i];
+        add(out, "%*s%s\n", line->indent > margin ? line->indent - margin : 0, "", line->text);
+        body_text(out, &line->below, margin);
+    }
+}
 /* what a word does, and how its body is read, as a hook in def-lang names them */
 /* a word of lines or of C is said by `reads`, so `does` names only what the kernel does itself */
 static const char *const DOES[] = {"", "", "set", "choose", "each", "repeat", "while", "rule"};
@@ -615,6 +634,15 @@ static void facts(Text *out, int depth, const Source *source, const Word *origin
     const char *reads = word->reads == BODY_NONE ? "nothing" : word->reads == BODY_VERSIONS ? "c" : word->reader ? word->reader : "";
     add(out, "%d\tdoes\ts\t%s\n%d\treads\ts\t%s\n%d\tliteral\tl\t\n", depth, DOES[word->does], depth, reads, depth);
     for (size_t i = 0; i < word->literal.length; i++) add(out, "%d\t\ts\t%s\n", depth + 1, escaped(word->literal.at[i]));
+    if (!word->line) return;
+    /* for a `hook body WORD`: the body as written, the names of the places, and the lines it writes */
+    Text text = {0};
+    add(&text, "%s", "");
+    body_text(&text, &word->line->below, word->line->below.length ? ((Line *)word->line->below.at[0])->indent : 0);
+    if (text.length) text.at[--text.length] = 0;
+    add(out, "%d\ttext\ts\t%s\n%d\tplaces\tl\t\n", depth, escaped(text.at), depth);
+    for (int n = 0; n < word->takes; n++) add(out, "%d\t\ts\t%s\n", depth + 1, escaped(word->names[n]));
+    add(out, "%d\tlines\tl\t\n", depth);
 }
 static const char *const SECTIONS[][2] = {{"languages", "language"}, {"modifiers", "modifier"}, {"statements", "statement"}, {"flags", "flag"}};
 static const char *state_of(Loading *loading, const Source *source, const Word *definition) {
@@ -653,6 +681,7 @@ static bool set_fact(Word *word, const char *field, const char *value) {
     else if (!strcmp(field, "reads") && !strcmp(value, "c")) word->does = CCODE, word->reads = BODY_VERSIONS; /* the kernel reads its `given` lines */
     else if (!strcmp(field, "reads") && *value) word->does = TREE, word->reads = BODY_WORDS, word->reader = value; /* a language reads it */
     else if (!strcmp(field, "literal")) word->literal = (List){0}; /* its items follow */
+    else if (!strcmp(field, "lines")) word->said = (List){0};      /* and here */
     else return false;
     return true;
 }
@@ -725,6 +754,7 @@ static void take_back(Loading *loading, const Line *where, const char *given, Wo
         if (!kernels && entries < 0) { add(&data, "%s\n", whole); continue; }
         if (!strcmp(section, "definition") && depth == 1 && definition) set_fact(definition, field = key, value);
         if (!strcmp(section, "definition") && depth == 2 && definition && !strcmp(field, "literal")) push(&definition->literal, copy(value, strlen(value)));
+        if (!strcmp(section, "definition") && depth == 2 && definition && !strcmp(field, "lines")) push(&definition->said, unescaped(value)), definition->translated = true;
         if (!strcmp(section, "words") && depth == 1) name = key;
         if (!strcmp(section, "words") && depth == 2) {
             bool found = false;
@@ -948,6 +978,23 @@ static void read_versions(Word *word) {
     if (!word->versions.length) fail(word->line, "a C body needs a `given` line");
 }
 
+/* The lines a language's `hook body WORD` wrote are the word's body: read as if written under its
+ * header, and seeing the words of the language's file too. */
+static void each_line(List *lines, Source *source, int number, Source *words_of) {
+    for (size_t i = 0; i < lines->length; i++) {
+        Line *line = lines->at[i];
+        line->source = source, line->number = number, line->words_of = words_of;
+        each_line(&line->below, source, number, words_of);
+    }
+}
+static void translate_body(Word *word, const Entry *language) {
+    Text text = {0};
+    for (size_t i = 0; i < word->said.length; i++) add(&text, "%s\n", (char *)word->said.at[i]);
+    List lines = read_text(word->line->file, text.length ? text.at : "");
+    if (!lines.length) fail(word->line, "the language `%s` wrote no lines for this body", language->name);
+    each_line(&lines, word->line->source, word->line->number, language->home);
+    word->line->below = lines;
+}
 static Source *load_file(Loading *loading, const char *path, bool is_program) {
     const char *whole = realpath(path, NULL); /* one file, however it is reached */
     for (size_t i = 0; i < loading->loaded.length; i++)
@@ -1083,6 +1130,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
         open = NULL;
         hook.word = word, hook.line = line;
         if (body) all_used(word), run(loading, language->body, &hook);
+        if (word->translated) translate_body(word, language);
         if (word->reads == BODY_WORDS) { /* the language `reads` names; else its own reader; else the one that reads the file's lines */
             Entry *reader = language->read ? language : reader_of(loading, line->source);
             for (size_t e = 0; word->reader && e < loading->entries.length; e++) {
@@ -1093,7 +1141,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
             if (!reader || !reader->read) fail(line, "no language reads the body of this word: name one with `reads`, like WORD[\"reads\"] is \"def\"");
             word->read = function_of(loading, reader->read), word->done = function_of(loading, language->done ? language->done : reader->done);
         }
-        if (word->reads == BODY_VERSIONS && !language->body) read_versions(word); /* the kernel reads C versions itself */
+        if (word->reads == BODY_VERSIONS && (!language->body || word->translated)) read_versions(word); /* the kernel reads C versions itself */
         word->number = program->words.length;
         push(&program->words, word);
         program->version++;
