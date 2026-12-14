@@ -148,22 +148,35 @@ static void flatten(Text *out, const List *lines) {
         flatten(out, &line->below);
     }
 }
+/* The hooks not compiled yet, compiled now: those of each file together, after the C they share,
+ * with the file's folder where `#include "..."` looks. */
 static void build_pending(Loading *loading) {
-    Text source = {0};
-    add(&source, "#include \"deflang.h\"\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n");
-    for (size_t i = 0; i < loading->pending.length; i++) {
-        Slot *slot = loading->pending.at[i];
-        add(&source, "void hook_%d(Hook *self) {\n", slot->id);
-        flatten(&source, &slot->code->below);
-        add(&source, "}\n");
-    }
-    void *plugin = plugin_open(source.at);
-    for (size_t i = 0; i < loading->pending.length; i++) {
-        Slot *slot = loading->pending.at[i];
-        slot->function = plugin_function(plugin, form("hook_%d", slot->id));
-        if (!slot->function) fail(slot->code, "the hook did not compile");
-    }
+    List pending = loading->pending;
     loading->pending = (List){0};
+    for (size_t first = 0; first < pending.length; first++) {
+        if (!pending.at[first]) continue;
+        Source *file = ((Slot *)pending.at[first])->code->source;
+        Text source = {0};
+        add(&source, "#include \"deflang.h\"\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n");
+        for (size_t i = 0; i < file->hook_c.length; i++) flatten(&source, &((Line *)file->hook_c.at[i])->below);
+        List mine = {0};
+        for (size_t i = first; i < pending.length; i++) {
+            Slot *slot = pending.at[i];
+            if (!slot || slot->code->source != file) continue;
+            add(&source, "void hook_%d(Hook *self) {\n", slot->id);
+            flatten(&source, &slot->code->below);
+            add(&source, "}\n");
+            push(&mine, slot);
+            if (i > first) pending.at[i] = NULL;
+        }
+        const char *slash = strrchr(file->path, '/');
+        void *plugin = plugin_open(source.at, slash ? copy(file->path, slash - file->path) : ".");
+        for (size_t i = 0; i < mine.length; i++) {
+            Slot *slot = mine.at[i];
+            slot->function = plugin_function(plugin, form("hook_%d", slot->id));
+            if (!slot->function) fail(slot->code, "the hook did not compile");
+        }
+    }
 }
 static void run_def_hook(Loading *loading, Slot *slot, Hook *hook);
 /* the C of a hook, compiled now if it is not yet: for the kernel to call after loading */
@@ -276,7 +289,7 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
     Text starts = {0}; /* the words before the first name in capitals: `prefer` of `prefer FILES` */
     for (int t = 0; t < entry->words.length && !(is_argument(entry->words.at[t]) && entry->words.at[t].kind == WORD); t++)
         add(&starts, "%s%s", starts.length ? " " : "", entry->words.at[t].text);
-    *known = (Declared){kind, name, entry->home, strcmp(kind, "language") && starts.length ? starts.at : name};
+    *known = (Declared){kind, name, entry->home, strcmp(kind, "language") && starts.length ? starts.at : name, entry->lines != NULL};
     push(&loading->program->declared, known);
     push(&loading->entries, entry);
 }
@@ -592,13 +605,15 @@ static const char *phrase_of(const Word *word, const Tokens *pattern) {
 }
 const char *phrase_text(const Word *word, size_t k) { return phrase_of(word, word->patterns.at[k]); }
 /* what a word does, and how its body is read, as a hook in def-lang names them */
-static const char *const DOES[] = {"def", "c", "set", "choose", "each", "repeat", "while", "rule"}, *const READS[] = {"nothing", "words", "versions"};
+/* a word of lines or of C is said by `reads`, so `does` names only what the kernel does itself */
+static const char *const DOES[] = {"", "", "set", "choose", "each", "repeat", "while", "rule"};
 static void facts(Text *out, int depth, const Source *source, const Word *original, bool made) {
     const char *clash;
     Word as = as_seen(source, original, &clash), *word = &as;
     add(out, "%d\tnaming\tb\t%d\n%d\tblocks\tb\t%d\n%d\tlanguage\ts\t%s\n", depth, word->naming, depth, word->blocks, depth, word->language);
     if (!made) return; /* the word being made: what a hook may set */
-    add(out, "%d\tdoes\ts\t%s\n%d\treads\ts\t%s\n%d\tliteral\tl\t\n", depth, DOES[word->does], depth, READS[word->reads], depth);
+    const char *reads = word->reads == BODY_NONE ? "nothing" : word->reads == BODY_VERSIONS ? "c" : word->reader ? word->reader : "";
+    add(out, "%d\tdoes\ts\t%s\n%d\treads\ts\t%s\n%d\tliteral\tl\t\n", depth, DOES[word->does], depth, reads, depth);
     for (size_t i = 0; i < word->literal.length; i++) add(out, "%d\t\ts\t%s\n", depth + 1, escaped(word->literal.at[i]));
 }
 static const char *const SECTIONS[][2] = {{"languages", "language"}, {"modifiers", "modifier"}, {"statements", "statement"}, {"flags", "flag"}};
@@ -633,8 +648,10 @@ static bool set_fact(Word *word, const char *field, const char *value) {
     int n;
     if (!strcmp(field, "naming")) word->naming = *value == '1';
     else if (!strcmp(field, "blocks")) word->blocks = *value == '1';
-    else if (!strcmp(field, "does") && (n = index_of(DOES, 8, value)) >= 0) word->does = (Does)n;
-    else if (!strcmp(field, "reads") && (n = index_of(READS, 3, value)) >= 0) word->reads = (BodyKind)n;
+    else if (!strcmp(field, "does") && *value && (n = index_of(DOES, 8, value)) >= 0) word->does = (Does)n, word->reads = BODY_NONE;
+    else if (!strcmp(field, "reads") && !strcmp(value, "nothing")) word->reads = BODY_NONE;
+    else if (!strcmp(field, "reads") && !strcmp(value, "c")) word->does = CCODE, word->reads = BODY_VERSIONS; /* the kernel reads its `given` lines */
+    else if (!strcmp(field, "reads") && *value) word->does = DEF, word->reads = BODY_WORDS, word->reader = value; /* a language reads it */
     else if (!strcmp(field, "literal")) word->literal = (List){0}; /* its items follow */
     else return false;
     return true;
@@ -733,7 +750,7 @@ static void take_back(Loading *loading, const Line *where, const char *given, Wo
     self_wrote(where->source, given, data.at);
 }
 /* the language that reads a file's own lines: the one with `hook lines` that the file uses, or the only one */
-static void lines_reader(Loading *loading, const Source *file) {
+static Entry *reader_of(Loading *loading, const Source *file) {
     Line at = {0};
     at.source = (Source *)file;
     Entry *found = NULL;
@@ -744,6 +761,10 @@ static void lines_reader(Loading *loading, const Source *file) {
             if (found && found->lines != entry->lines) fail(NULL, "two languages read the lines of %s: `%s` and `%s`", file->path, found->name, entry->name);
             found = entry;
         }
+    return found;
+}
+static void lines_reader(Loading *loading, const Source *file) {
+    Entry *found = reader_of(loading, file);
     loading->program->read_lines = found ? function_of(loading, found->lines) : NULL;
     loading->program->done_lines = found ? function_of(loading, found->done) : NULL;
     loading->program->command = found ? function_of(loading, found->command) : NULL;
@@ -824,6 +845,7 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
     bool yes = !strcmp(value, "1");
     if (!hook->word) { /* a statement's line */
         if (!strcmp(fact, "shared c") && !adding) { if (yes) push(&hook->program->shared, hook->line); }
+        else if (!strcmp(fact, "hook c") && !adding) { if (yes) push(&hook->line->source->hook_c, hook->line); }
         else if (!strcmp(fact, "shares") && !adding) { if (yes) shares(hook); }
         else if ((!strcmp(fact, "prefer") || !strcmp(fact, "prefer below")) && !adding) {
             if (!hook->in_program) fail(line, "a library holds words only: write this in a program, or in a word");
@@ -1061,7 +1083,16 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
         open = NULL;
         hook.word = word, hook.line = line;
         if (body) all_used(word), run(loading, language->body, &hook);
-        word->read = function_of(loading, language->read), word->done = function_of(loading, language->done);
+        if (word->reads == BODY_WORDS) { /* the language `reads` names; else its own reader; else the one that reads the file's lines */
+            Entry *reader = language->read ? language : reader_of(loading, line->source);
+            for (size_t e = 0; word->reader && e < loading->entries.length; e++) {
+                Entry *named = loading->entries.at[e];
+                reader = !strcmp(named->kind, "language") && named->read && !strcmp(named->name, word->reader) ? named : reader;
+            }
+            if (word->reader && (!reader || strcmp(reader->name, word->reader))) fail(line, "there is no language `%s` that reads a body: one with `hook read`", word->reader);
+            if (!reader || !reader->read) fail(line, "no language reads the body of this word: name one with `reads`, like WORD[\"reads\"] is \"def\"");
+            word->read = function_of(loading, reader->read), word->done = function_of(loading, reader->done);
+        }
         if (word->reads == BODY_VERSIONS && !language->body) read_versions(word); /* the kernel reads C versions itself */
         word->number = program->words.length;
         push(&program->words, word);
@@ -1106,6 +1137,17 @@ Program *load_all(void) {
         }
     }
     return loading.program;
+}
+
+_Noreturn void no_reader(const Line *line) {
+    Program *all = load_all();
+    for (size_t i = 0; i < all->declared.length; i++) {
+        const Declared *known = all->declared.at[i];
+        if (!known->reads_lines) continue;
+        const char *needed = form("`use %s`", use_name(line->file, known->home->path)), *more = more_uses(line->file, line->number, needed);
+        fail(line, "cannot read this line without %s, whose language `%s` reads a program's lines%s%s", needed, known->name, *more ? "; the file also needs " : "", more);
+    }
+    fail(line, "no language reads these lines: no library has one with `hook lines`");
 }
 
 Program *load(const char *file, const char *app) {

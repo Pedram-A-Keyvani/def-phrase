@@ -34,6 +34,7 @@ typedef struct Source {
     const char *wrote; /* what its own lines put in the kernel's tables, as records */
     List takes;        /* of Take: the shared names it took, `use NAME from FILE` */
     List changes;      /* of Change: what its own lines changed about words */
+    List hook_c;       /* of Line: C its hooks share, the lines under each (`hook c`) */
 } Source;
 typedef enum { WORD, NUMBER, STRING, MARK } Kind;
 typedef struct { Kind kind; const char *text; int at, length; } Token; /* at: where it starts in the line */
@@ -47,6 +48,7 @@ Tokens tokens_of(const Line *line, const char *text);
 
 /* words.c */
 struct Hook; /* below: what a library's hook is given */
+struct Node;
 typedef enum { DEF, CCODE, SET, CHOOSE, EACH, REPEAT, WHILE, RULE } Does;
 typedef enum { BODY_NONE, BODY_WORDS, BODY_VERSIONS } BodyKind; /* how a word's body is read: not at all, as def-lang lines, or as C versions */
 /* what the compiler knows about a question without running it */
@@ -63,6 +65,7 @@ typedef struct {
     unsigned written; /* a bit for each argument taken as written: (A1 as written) */
     const char *values; /* a made word: what was written */
     const char *language; /* the one it was defined in */
+    const char *reader;   /* `reads`: the language whose `hook read` reads its body */
     const char *names[8]; /* what the arguments are called: A0, A1, ... or words in capitals */
     List literal;  /* of char: words in capitals that are part of the phrase, not arguments */
     List inside;   /* of char: words whose phrases this one goes inside, where kinds cannot tell (hundred inside thousand) */
@@ -77,7 +80,7 @@ typedef struct {
     void (*read)(struct Hook *); /* its language's `hook read`: makes its body a tree */
     void (*done)(struct Hook *); /* its language's `hook done`: runs when the tree is made */
 } Word;
-typedef struct {
+typedef struct Program {
     List words;  /* of Word, in the order they are defined */
     List shared; /* of Line: C that a library's words share */
     List main;   /* of Line: the program's own lines */
@@ -96,11 +99,13 @@ typedef struct {
     void (*done_lines)(struct Hook *); /* and its `hook done` */
     void (*command)(struct Hook *);    /* and its `hook command`: the commands of that language */
     const char *language;              /* its name */
+    /* set by a reader: how a line it read is grouped, said with an error in the app; NULL: not said */
+    const char *(*shown)(const struct Program *program, const Line *line, const struct Node *node);
 } Program;
 /* `mistake NAME`: a line written as WORDS (names in capitals take one or more words) means
  * WRITE, for the reason BECAUSE; it reaches the file that declares it and the files that use it */
 typedef struct { Tokens words; const char *write, *because; struct Source *home; } Mistake;
-typedef struct { const char *kind, *name; struct Source *home; const char *starts; } Declared; /* starts: the words a line of it starts with */
+typedef struct { const char *kind, *name; struct Source *home; const char *starts; bool reads_lines; } Declared; /* starts: the words a line of it starts with; reads_lines: a language with `hook lines` */
 /* A statement whose line says which file's word to take where two words are written alike: the
  * fact `prefer` for the lines after it in its block, `prefer below` for the lines under it, and
  * `prefer within` for the words `part` takes, in brackets. `files` names them, first the one
@@ -113,6 +118,7 @@ Program *load(const char *file, const char *app);
 /* writes every phrase the file's lines are read with: tabbed for a tool, else to be read */
 void list_words(Program *program, bool tabbed);
 Program *load_all(void);
+_Noreturn void no_reader(const Line *line); /* the line's file uses no language that reads its lines: which `use` it needs */
 const char *c_compiler(void); /* main.c: CC, else gcc, else cc */ /* every library of every package, to say which one a line wants */
 const char *phrase_text(const Word *word, size_t k); /* the k-th phrase of a word, as written */
 
@@ -138,7 +144,7 @@ typedef struct Hook {
 typedef void (*HookFunction)(Hook *);
 /* a copy of `line` with NAME written as VALUE, without its first `skip` lines below */
 Line *hook_substitute(const Line *line, size_t skip, const char *name, const char *value);
-void *plugin_open(const char *source);  /* hooks.c: compile (or find compiled) and load C */
+void *plugin_open(const char *source, const char *folder); /* hooks.c: compile (or find compiled) and load C; `#include "..."` finds files in the folder */
 void *plugin_function(void *plugin, const char *name);
 const char *kernel_home(void);          /* main.c: the folder with src/ and runtime/ */
 bool is_slot(const char *text, int *number);
@@ -154,7 +160,7 @@ int fact_of(const Word *word, Fact fact);
 const char *self_view(const Line *where, const List *lines, const Source *file, const Source *under);
 void self_wrote(Source *file, const char *given, const char *told);
 
-/* read.c */
+/* the tree: what a language's reader makes of lines, and what the kernel compiles */
 typedef struct Scope { List names; int parameters; List globals; /* of Global, or NULL, for each name */ } Scope;
 typedef struct { const char *name; Global *global; } Take; /* a shared name, as a file calls it */
 Global *global_of(const Scope *scope, size_t n); /* the shared name that a variable is, or NULL */
@@ -173,8 +179,8 @@ struct Node {
     int from, to;  /* the tokens of the line it was read from */
 };
 typedef struct { Line *line; Node *node; bool question; List block; } Statement;
-List read_body(Program *program, List *lines, Scope *scope);
-int node_count(void);
+int node_numbered(void); /* kinds.c: the number of a node made now; a reader numbers each node it makes */
+int node_count(void);    /* how many there are */
 
 /* kinds.c: what kinds of value can be where, worked out before running */
 typedef unsigned Kinds; /* a bit for each tag of the runtime */
@@ -186,12 +192,7 @@ typedef struct { Word *word; Body *body; Kinds *given, *variables, *nodes, resul
 typedef struct { Program *program; List instances; /* the program's own lines first */ bool changed; } Types;
 Types *work_out(Program *program);
 Body *read_all(Program *program); /* reads every body; gives the program's own */
-/* show.c */
-void show_reading(Program *program);
-const char *read_as(const Program *program, const Line *line, const Node *node);
-/* check.c: `deflang check`, what could be cleaner in the program's own words; 1 when there is something */
-int check_program(Program *program);
-void count_uses(const Program *program, const struct Body *main, int *uses); /* the line grouped, when it has two groups or more */
+void count_uses(const Program *program, const struct Body *main, int *uses); /* how often each word is used, by its number */
 bool is_template(const Word *word); /* takes words as written and speaks of self: read for each use */
 Kinds kinds_of(const Instance *instance, const Node *node);
 bool reaches_def(const List *statements); /* whether the lines, or those below them, call a def-lang word */
@@ -207,14 +208,6 @@ int combinations(const Kinds *given, int count);                   /* of one kin
 void combination(const Kinds *given, int count, int n, Kinds *one); /* the n-th of them */
 char *report(const Types *types); /* what was worked out, to be read */
 #define MOST 16 /* more combinations than this share one function that takes anything */
-
-/* find.c: `deflang find`, and the phrases a line that nothing reads may have meant */
-void find_words(Program *program, const char *query);
-void index_words(Program *program); /* every phrase of the libraries, as a page to read */
-const char *suggest(Program *program, const Line *line); /* "" when nothing is close */
-/* a line nothing reads, written as phrases would say it: the best first, each with the `use` lines it needs */
-typedef struct { const char *text, *uses; } Rewrite;
-List rewrites_of(Program *program, const Line *line, size_t most);
 
 /* emit.c */
 char *translate(Program *program);

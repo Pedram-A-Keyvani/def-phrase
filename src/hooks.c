@@ -33,16 +33,28 @@ char *contents(const char *path) {
     return out.at ? out.at : "";
 }
 
-void *plugin_open(const char *source) {
+/* the files C includes from the folder, `#include "NAME"`, and those they include: their text is
+ * part of the name the compiled hooks are kept under */
+static unsigned long long included(const char *c, const char *folder, unsigned long long hash, int depth) {
+    for (const char *at = strstr(c, "#include \""); at && depth < 8; at = strstr(at + 1, "#include \"")) {
+        const char *name = at + 10, *end = strchr(name, '"');
+        if (!end) break;
+        const char *path = form("%s/%.*s", folder, (int)(end - name), name), *text = contents(path);
+        if (!*text) continue; /* deflang.h, found beside the kernel */
+        hash = included(text, folder, hash_of(text, hash_of(path, hash)), depth + 1);
+    }
+    return hash;
+}
+void *plugin_open(const char *source, const char *include) {
     const char *home = kernel_home();
-    /* the name covers the C and the header it is written against, so a changed kernel compiles again */
-    unsigned long long hash = hash_of(contents(form("%s/src/deflang.h", home)), hash_of(source, HASH));
+    /* the name covers the C, what it includes and the header it is written against, so a changed kernel compiles again */
+    unsigned long long hash = included(source, include, hash_of(contents(form("%s/src/deflang.h", home)), hash_of(source, HASH)), 0);
     const char *folder = cache_folder(), *library = form("%s/hooks-%016llx.so", folder, hash);
     if (access(library, R_OK)) {
         const char *c = form("%s/hooks-%016llx.c", folder, hash), *temporary = form("%s.%d", library, (int)getpid());
         FILE *file = fopen(c, "w");
         if (!file || fputs(source, file) < 0 || fclose(file)) fail(NULL, "cannot write %s", c);
-        char *arguments[] = {(char *)c_compiler(), "-std=gnu17", "-D_GNU_SOURCE", "-O1", "-w", "-shared", "-fPIC", "-I", (char *)form("%s/src", home), (char *)c, "-o", (char *)temporary, NULL};
+        char *arguments[] = {(char *)c_compiler(), "-std=gnu17", "-D_GNU_SOURCE", "-O1", "-w", "-shared", "-fPIC", "-I", (char *)form("%s/src", home), "-I", (char *)include, (char *)c, "-o", (char *)temporary, NULL};
         pid_t child = fork();
         if (child < 0) fail(NULL, "cannot start the C compiler");
         if (!child) { execvp(arguments[0], arguments); _exit(127); }

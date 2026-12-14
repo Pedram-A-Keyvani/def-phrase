@@ -3,8 +3,7 @@ use lib/math
 
 language recipe
     hook define WORD
-        WORD["does"] is "def"
-        WORD["reads"] is "words"
+        WORD["reads"] is "def"
 
 recipe double NUMBER
     NUMBER * 2

@@ -40,6 +40,39 @@ static Kinds *variable(Instance *instance, size_t n) {
     return global ? &global->kinds : &instance->variables[n];
 }
 
+/* ---- the tree's numbers: every node a reader makes is numbered, a body's from first to last */
+static int made;
+int node_numbered(void) { return ++made; }
+int node_count(void) { return made; }
+Global *global_of(const Scope *scope, size_t n) {
+    return n < scope->globals.length ? scope->globals.at[n] : NULL;
+}
+/* ---- how often each word is used, by its number; a word made for one use counts for its own */
+static int *uses;
+static void count_node(const Program *program, const Node *node) {
+    if (!node) return;
+    if (node->word && node->word->number >= 0 && (size_t)node->word->number < program->words.length) uses[node->word->number]++;
+    for (int i = 0; i < node->length; i++) count_node(program, node->at[i]);
+}
+static void count_lines(const Program *program, const List *statements) {
+    for (size_t i = 0; i < statements->length; i++) {
+        const Statement *statement = statements->at[i];
+        count_node(program, statement->node);
+        count_lines(program, &statement->block);
+        if (statement->node) count_lines(program, &statement->node->block);
+    }
+}
+/* the uses in MAIN and in every body that has been read: all of them here, and while compiling
+ * only those the lines came to */
+void count_uses(const Program *program, const Body *main, int *counts) {
+    uses = counts;
+    count_lines(program, &main->lines);
+    for (size_t i = 0; i < program->words.length + program->made.length; i++) {
+        const Word *word = i < program->words.length ? program->words.at[i] : program->made.at[i - program->words.length];
+        if (word->does == DEF && word->body) count_lines(program, &word->body->lines);
+    }
+}
+
 /* the body of a word, or of the program when `word` is NULL */
 static void read_one(Program *program, Word *word, Body *body) {
     for (int n = 0; word && n < word->takes; n++) push(&body->scope.names, (void *)word->names[n]);
@@ -47,8 +80,9 @@ static void read_one(Program *program, Word *word, Body *body) {
     body->first = node_count() + 1;
     Hook hook = {.program = program, .line = word ? word->line : NULL, .word = word, .lines = word ? &word->line->below : &program->main, .scope = &body->scope};
     void (*read)(Hook *) = word ? word->read : program->read_lines, (*done)(Hook *) = word ? word->done : program->done_lines;
-    if (read) read(&hook), body->lines = hook.read;
-    else body->lines = read_body(program, hook.lines, &body->scope); /* until the libraries say who reads */
+    if (!read && word) fail(word->line, "no language reads the body of this word: its language needs `hook read`");
+    if (!read && hook.lines->length) no_reader(hook.lines->at[0]);
+    if (read) read(&hook), body->lines = hook.read; /* no lines need no reader */
     body->last = node_count();
     hook.body = body;
     if (done) done(&hook);

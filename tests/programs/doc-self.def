@@ -9,8 +9,7 @@ use lib/kernel as self
 // a def that names a value if the word before it does
 language def alike
     hook define WORD
-        WORD["does"] is "def"
-        WORD["reads"] is "words"
+        WORD["reads"] is "def"
         WORD["naming"] is self["last word"]["naming"]
 
 naming def NAME becomes its name

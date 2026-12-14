@@ -1,3 +1,2 @@
-error-entries-undeclared.def, line 1: `def` is a language of lib/languages, which this file does not use: `use lib/languages`; the file also needs `use lib/math`
+error-entries-undeclared.def, line 1: cannot read this line without `use lib/languages`, whose language `def` reads a program's lines; the file also needs `use lib/math`
     def double A0
-    ^^^

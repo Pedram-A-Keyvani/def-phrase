@@ -42,7 +42,7 @@ static const char *site(Writer *w) {
     if (w->through) return "where"; /* an error is reported where this word is used */
     int n = w->site++;
     bool library = in_library(w, w->line->file);
-    const char *read = library ? NULL : read_as(w->program, w->line, w->root);
+    const char *read = library ? NULL : w->program->shown ? w->program->shown(w->program, w->line, w->root) : NULL;
     add(&w->fixed, "static const dl_site site%d = {%s, %d, %s, %d, %s};\n", n, quoted(w->line->file), w->line->number, quoted(w->line->text), library, read ? quoted(read) : "0");
     return form("&site%d", n);
 }

@@ -1,6 +1,6 @@
 CC ?= gcc
 CFLAGS ?= -std=gnu17 -O2 -Wall -Wextra -Werror
-SOURCES = src/main.c src/memory.c src/source.c src/words.c src/find.c src/views.c src/show.c src/check.c src/get.c src/hooks.c src/comptime.c src/read.c src/kinds.c src/emit.c
+SOURCES = src/main.c src/memory.c src/source.c src/words.c src/views.c src/get.c src/hooks.c src/comptime.c src/kinds.c src/emit.c
 
 # what `deflang --version` says: the tag it was built from, or the commit; `-dirty` with changes not committed
 VERSION := $(shell git -C $(CURDIR) describe --tags --always --dirty 2>/dev/null || echo unknown)

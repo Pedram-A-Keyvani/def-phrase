@@ -11,17 +11,14 @@ use lib/kernel as self
 // itself; reading `self` runs while compiling, like a modifier in def-lang.
 language describe
     hook define WORD
-        WORD["does"] is "def"
-        WORD["reads"] is "words"
+        WORD["reads"] is "def"
 language describe naming
     hook define WORD
-        WORD["does"] is "def"
-        WORD["reads"] is "words"
+        WORD["reads"] is "def"
         WORD["naming"] is true
 language describe alongside
     hook define WORD
-        WORD["does"] is "def"
-        WORD["reads"] is "words"
+        WORD["reads"] is "def"
         WORD["naming"] is self["last word"]["naming"]
 flag shouted
     words shouted NAMES
