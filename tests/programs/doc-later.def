@@ -1,0 +1,16 @@
+use lib/languages/def
+use lib/languages/machine
+use lib/forms
+use lib/flags
+use lib/console
+use lib/comparison
+use lib/math
+
+machine[block BODY, later QUESTION] as long as QUESTION BODY
+    given bool
+        while (QUESTION) BODY
+
+x is 1
+as long as x < 100
+    x is x * 3
+say x

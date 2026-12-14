@@ -228,42 +228,130 @@ Who reads the word's body. VALUE is one of:
   is written in must `use` that language. See `recipe` under [language](#language).
 - `"c"`: the body is C, under `given` lines, and the kernel reads it. See `machine` under
   [language](#language).
-- `"nothing"`: the word has no body. What it does comes from `WORD["does"]`.
+- `"nothing"`: the word has no body.
 
-#### `WORD["does"]`
+#### `WORD["block"]`
 
-The word is one of the [six forms](#the-six-forms), whose C the kernel writes itself. VALUE is
-`"set"`, `"choose"`, `"each"`, `"repeat"`, `"while"` or `"rule"`. The word has no body. Here
-`again` makes words that repeat the lines under them:
+Names of places, added with `add "NAMES" to WORD["block"]`. A block place takes the lines
+indented under the line, and the word's C puts them where they run. The `block` flag sets it:
 
 ```
 use lib/languages/def
+use lib/languages/machine
 use lib/console
+use lib/flags
 
-language again
-    hook define WORD
-        WORD["does"] is "repeat"
-        WORD["blocks"] is true
-
-again do COUNT times : BODY
+machine[block BODY] do COUNT times BODY
+    given int
+        for (int64_t again = 0; again < COUNT; again++) BODY
 
 do 2 times
     say "hi"
 ```
 
-Output: `hi`, then `hi`.
+Output: `hi`, then `hi`. A block place is not written in the line: `do 2 times` is the whole line.
 
-#### `WORD["blocks"]`
+With two block places, the second is in the middle of the phrase. The line ends where the first
+block begins, and the rest of the phrase is the line after that block, at the same indent:
 
-`true` or `false`. With `true`, the lines indented under a line become the word's last place. In
-the example above, `say "hi"` is the `BODY` of `do 2 times`. Without `WORD["blocks"]`, the line
-`do 2 times` cannot be read: the word still waits for its `BODY`.
+```
+use lib/languages/def
+use lib/languages/machine
+use lib/flags
+use lib/console
+use lib/comparison
+
+machine[block THEN ELSE, decides QUESTION] check QUESTION THEN else ELSE
+    given bool
+        if (QUESTION) THEN else ELSE
+
+check 2 > 1
+    say "bigger"
+else
+    say "not bigger"
+```
+
+Output: `bigger`. `THEN` is the lines under `check 2 > 1`, and `ELSE` the lines under `else`.
+
+#### `WORD["later"]`
+
+Names of places, added with `add "NAMES" to WORD["later"]`. A place is normally worked out once,
+before the word runs. A later place is worked out where the word's C uses it, as often as the C
+says. A block place is always later. The `later` flag sets it:
+
+```
+use lib/languages/def
+use lib/languages/machine
+use lib/forms
+use lib/flags
+use lib/console
+use lib/comparison
+use lib/math
+
+machine[block BODY, later QUESTION] as long as QUESTION BODY
+    given bool
+        while (QUESTION) BODY
+
+x is 1
+as long as x < 100
+    x is x * 3
+say x
+```
+
+Output: `243`. `x < 100` is asked before each time.
+
+The `given` line says what a later place is:
+
+- `bool`: a question. It is written where the C uses it, as true or false.
+- `nothing`: a step, a line that gives nothing, like `say "hi"`. It is written where the C uses it,
+  followed by `;`.
+- any other kind: a value. The C uses it with `GIVE(PLACE)`, below.
+
+#### `WORD["decides"]`
+
+The name of a place, set with `WORD["decides"] is "NAME"`. The word runs only one of its later
+places, and this place decides which: the first when it is true, the second when it is false. When
+its answer is known while compiling, only that place is written, and the question is not. Every
+kind is taken in it: a value that is not `true` or `false` counts as true unless it is nothing,
+`false`, 0 or empty. See `check` under [`WORD["block"]`](#wordblock); the `decides` flag sets it.
+
+#### `WORD["ends"]`
+
+`true` or `false`. With `true`, the word's C may end the word it is used in, which then gives the
+value of a later place. This is how a word gives its value before its last line:
+
+```
+use lib/languages/def
+use lib/languages/machine
+use lib/forms
+use lib/flags
+use lib/console
+use lib/comparison
+
+machine[later VALUE, ends] stop with VALUE
+    given value
+        END(VALUE);
+
+def size of N
+    stop with "none" when N = 0
+    stop with "one" when N = 1
+    "many"
+
+say size of 0
+say size of 1
+say size of 7
+```
+
+Output: `none`, `one`, then `many`. The kinds of `VALUE` are kinds that `size of` gives. Such a word
+is used only in a word, and only as a step: a line of its own, or a place given `nothing`, like
+`STEP` in `STEP when QUESTION`. The `ends` flag sets it.
 
 #### `WORD["naming"]`
 
 `true` or `false`. A place is normally given a value. With `true`, the word's first place takes a
 variable's name instead, and the variable gets what the word gives. See `changes` under
 [modifier](#modifier): `x becomes its name` sets `x` to `"x"`. `NAME is VALUE` works the same way.
+A C word with `WORD["naming"]` sets the variable with `SET(NAME, VALUE)`, below.
 
 #### `WORD["literal"]`
 
@@ -336,22 +424,47 @@ stays in its place, and the statement's facts are kept with it; that language's 
 what they mean. This is how a language adds statements of its own. A library may only hold such a
 line in a word.
 
-## The six forms
+## The C of a word that holds lines
 
-Six things cannot be ordinary words, because part of the line waits, a variable is set, or a word
-ends. The kernel writes their C itself. A library gives them their phrases with the `kernel`
-languages, like this:
+A C word with a block place, a later place, `WORD["ends"]`, or a `SET` is not called. Its C is
+written where the word is used, with its places filled in. A place that is worked out first is its
+value, a block place is its lines, and a later place is as its `given` line says. In that C:
+
+| Written | Is |
+|---|---|
+| `GIVE(PLACE)` | the word gives the value of the later place PLACE |
+| `END(PLACE)` | the word it is used in ends, and gives the value of PLACE. Needs `WORD["ends"]` |
+| `END()` | the word it is used in ends, and gives what it has so far. Needs `WORD["ends"]` |
+| `SET(NAME, VALUE)` | the variable named in place NAME gets VALUE. Needs `WORD["naming"]` |
+| `SETS(NAME)` | `1` when the lines of the word's blocks set the variable named in NAME, else `0` |
+| `where` | the place in the program, for errors |
+
+With `gives YES or NO` after the kinds of a `given` line, the word gives what those places give.
+This word works out only one of two values:
 
 ```
-kernel set NAME is VALUE
-kernel choose VALUE if QUESTION otherwise OTHER
-kernel each for each ITEM in ITEMS : BODY
-kernel repeat repeat COUNT times : BODY
-kernel while repeat while QUESTION : BODY
-kernel rule ACTION when QUESTION
+use lib/languages/def
+use lib/languages/machine
+use lib/flags
+use lib/console
+use lib/comparison
+use lib/joined
+
+machine[later YES NO, decides QUESTION] YES or else NO by QUESTION
+    given value, value, bool gives YES or NO
+        if (QUESTION) GIVE(YES); else GIVE(NO);
+
+def loud TEXT
+    say "working out " TEXT
+    TEXT
+
+say loud "a" or else loud "b" by 2 < 1
 ```
 
-Another phrase is one more line: `kernel set let NAME be VALUE`.
+Output: `working out b`, then `b`. `loud "a"` is never worked out.
+
+The words a library makes this way are ordinary words, with phrases of its own. A library can name
+them in any language, and its reader reads them like any other word.
 
 ## A new language
 
@@ -471,18 +584,17 @@ A file with `use lib/kernel as self` can read the language as a table while comp
 - under a C word: `given`, `gives`, `answers`
 - `"c"` and `"nothing"` as values of `WORD["reads"]`
 - `kernel` as a package name, and `A0` to `A7` as place names
-- `( ) [ ] ,` are never part of a phrase; `:` only in a loop
+- `( ) [ ] ,` are never part of a phrase
+- in the C of a word that holds lines: `GIVE`, `END`, `SET`, `SETS` and `where`
 
 `def`, `machine`, `is` and `say` are not reserved. Neither is def-lang.
 
 ## Changing the kernel
 
-Change the kernel only for a new form, like the six, that no hook can make.
+Change the kernel only for something no fact, flag or hook can make.
 
-1. `src/deflang.h`: add the form to `Does` and a node to `What`.
-2. `src/words.c`: its name in `DOES[]`, and its places in `takes_right`.
+1. `src/deflang.h`: the fields it needs, in `Word` or `Node`.
+2. `src/words.c`: how its fact is set and read.
 3. `src/kinds.c` and `src/emit.c`: its kinds and its C.
-4. A library: a `language kernel NAME` for it and a phrase, and the reader of each language must
-   know how to read it.
-5. Tests for it, then `make check`, with gcc and with clang.
-6. The C of every other test must not change. Time a few programs before and after.
+4. Tests for it, then `make check`, with gcc and with clang.
+5. The C of every other test must not change. Time a few programs before and after.

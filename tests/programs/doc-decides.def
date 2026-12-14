@@ -1,0 +1,14 @@
+use lib/languages/def
+use lib/languages/machine
+use lib/flags
+use lib/console
+use lib/comparison
+
+machine[block THEN ELSE, decides QUESTION] check QUESTION THEN else ELSE
+    given bool
+        if (QUESTION) THEN else ELSE
+
+check 2 > 1
+    say "bigger"
+else
+    say "not bigger"

@@ -1,0 +1,16 @@
+use lib/languages/def
+use lib/languages/machine
+use lib/flags
+use lib/console
+use lib/comparison
+use lib/joined
+
+machine[later YES NO, decides QUESTION] YES or else NO by QUESTION
+    given value, value, bool gives YES or NO
+        if (QUESTION) GIVE(YES); else GIVE(NO);
+
+def loud TEXT
+    say "working out " TEXT
+    TEXT
+
+say loud "a" or else loud "b" by 2 < 1

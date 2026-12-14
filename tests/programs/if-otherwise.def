@@ -26,3 +26,8 @@ otherwise
         say "nested"
     otherwise
         say "never either"
+// a comment at the end of a line does not hide the lines after it
+if x = 3 // "a text" in the comment
+    say "commented"
+otherwise // here too
+    say "never commented"
