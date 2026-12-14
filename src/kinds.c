@@ -119,7 +119,8 @@ static Kinds given_back(const Word *word, const Kinds *given) {
         }
         for (int n = 0; can && n < word->takes; n++) /* `gives VALUE or OTHER`: what those places give */
             if (version->gives_places & 1u << n) result |= given[n];
-        if (can) result |= gives(version);
+        if (can && !version->gives_places) result |= gives(version);
+        else if (can && version->gives) result |= gives(version);
         if (can && sure) break;
     }
     return result;
@@ -267,12 +268,13 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
     case CALL: {
         Word *word = node->word;
         bool reached = true;
-        unsigned later = later_places(word), skipped = unchosen_places(instance, node);
+        unsigned later = later_places(word);
         for (int n = 0; n < word->takes; n++) {
             if (later & 1u << n) continue; /* below, once what the others give is known */
             given[n] = node->naming && !n ? TEXT : expression(types, instance, node->at[n], false);
             reached &= given[n] != 0;
         }
+        unsigned skipped = unchosen_places(instance, node); /* asked once the question's kinds are known */
         for (int n = 0; n < word->takes; n++) /* a place the deciding answer leaves out is never worked out */
             if (later & 1u << n) given[n] = skipped & 1u << n ? 0 : expression(types, instance, node->at[n], false);
         if (!reached) break;

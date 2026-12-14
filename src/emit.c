@@ -309,6 +309,7 @@ static Value native_call(Writer *w, Node *node, Value *values, Kinds result) {
  * where the C uses it, as a truth, or in GIVE(PLACE), as what the word gives. `where` is the
  * place in the program. */
 static const char *argument(Value value, const char *given) {
+    if (!strcmp(given, "bool")) return truth(value); /* a question: any value is true or false */
     Kinds wanted = takes(given);
     if (wanted == ANY || wanted == RANGE) return box(value.name, value.kinds);
     if (plain(wanted)) return as(value, wanted);
@@ -501,8 +502,12 @@ static Value emit(Writer *w, Node *node, bool ranges) {
     Value values[8];
     bool reached = true;
     unsigned later = later_places(word);
+    int decides = decides_place(word);
+    Answer answer = decides >= 0 ? answered(w->instance, node->at[decides]) : AT_RUN;
+    if (answer == NOT_YET) return fresh(w, kinds, empty(kinds)); /* nothing ever gets here */
     for (int i = 0; i < word->takes; i++) {
         if (later & 1u << i) { values[i] = (Value){NULL, false, ANY}; continue; } /* where its C uses it */
+        if (i == decides && (answer == YES || answer == NO)) { values[i] = (Value){answer == YES ? "true" : "false", false, BOOL}; continue; } /* known while compiling */
         values[i] = node->naming && !i ? text(w, node->at[0]->text) : emit(w, node->at[i], false);
         reached &= values[i].kinds != 0;
     }
