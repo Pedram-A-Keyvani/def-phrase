@@ -2,8 +2,7 @@
 
 deflang-c is a small kernel, written in C, that compiles programs into one native app. It is an
 umbrella for languages: it has no words of its own. The words, and even the language def-lang,
-come from libraries. [deflang-lib](https://github.com/Pedram-A-Keyvani/deflang-lib) is the
-standard one.
+come from libraries. The examples use one called `lib`.
 
 ```
 use lib/languages/def
@@ -118,9 +117,6 @@ needs github.com/Pedram-A-Keyvani/deflang-lib v0.9.0 as lib
 | Page | About |
 |---|---|
 | [KERNEL.md](KERNEL.md) | the kernel's words, and how to add words or a whole language |
-| [deflang-lib DEFLANG.md](https://github.com/Pedram-A-Keyvani/deflang-lib/blob/main/DEFLANG.md) | how def-lang lines are read, grouped and checked |
-| [deflang-sample GUIDE.md](https://github.com/Pedram-A-Keyvani/deflang-sample/blob/main/GUIDE.md) | writing programs in def-lang |
-| [deflang-editor](https://github.com/Pedram-A-Keyvani/deflang-editor) | the VS Code extension |
 
 ## Working on the kernel
 
