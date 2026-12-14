@@ -58,13 +58,15 @@ To test the compiler: `make -C deflang-c check`.
 ## Keywords
 
 What the compiler itself reads. Every other word of a program, `def` and `say` among them, comes from a library.
+[KERNEL.md](KERNEL.md) has all of them in one place: the facts a hook sets, the C a hook is
+written against, and how to extend the language, in a library or in the kernel's C.
 
 | Keyword | Where |
 |---|---|
 | `use`, `use NAME from FILE`, `use ... as NAME` | [What `use` finds](#what-use-finds), [What a file can see](#what-a-file-can-see) |
 | `language`, `modifier`, `statement`, `flag`, `mistake` | [Entries](#entries-the-words-a-library-is-written-with) |
-| `words`, `hook define`, `hook body`, `hook line` | [Entries](#entries-the-words-a-library-is-written-with) |
-| `answers` | [Questions answered while compiling](#questions-answered-while-compiling) |
+| `words`, `hook define`, `hook body`, `hook line`, `write`, `because` | [Entries](#entries-the-words-a-library-is-written-with) |
+| `given`, `gives`, `answers` | [Questions answered while compiling](#questions-answered-while-compiling) |
 | `kernel set`, `kernel choose`, `kernel each`, `kernel repeat`, `kernel while`, `kernel rule` | [What the compiler does itself](#what-the-compiler-does-itself) |
 | `use .../kernel`, `use .../kernel as NAME` | [The kernel](#the-kernel-def-lang-that-runs-while-compiling) |
 | `start`, `needs ... as NAME`, `replace ... => FOLDER` (in `package.txt`) | [Packages](#packages) |

@@ -1,5 +1,5 @@
-/* Loading: `use`, and the words libraries define. The kernel reads `use` and the four words that
- * declare an entry (`language`, `modifier`, `statement`, `flag`); every other word of a line is an
+/* Loading: `use`, and the words libraries define. The kernel reads `use` and the five words that
+ * declare an entry (`language`, `modifier`, `statement`, `flag`, `mistake`); every other word of a line is an
  * entry some library declared, and what it does is the C of its hooks. A word defined earlier is
  * looser: a line is split by it first. */
 #include "deflang.h"
