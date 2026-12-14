@@ -1,7 +1,8 @@
 # deflang
 
-A phrase-based language that compiles to one native executable. The compiler is
-small and written in C; the words are in libraries.
+A phrase-based language that compiles to one native executable. The compiler is a small kernel
+written in C, an umbrella for languages: the words, and the reader of def-lang itself, are in
+libraries. [KERNEL.md](KERNEL.md) says how.
 
 ## Install
 
@@ -65,7 +66,7 @@ written against, and how to extend the language, in a library or in the kernel's
 |---|---|
 | `use`, `use NAME from FILE`, `use ... as NAME` | [What `use` finds](#what-use-finds), [What a file can see](#what-a-file-can-see) |
 | `language`, `modifier`, `statement`, `flag`, `mistake` | [Entries](#entries-the-words-a-library-is-written-with) |
-| `words`, `hook define`, `hook body`, `hook line`, `write`, `because` | [Entries](#entries-the-words-a-library-is-written-with) |
+| `words`, `hook define`, `hook body`, `hook line`, `hook read`, `hook lines`, `hook done`, `hook command`, `write`, `because` | [Entries](#entries-the-words-a-library-is-written-with) |
 | `given`, `gives`, `answers` | [Questions answered while compiling](#questions-answered-while-compiling) |
 | `kernel set`, `kernel choose`, `kernel each`, `kernel repeat`, `kernel while`, `kernel rule` | [What the compiler does itself](#what-the-compiler-does-itself) |
 | `use .../kernel`, `use .../kernel as NAME` | [The kernel](#the-kernel-def-lang-that-runs-while-compiling) |
@@ -74,7 +75,8 @@ written against, and how to extend the language, in a library or in the kernel's
 ## Reading a program
 
 A program is a file of lines. `use` brings in a library: a file of words, in a package the app lists. What the
-words are, and how to write them, is in the [guide](../deflang-sample/GUIDE.md), and on one page in the [card](../deflang-sample/CARD.md); this is how the compiler reads.
+words are, and how to write them, is in the [guide](../deflang-sample/GUIDE.md), and on one page in the [card](../deflang-sample/CARD.md); this is how def-lang is read. Its reader is the
+C of deflang-lib's `language def` ([languages/def/](https://github.com/Pedram-A-Keyvani/deflang-lib/tree/main/languages/def)); the kernel reads only `use`, the entries, and `given` C.
 
 A line is under the line above it when its indentation starts with that line's and goes on: any
 number of spaces, or tabs, or a tab and then spaces. The lines of one block are indented alike; a
@@ -302,7 +304,8 @@ every function of the kernel. The C of a library's hooks is compiled once, with 
 whose hooks have not changed costs a `dlopen`, a few milliseconds.
 
 A `hook define` can be def-lang instead: `hook define WORD`, with WORD the table of the word being
-made (`naming`, `blocks`, `does`, `reads`, `literal`, `inside`) and the names in capitals of
+made (`naming`, `blocks`, `does`, `reads`, `literal`, `inside`, and in a `hook body WORD`
+`text`, `places` and `lines`) and the names in capitals of
 `words` what they took. Lines that only set a fact, like `WORD["naming"] is true`, the kernel does itself, so a
 library's own entries can be written so; anything else runs while compiling, in a file that uses
 the kernel, and may read `self`:
@@ -310,16 +313,17 @@ the kernel, and may read `self`:
 ```
 language describe alongside       // a def that names, as the word before does
     hook define WORD
-        WORD["does"] is "def"
-        WORD["reads"] is "words"
+        WORD["reads"] is "def"
         WORD["naming"] is self["last word"]["naming"]
 ```
 
 A statement's `hook line LINE` sets facts of its line the same way: `shared c` (its lines below are
-shared C) and `shares` (`NAME is VALUE` after it is a name the words share). A language that sets
-`reads` to `versions` needs no `hook body`: the kernel reads its `given` lines, and `WORD["one for
-each"] is "NAMES in ITEMS"` is what `[for NAME in [a, b]]` does. So deflang-lib's hooks are def-lang
-only; C hooks stay for a library or program that wants one. `hook body` is C.
+shared C), `shares` (`NAME is VALUE` after it is a name the words share) and `hook c` (its lines
+below are C the file's hooks share). `reads` names the language whose `hook read` reads a body
+(`"def"`), or is `"c"`: the kernel reads `given` lines itself. `WORD["one for each"] is "NAMES in
+ITEMS"` is what `[for NAME in [a, b]]` does. A language has `hook read`, `hook lines`, `hook done`
+and `hook command` in C to bring a reader of its own, as `def` does, or a `hook body WORD` in
+def-lang that writes its body as def-lang while compiling, as `template` does (KERNEL.md).
 
 ### Questions answered while compiling
 
@@ -433,7 +437,7 @@ the compiler which words a file sees and how its lines are grouped.
 
 | Folder | Holds |
 |---|---|
-| `src/` | the compiler: lines, words, reading, working out kinds, writing C |
+| `src/` | the kernel: lines, `use`, entries and hooks, the tree, working out kinds, writing C |
 | `runtime/` | what every executable carries: values, memory, errors |
 | `tests/` | programs with the output they must give, and a check of every library example |
 
