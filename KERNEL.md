@@ -213,50 +213,68 @@ add VALUE to WORD["FACT"]
 LINE["FACT"] is VALUE
 ```
 
-FACT is a name from the tables below. VALUE is a number, a text, `true`, `false`, or a place of
+FACT is one of the names below. VALUE is a number, a text, `true`, `false`, or a place of
 the entry, like `NAMES`. A hook of only fact lines is done by the kernel, with nothing compiled.
 
-### A word's facts: `WORD["FACT"]`
+### A word's facts
 
-| FACT | VALUE | Means |
-|---|---|---|
-| `"reads"` | a language's name, like `"def"` | that language reads the body. The file the entry is written in must `use` it |
-| | `"c"` | the body is C, under `given` lines, and the kernel reads it |
-| | `"nothing"` | the word has no body |
-| `"naming"` | `true`, `false` | the word's first place is a variable, which gets what the word gives |
-| `"blocks"` | `true`, `false` | the lines under a line can be the word's last place |
-| `"literal"` | words | these words are part of the phrase, not places |
-| `"inside"` | words | the phrase is read inside a longer phrase that has one of these words |
-| `"one for each"` | `"NAMES in [a b, c d]"` | the word is made once for each item |
-| `"does"` | `"set"`, `"choose"`, `"each"`, `"repeat"`, `"while"`, `"rule"` | one of the six forms below |
+These are set in a `hook define WORD` of a language, a modifier or a flag.
 
-**`WORD["naming"]`.** A place is normally given a value. With this fact, the word's first place
-takes a variable's name instead, and the variable gets what the word gives. In the modifier example
-above, `x becomes its name` sets `x` to `"x"`. `NAME is VALUE` works the same way.
+#### `WORD["reads"]`
 
-**`WORD["blocks"]`.** The lines indented under a line become the word's last place, so a word can
-run them:
+Who reads the word's body. VALUE is one of:
+
+- a language's name, like `"def"`: that language's `hook read` reads the body. The file the entry
+  is written in must `use` that language. See `recipe` under [language](#language).
+- `"c"`: the body is C, under `given` lines, and the kernel reads it. See `machine` under
+  [language](#language).
+- `"nothing"`: the word has no body. What it does comes from `WORD["does"]`.
+
+#### `WORD["does"]`
+
+The word is one of the [six forms](#the-six-forms), whose C the kernel writes itself. VALUE is
+`"set"`, `"choose"`, `"each"`, `"repeat"`, `"while"` or `"rule"`. The word has no body. Here
+`again` makes words that repeat the lines under them:
 
 ```
 use lib/languages/def
-use lib/languages/kernel
 use lib/console
 
-kernel repeat do COUNT times : BODY
+language again
+    hook define WORD
+        WORD["does"] is "repeat"
+        WORD["blocks"] is true
+
+again do COUNT times : BODY
 
 do 2 times
     say "hi"
 ```
 
-Output: `hi`, then `hi`. Every `kernel repeat`, `kernel each` and `kernel while` word sets
-`WORD["blocks"]`.
+Output: `hi`, then `hi`.
 
-**`WORD["literal"]`.** In a pattern, a word in capitals is a place and any other word is part of the
-phrase. A word listed here is part of the phrase, as it is written. The flag example above uses it
-for `KM`.
+#### `WORD["blocks"]`
 
-**`WORD["inside"]`.** When a line can be grouped two ways, a word with this fact is read inside
-the longer phrase that has one of the listed words:
+`true` or `false`. With `true`, the lines indented under a line become the word's last place. In
+the example above, `say "hi"` is the `BODY` of `do 2 times`. Without `WORD["blocks"]`, the line
+`do 2 times` cannot be read: the word still waits for its `BODY`.
+
+#### `WORD["naming"]`
+
+`true` or `false`. A place is normally given a value. With `true`, the word's first place takes a
+variable's name instead, and the variable gets what the word gives. See `changes` under
+[modifier](#modifier): `x becomes its name` sets `x` to `"x"`. `NAME is VALUE` works the same way.
+
+#### `WORD["literal"]`
+
+Words, added with `add "NAMES" to WORD["literal"]`. In a pattern, a word in capitals is a place
+and any other word is part of the phrase. A word listed here is part of the phrase, as written. See
+`keep` under [flag](#flag): `def[keep KM] AMOUNT KM in meters` is written `5 KM in meters`.
+
+#### `WORD["inside"]`
+
+Words, added with `add "NAMES" to WORD["inside"]`. When a line can be grouped two ways, the word
+is read inside the longer phrase that has one of these words:
 
 ```
 use lib/languages/def
@@ -276,16 +294,47 @@ say 2 boxes 3 pairs
 Output: `26`, which is `2 boxes (3 pairs)`. Without `[inside boxes]`, the line reads two ways and
 the compiler asks which.
 
-### A statement line's facts: `LINE["FACT"]`
+#### `WORD["one for each"]`
 
-| FACT | VALUE | Means |
-|---|---|---|
-| `"shared c"` | `true` | the lines under it are C that the words of the program share |
-| `"hook c"` | `true` | the lines under it are C that the hooks of this file share |
-| any other | any | the line stays in its place, with this fact, for the language that reads the program's lines |
+A text, `"NAMES in [ITEM, ITEM]"`. The word is made once for each item, with the names written as
+that item in the phrase and the body. Several names take several words from each item:
 
-The last row is how a language adds statements of its own. The kernel keeps the line and its facts;
-the language's reader decides what they mean. A library may only hold such a line in a word.
+```
+use lib/languages/def
+use lib/flags
+use lib/console
+use lib/math
+
+def[for UNIT SIZE in [km 1000, cm 0.01]] AMOUNT UNIT in meters
+    AMOUNT * SIZE
+
+say 5 km in meters
+say 250 cm in meters
+```
+
+Output: `5000`, then `2.5`. The flag `for` sets `WORD["one for each"]` to `"UNIT SIZE in [km 1000, cm 0.01]"`.
+
+### A statement line's facts
+
+These are set in a `hook line LINE` of a statement.
+
+#### `LINE["shared c"]`
+
+`true`: the lines under the line are C that the words of the program share. See `helpers` under
+[statement](#statement).
+
+#### `LINE["hook c"]`
+
+`true`: the lines under the line are C that the hooks of this file share, written before them
+when they are compiled. Write it above the entries whose hooks use it. It can `#include "FILE"`
+from the file's folder.
+
+#### Any other `LINE["FACT"]`
+
+The kernel does not know it, so it is for the language that reads the program's lines. The line
+stays in its place, and the statement's facts are kept with it; that language's reader decides
+what they mean. This is how a language adds statements of its own. A library may only hold such a
+line in a word.
 
 ## The six forms
 
