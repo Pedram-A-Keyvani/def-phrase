@@ -338,6 +338,20 @@ static const char *later_value(Writer *w, Node *node, bool truth_of, Kinds kinds
     const char *made = restoring(w, saved);
     return form("({\n%s%s; })", made, name);
 }
+/* the C that ends the word being written with the value of NODE: what the word gives, the lists the
+ * loops hold dropped, and then its end */
+static const char *ending(Writer *w, Node *node) {
+    Saved saved = saving(w);
+    Value value = emit(w, node, false);
+    Kinds result = w->instance->result;
+    if (!value.kinds) ;
+    else if (plain(result)) add(&w->out, "result = %s;\n", as(value, result));
+    else add(&w->out, "dl_drop(result);\nresult = %s;\n", owned(w, value, ANY));
+    for (size_t i = w->open.length; i-- > 0;) add(&w->out, "dl_drop(%s);\n", (const char *)w->open.at[i]);
+    add(&w->out, "goto end;\n");
+    w->ends = true;
+    return restoring(w, saved);
+}
 static bool name_char(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'; }
 static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
     Word *word = node->word;
@@ -379,6 +393,20 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
             if (n < 0) fail(version->line, "GIVE takes a place that `gives` names: GIVE(%s)", inner);
             if (skipped & 1u << n) add(&done, "(void)0");
             else add(&done, "%s = %s", out.name, later_value(w, node->at[n], false, result));
+            continue;
+        }
+        if (!strcmp(said, "END")) { /* END(PLACE): the place's value is what the word this is in gives, and that word ends */
+            const char *open = at, *close;
+            while (*open == ' ') open++;
+            if (*open != '(' || !(close = strchr(open, ')'))) fail(version->line, "write END(PLACE)");
+            const char *inner = copy(open + 1, close - open - 1);
+            at = close + 1;
+            int n = -1;
+            for (int p = 0; p < word->takes; p++)
+                if (!strcmp(inner, word->names[p]) && later & ~blocks & 1u << p) n = p;
+            if (n < 0 || !word->ends) fail(version->line, "END takes a later place of a word that ends: END(%s)", inner);
+            if (skipped & 1u << n) { add(&done, "(void)0"); continue; }
+            add(&done, "{\n%s}", ending(w, node->at[n]));
             continue;
         }
         int n = -1;
@@ -504,7 +532,16 @@ static Value emit(Writer *w, Node *node, bool ranges) {
     unsigned later = later_places(word);
     int decides = decides_place(word);
     Answer answer = decides >= 0 ? answered(w->instance, node->at[decides]) : AT_RUN;
-    if (answer == NOT_YET) return fresh(w, kinds, empty(kinds)); /* nothing ever gets here */
+    if (answer == NOT_YET) return kinds & ~NOTHING ? fresh(w, kinds, empty(kinds)) : (Value){"dl_nothing()", false, NOTHING}; /* nothing ever gets here */
+    if (word->ends && w->instance == w->types->instances.at[0]) {
+        const Tokens *pattern = word->patterns.at[0];
+        const char *before = NULL, *hint = NULL; /* the words that ask its question, and what follows them */
+        for (int t = 1, p; t < pattern->length; t++)
+            if (pattern->at[t].kind != STRING && is_slot(pattern->at[t].text, &p) && p == decides && !is_slot(pattern->at[t - 1].text, &p)) before = form(" %s ", pattern->at[t - 1].text);
+        for (const char *at = before ? strstr(w->line->text, before) : NULL; at; at = strstr(at + 1, before)) hint = at + strlen(before);
+        fail(w->line, "`%s` ends the word it is in, and gives that word's value, so it goes in a word. "
+                      "To run lines only when something holds, ask a question with them indented under it: `%s?`", phrase_text(word, 0), hint ? hint : "QUESTION");
+    }
     for (int i = 0; i < word->takes; i++) {
         if (later & 1u << i) { values[i] = (Value){NULL, false, ANY}; continue; } /* where its C uses it */
         if (i == decides && (answer == YES || answer == NO)) { values[i] = (Value){answer == YES ? "true" : "false", false, BOOL}; continue; } /* known while compiling */

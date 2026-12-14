@@ -1,2 +1,2 @@
-error-rule-inside.def, line 7: a rule is a line of its own: ACTION when QUESTION
+error-rule-inside.def, line 7: `ACTION when QUESTION` ends the word it is in, so it is a line of its own
     say (1 when N = 1)

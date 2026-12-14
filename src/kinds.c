@@ -23,7 +23,7 @@ int version_for(const Word *word, const Kinds *given, bool *certain) {
         bool can = true, sure = true;
         for (int n = 0; n < word->takes; n++) {
             if (later_places(word) & 1u << n) continue; /* worked out where the C uses it */
-            Kinds accepted = takes(version->given[n]);
+            Kinds accepted = n == decides_place(word) ? ~(Kinds)0 : takes(version->given[n]); /* a question takes any value's truth */
             can &= (given[n] & accepted) != 0;
             sure &= (given[n] & ~accepted) == 0;
         }
@@ -113,7 +113,7 @@ static Kinds given_back(const Word *word, const Kinds *given) {
         bool can = true, sure = true;
         for (int n = 0; n < word->takes; n++) {
             if (later_places(word) & 1u << n) continue;
-            Kinds accepted = takes(version->given[n]);
+            Kinds accepted = n == decides_place(word) ? ~(Kinds)0 : takes(version->given[n]); /* a question takes any value's truth */
             can &= (given[n] & accepted) != 0;
             sure &= (given[n] & ~accepted) == 0;
         }
@@ -278,6 +278,12 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
         for (int n = 0; n < word->takes; n++) /* a place the deciding answer leaves out is never worked out */
             if (later & 1u << n) given[n] = skipped & 1u << n ? 0 : expression(types, instance, node->at[n], false);
         if (!reached) break;
+        if (word->ends) { /* what its later places give is what the word it ends gives */
+            for (int n = 0; n < word->takes; n++)
+                if (later & 1u << n && given[n] && instance != types->instances.at[0]) more(types, &instance->result, listed(given[n]));
+            kinds = NOTHING;
+            break;
+        }
         if (word->does == CCODE) kinds = given_back(word, given);
         else if (thin(types->program, word)) kinds = instance_for(types, word, given)->result;
         else if (combinations(given, word->takes) <= MOST)
