@@ -1,3 +1,3 @@
-error-unknown.def, line 3: nothing is not set before this line, and no word this file uses has it: set it on a line before (`nothing is ...`), or for `VALUE is nothing`, `use lib/kinds`
+error-unknown.def, line 4: nothing is not set before this line, and no word this file uses has it: set it on a line before (`nothing is ...`), or for `VALUE is nothing`, `use lib/kinds`
     say nothing here
         ^^^^^^^

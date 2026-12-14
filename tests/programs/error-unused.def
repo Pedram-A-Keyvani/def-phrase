@@ -1,4 +1,5 @@
 // A line wants a word that no file here has used.
+use lib/languages
 use lib/console
 
 say 1 + 1

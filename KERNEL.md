@@ -36,6 +36,7 @@ The last five are **entries**. What an entry does is said by its **hooks**.
 A language says who reads a word's body. `recipe` is read like `def`:
 
 ```
+use lib/languages
 use lib/console
 use lib/math
 
@@ -142,6 +143,7 @@ Output: `27`
 A mistake says what a wrong line meant:
 
 ```
+use lib/languages
 use lib/console
 
 mistake print WORDS
@@ -154,7 +156,7 @@ print 5
 The compiler stops with:
 
 ```
-doc-mistake.def, line 7: def-lang shows a value with `say`: `say 5`
+doc-mistake.def, line 8: def-lang shows a value with `say`: `say 5`
     print 5
     ^^^^^
     did you mean:
@@ -193,7 +195,7 @@ A fact line is `WORD["FACT"] is VALUE` or `add VALUE to WORD["FACT"]`. VALUE is 
 
 | Fact | Values | Means |
 |---|---|---|
-| `reads` | a language's name, like `"def"` | that language's reader reads the body |
+| `reads` | a language's name, like `"def"` | that language's reader reads the body; the file the entry is written in must see it, so the `language recipe` example above has `use lib/languages` |
 | | `"c"` | the body is C, under `given` lines |
 | | `"nothing"` | the word has no body |
 | `naming` | `true`, `false` | the first place is a variable that gets what the word gives |
@@ -309,6 +311,7 @@ c for hooks
 This statement reads its own line twice:
 
 ```
+use lib/languages
 use lib/console
 
 statement twice

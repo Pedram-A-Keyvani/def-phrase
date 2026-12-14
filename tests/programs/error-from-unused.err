@@ -1,2 +1,2 @@
-error-from-unused.def, line 5: this file does not use lib/vectors: it uses lib/console, lib/math, lib/statements
+error-from-unused.def, line 6: this file does not use lib/vectors: it uses lib/languages, lib/console, lib/math, lib/statements
     from lib/vectors

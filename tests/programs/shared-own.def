@@ -1,4 +1,5 @@
 // A name a file does not take is its own, though a file it uses shares one.
+use lib/languages
 use views/counter
 use lib/console
 use lib/forms

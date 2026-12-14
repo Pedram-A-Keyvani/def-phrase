@@ -1,4 +1,4 @@
-error-rewrite.def, line 6: cannot read this line: no word fits it, or it uses a name that is never set
+error-rewrite.def, line 7: cannot read this line: no word fits it, or it uses a name that is never set
     say the largest prices
     did you mean:
       say largest of prices

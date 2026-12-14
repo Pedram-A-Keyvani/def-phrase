@@ -779,18 +779,17 @@ static void take_back(Loading *loading, const Line *where, const char *given, Wo
     }
     self_wrote(where->source, given, data.at);
 }
-/* the language that reads a file's own lines: the one with `hook lines` that the file uses, or the only one */
+/* the language that reads a file's own lines: the one with `hook lines` that the file uses */
 static Entry *reader_of(Loading *loading, const Source *file) {
     Line at = {0};
     at.source = (Source *)file;
     Entry *found = NULL;
-    for (int near = 1; near >= 0 && !found; near--) /* one the file uses; else the only one there is */
-        for (size_t i = 0; i < loading->entries.length; i++) {
-            Entry *entry = loading->entries.at[i];
-            if (!entry->lines || (near && !reaches(entry, &at))) continue;
-            if (found && found->lines != entry->lines) fail(NULL, "two languages read the lines of %s: `%s` and `%s`", file->path, found->name, entry->name);
-            found = entry;
-        }
+    for (size_t i = 0; i < loading->entries.length; i++) {
+        Entry *entry = loading->entries.at[i];
+        if (!entry->lines || !reaches(entry, &at)) continue;
+        if (found && found->lines != entry->lines) fail(NULL, "two languages read the lines of %s: `%s` and `%s`", file->path, found->name, entry->name);
+        found = entry;
+    }
     return found;
 }
 static void lines_reader(Loading *loading, const Source *file) {
@@ -1131,11 +1130,20 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
         hook.word = word, hook.line = line;
         if (body) all_used(word), run(loading, language->body, &hook);
         if (word->translated) translate_body(word, language);
-        if (word->reads == BODY_WORDS) { /* the language `reads` names; else its own reader; else the one that reads the file's lines */
-            Entry *reader = language->read ? language : reader_of(loading, line->source);
+        if (word->reads == BODY_WORDS) { /* the language `reads` names, one the language's file sees; else its own reader; else the one that reads the file's lines */
+            Entry *reader = word->reader ? NULL : language->read ? language : reader_of(loading, line->source), *unseen = NULL;
+            Line from = {0};
+            from.source = language->home;
             for (size_t e = 0; word->reader && e < loading->entries.length; e++) {
                 Entry *named = loading->entries.at[e];
-                reader = !strcmp(named->kind, "language") && named->read && !strcmp(named->name, word->reader) ? named : reader;
+                if (strcmp(named->kind, "language") || !named->read || strcmp(named->name, word->reader)) continue;
+                if (reaches(named, &from)) reader = named;
+                else unseen = named;
+            }
+            if (word->reader && (!reader || strcmp(reader->name, word->reader)) && unseen) {
+                const char *needed = use_name(language->home->path, unseen->home->path), *slash = strrchr(language->home->path, '/');
+                if (language->home == line->source) fail(line, "this file does not see the language `%s` that reads the body: `use %s`", word->reader, needed);
+                fail(line, "%s, where `%s` is written, does not see the language `%s` that reads the body: it needs `use %s`", slash ? slash + 1 : language->home->path, language->name, word->reader, needed);
             }
             if (word->reader && (!reader || strcmp(reader->name, word->reader))) fail(line, "there is no language `%s` that reads a body: one with `hook read`", word->reader);
             if (!reader || !reader->read) fail(line, "no language reads the body of this word: name one with `reads`, like WORD[\"reads\"] is \"def\"");

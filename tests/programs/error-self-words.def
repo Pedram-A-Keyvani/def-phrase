@@ -1,4 +1,5 @@
 // Two used files change one word differently.
+use lib/languages
 use views/word
 use views/tight
 use views/tighter

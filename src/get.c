@@ -352,6 +352,7 @@ void use_packages(const char *folder) {
     }
     for (size_t i = 0; i < sum.length; i++) {
         const Need *one = sum.at[i];
+        if (replacement(&m, one->path)) continue; /* a replaced package is only its folder */
         const char *where = realpath(kept(one->path, one->version), NULL);
         if (!where) fail(NULL, "%s %s is not installed: run `deflang install %s` to fetch it", one->path, one->version, folder);
         Package *package = take(sizeof *package);

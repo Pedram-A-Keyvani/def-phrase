@@ -1,2 +1,2 @@
-error-unused.def, line 4: cannot read this line without `use lib/math`
+error-unused.def, line 5: cannot read this line without `use lib/math`
     say 1 + 1

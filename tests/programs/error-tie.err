@@ -1,4 +1,4 @@
-error-tie.def, line 5: `VALUE shouted` is two words here
+error-tie.def, line 6: `VALUE shouted` is two words here
     say 1 shouted
 Two words are written `VALUE shouted`, and this line could mean either:
   ties/one's, at ./ties/one.def:3:

@@ -54,7 +54,8 @@ Step 2 is what makes the app fast, and it is the same for every language.
 ## Guidelines
 
 1. **A file sees what it uses.** A file reads its own words and the words of the files it `use`s,
-   not what those files use in turn.
+   not what those files use in turn. That goes for languages too: a program written in def-lang
+   says `use lib/languages`, even when its other libraries use it already.
 2. **Every word comes from a library.** `def`, `say`, `is` and `+` are all library words.
 3. **The kernel knows six words:** `use`, and the five entries that libraries are written with:
    `language`, `modifier`, `statement`, `flag` and `mistake` ([KERNEL.md](KERNEL.md)).
