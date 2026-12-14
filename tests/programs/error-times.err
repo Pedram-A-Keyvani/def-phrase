@@ -1,2 +1,2 @@
 error-times.def, line 5: repeat needs a whole number of times
-    repeat "a" times : say "x"
+    repeat "a" times

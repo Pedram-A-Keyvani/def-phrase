@@ -55,7 +55,9 @@ typedef enum { TREE, CCODE, SET, CHOOSE, EACH, REPEAT, WHILE, RULE } Does;
 typedef enum { BODY_NONE, BODY_WORDS, BODY_VERSIONS } BodyKind; /* how a word's body is read: not at all, as def-lang lines, or as C versions */
 /* what the compiler knows about a question without running it */
 typedef enum { ASKS_NOTHING, ASKS_KIND, ASKS_AND, ASKS_OR, ASKS_NOT } Answers;
-typedef struct { const char *given[8]; const char *gives; List among; Line *line; } Version; /* among: the kinds a value is one of */
+/* among: the kinds a value is one of; gives_places: `gives VALUE or OTHER`, the places whose value
+ * it gives (a word written in place). A block place has no `given` kind: given[n] is NULL. */
+typedef struct { const char *given[8]; const char *gives; List among; Line *line; unsigned gives_places; } Version;
 typedef struct {
     Does does;
     BodyKind reads;
@@ -73,6 +75,14 @@ typedef struct {
     const char *names[8]; /* what the arguments are called: A0, A1, ... or words in capitals */
     List literal;  /* of char: words in capitals that are part of the phrase, not arguments */
     List inside;   /* of char: words whose phrases this one goes inside, where kinds cannot tell (hundred inside thousand) */
+    /* Places that are not values worked out before the word runs (`WORD["block"]`, `["later"]`):
+     * a block is the lines indented under the line, a later place is worked out where the word's C
+     * uses it. Such a word's C is written where it is used. `decides`: the place whose answer, when
+     * known while compiling, leaves only the first later place (yes) or the second (no); `ends`: its
+     * C may end the word it is used in, with END(VALUE). */
+    List block, later; /* of char: place names */
+    const char *decides;
+    bool ends;
     List versions; /* of Version, for CCODE */
     Answers answers; /* a question the compiler can answer itself, */
     unsigned asks;   /* ASKS_KIND: yes when A0 is one of these kinds */
@@ -158,6 +168,9 @@ typedef enum { FACT_NAMING, FACT_BLOCKS, FACTS } Fact;
 typedef struct { Word *word; Fact fact; int value; } Change;
 Word as_seen(const Source *source, const Word *word, const char **clash);
 int fact_of(const Word *word, Fact fact);
+unsigned block_places(const Word *word); /* a bit for each place that is a block */
+unsigned later_places(const Word *word); /* a bit for each place that is a block or later */
+int decides_place(const Word *word);     /* the place that decides, or -1 */
 const char *self_view(const Line *where, const List *lines, const Source *file, const Source *under);
 void self_wrote(Source *file, const char *given, const char *told);
 
@@ -165,7 +178,7 @@ void self_wrote(Source *file, const char *given, const char *told);
 typedef struct Scope { List names; int parameters; List globals; /* of Global, or NULL, for each name */ } Scope;
 typedef struct { const char *name; Global *global; } Take; /* a shared name, as a file calls it */
 Global *global_of(const Scope *scope, size_t n); /* the shared name that a variable is, or NULL */
-typedef enum { INTEGER, REAL, STRING_VALUE, VARIABLE, LIST_VALUE, CALL, ASSIGN, PICK, LOOP, TIMES, WHILE_LOOP, RULE_LINE } What;
+typedef enum { INTEGER, REAL, STRING_VALUE, VARIABLE, LIST_VALUE, CALL, ASSIGN, PICK, LOOP, TIMES, WHILE_LOOP, RULE_LINE, BLOCK } What; /* BLOCK: lines, for a block place */
 typedef struct Node Node;
 struct Node {
     What what;
@@ -201,6 +214,7 @@ bool thin(Program *program, Word *word);  /* a def-lang word that calls no other
 /* a question about kinds: yes, no, only the app knows, nothing reaches it yet, or not such a question */
 typedef enum { NO, YES, AT_RUN, NOT_YET, NOT_ASKED } Answer;
 Answer answered(const Instance *instance, const Node *node);
+unsigned unchosen_places(const Instance *instance, const Node *node); /* the later places a known answer leaves out */
 Kinds takes(const char *kind);  /* what `given KIND` accepts */
 Kinds gives(const Version *version);
 int version_for(const Word *word, const Kinds *given, bool *certain); /* the first that can; -1: none */

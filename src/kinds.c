@@ -22,6 +22,7 @@ int version_for(const Word *word, const Kinds *given, bool *certain) {
         const Version *version = word->versions.at[k];
         bool can = true, sure = true;
         for (int n = 0; n < word->takes; n++) {
+            if (later_places(word) & 1u << n) continue; /* worked out where the C uses it */
             Kinds accepted = takes(version->given[n]);
             can &= (given[n] & accepted) != 0;
             sure &= (given[n] & ~accepted) == 0;
@@ -88,16 +89,36 @@ static void read_one(Program *program, Word *word, Body *body) {
     if (done) done(&hook);
 }
 
+/* the later places of a call that its deciding place leaves out: its answer is known while
+ * compiling, yes keeps only the first later place, no only the second */
+unsigned unchosen_places(const Instance *instance, const Node *node) {
+    int d = decides_place(node->word);
+    if (d < 0) return 0;
+    Answer answer = answered(instance, node->at[d]);
+    if (answer != YES && answer != NO && answer != NOT_YET) return 0;
+    unsigned later = later_places(node->word), out = 0;
+    int seen = 0;
+    for (int n = 0; n < node->word->takes; n++) {
+        if (!(later & 1u << n)) continue;
+        bool kept = answer == YES ? seen == 0 : answer == NO ? seen == 1 : false;
+        if (!kept) out |= 1u << n;
+        seen++;
+    }
+    return out;
+}
 static Kinds given_back(const Word *word, const Kinds *given) {
     Kinds result = 0;
     for (size_t k = 0; k < word->versions.length; k++) {
         const Version *version = word->versions.at[k];
         bool can = true, sure = true;
         for (int n = 0; n < word->takes; n++) {
+            if (later_places(word) & 1u << n) continue;
             Kinds accepted = takes(version->given[n]);
             can &= (given[n] & accepted) != 0;
             sure &= (given[n] & ~accepted) == 0;
         }
+        for (int n = 0; can && n < word->takes; n++) /* `gives VALUE or OTHER`: what those places give */
+            if (version->gives_places & 1u << n) result |= given[n];
         if (can) result |= gives(version);
         if (can && sure) break;
     }
@@ -239,13 +260,21 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
         statements(types, instance, &node->block, 0);
         kinds = NOTHING;
         break;
+    case BLOCK:
+        statements(types, instance, &node->block, 0);
+        kinds = NOTHING;
+        break;
     case CALL: {
         Word *word = node->word;
         bool reached = true;
+        unsigned later = later_places(word), skipped = unchosen_places(instance, node);
         for (int n = 0; n < word->takes; n++) {
+            if (later & 1u << n) continue; /* below, once what the others give is known */
             given[n] = node->naming && !n ? TEXT : expression(types, instance, node->at[n], false);
             reached &= given[n] != 0;
         }
+        for (int n = 0; n < word->takes; n++) /* a place the deciding answer leaves out is never worked out */
+            if (later & 1u << n) given[n] = skipped & 1u << n ? 0 : expression(types, instance, node->at[n], false);
         if (!reached) break;
         if (word->does == CCODE) kinds = given_back(word, given);
         else if (thin(types->program, word)) kinds = instance_for(types, word, given)->result;

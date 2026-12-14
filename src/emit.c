@@ -90,6 +90,7 @@ static Kinds variable_kinds(Writer *w, int n) {
 }
 static Value emit(Writer *w, Node *node, bool ranges);
 static void block(Writer *w, List *statements, Kinds result);
+static void raw(Text *out, List *lines);
 
 static void set(Writer *w, int n, Value value) { /* takes `value` over */
     Kinds kinds = variable_kinds(w, n);
@@ -303,6 +304,100 @@ static Value native_call(Writer *w, Node *node, Value *values, Kinds result) {
     return got;
 }
 
+/* A word with a block or a later place: its C is written here, with its places filled in. A
+ * place that is worked out first is its value; a block is its lines; a later place is worked out
+ * where the C uses it, as a truth, or in GIVE(PLACE), as what the word gives. `where` is the
+ * place in the program. */
+static const char *argument(Value value, const char *given) {
+    Kinds wanted = takes(given);
+    if (wanted == ANY || wanted == RANGE) return box(value.name, value.kinds);
+    if (plain(wanted)) return as(value, wanted);
+    return form("%s.as.%s", value.kinds == wanted ? value.name : form("dl_sure(%s, %s)", value.name, tag_of(wanted)), field(wanted));
+}
+typedef struct { Text out; const Line *line; const Node *root; bool calls; } Saved;
+static Saved saving(Writer *w) {
+    Saved saved = {w->out, w->line, w->root, w->calls};
+    w->out = (Text){0};
+    return saved;
+}
+static const char *restoring(Writer *w, Saved saved) {
+    const char *made = w->out.at ? w->out.at : "";
+    w->out = saved.out, w->line = (Line *)saved.line, w->root = saved.root, w->calls = saved.calls;
+    return made;
+}
+/* a later place's value, as C that works it out where it stands: a truth, or a value of `kinds` */
+static const char *later_value(Writer *w, Node *node, bool truth_of, Kinds kinds) {
+    Saved saved = saving(w);
+    Value value = emit(w, node, false);
+    const char *name = form("l%d", w->next++);
+    if (truth_of) {
+        add(&w->out, "bool %s = %s;\n", name, truth(value));
+        release(w, value);
+    } else add(&w->out, "%s %s = %s;\n", held(kinds), name, owned(w, value, kinds));
+    const char *made = restoring(w, saved);
+    return form("({\n%s%s; })", made, name);
+}
+static bool name_char(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'; }
+static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
+    Word *word = node->word;
+    unsigned later = later_places(word), blocks = block_places(word), skipped = unchosen_places(w->instance, node);
+    Kinds given[8];
+    for (int n = 0; n < word->takes; n++) given[n] = later & 1u << n ? ANY : values[n].kinds;
+    bool certain = false;
+    int k = version_for(word, given, &certain);
+    if (k < 0 || !certain) fail(w->line, "the compiler cannot tell which `given` line of `%s` fits here: add one for `value`", phrase_text(word, 0));
+    Version *version = word->versions.at[k];
+    const char *where = site(w);
+    Value out = version->gives_places ? fresh(w, result, empty(result)) : (Value){"dl_nothing()", false, NOTHING};
+    Text code = {0}, done = {0};
+    raw(&code, &version->line->below);
+    for (const char *at = code.at ? code.at : ""; *at;) {
+        if (*at == '"' || *at == '\'') { /* a C text or letter, as it is */
+            const char *end = at + 1;
+            while (*end && *end != *at) end += *end == '\\' && end[1] ? 2 : 1;
+            if (*end) end++;
+            add(&done, "%.*s", (int)(end - at), at);
+            at = end;
+            continue;
+        }
+        if (!name_char(*at) || (at > code.at && name_char(at[-1]))) { add(&done, "%c", *at++); continue; }
+        const char *end = at;
+        while (name_char(*end)) end++;
+        const char *said = copy(at, end - at);
+        at = end;
+        if (!strcmp(said, "where")) { add(&done, "%s", where); continue; }
+        if (!strcmp(said, "GIVE")) { /* GIVE(PLACE): the place's value is what the word gives */
+            const char *open = at, *close;
+            while (*open == ' ') open++;
+            if (*open != '(' || !(close = strchr(open, ')'))) fail(version->line, "write GIVE(PLACE)");
+            const char *inner = copy(open + 1, close - open - 1);
+            at = close + 1;
+            int n = -1;
+            for (int p = 0; p < word->takes; p++)
+                if (!strcmp(inner, word->names[p]) && version->gives_places & 1u << p) n = p;
+            if (n < 0) fail(version->line, "GIVE takes a place that `gives` names: GIVE(%s)", inner);
+            if (skipped & 1u << n) add(&done, "(void)0");
+            else add(&done, "%s = %s", out.name, later_value(w, node->at[n], false, result));
+            continue;
+        }
+        int n = -1;
+        for (int p = 0; p < word->takes; p++)
+            if (!strcmp(said, word->names[p])) n = p;
+        if (n < 0) { add(&done, "%s", said); continue; }
+        if (skipped & 1u << n) add(&done, blocks & 1u << n ? "{}" : "false"); /* never reached */
+        else if (blocks & 1u << n) {
+            Saved saved = saving(w);
+            block(w, &node->at[n]->block, 0);
+            add(&done, "{\n%s}", restoring(w, saved));
+        } else if (later & 1u << n) {
+            if (strcmp(version->given[n], "bool")) fail(version->line, "a later place outside GIVE is a question: `given bool` for %s", said);
+            add(&done, "%s", later_value(w, node->at[n], true, BOOL));
+        } else add(&done, "%s", argument(values[n], version->given[n]));
+    }
+    add(&w->out, "%s\n", done.at ? done.at : "");
+    return out;
+}
+
 static Value emit(Writer *w, Node *node, bool ranges) {
     Kinds kinds = kinds_of(w->instance, node);
     switch (node->what) {
@@ -397,12 +492,17 @@ static Value emit(Writer *w, Node *node, bool ranges) {
     case WHILE_LOOP:
         repeat_while(w, node);
         return (Value){"dl_nothing()", false, NOTHING};
+    case BLOCK:
+        block(w, &node->block, 0);
+        return (Value){"dl_nothing()", false, NOTHING};
     case CALL: break;
     }
     Word *word = node->word;
     Value values[8];
     bool reached = true;
+    unsigned later = later_places(word);
     for (int i = 0; i < word->takes; i++) {
+        if (later & 1u << i) { values[i] = (Value){NULL, false, ANY}; continue; } /* where its C uses it */
         values[i] = node->naming && !i ? text(w, node->at[0]->text) : emit(w, node->at[i], false);
         reached &= values[i].kinds != 0;
     }
@@ -412,8 +512,9 @@ static Value emit(Writer *w, Node *node, bool ranges) {
     }
     /* what the call gives, which for a word that names is what the name gets */
     Kinds back = node->naming ? variable_kinds(w, node->at[0]->variable) : kinds;
-    Value result = word->does == TREE ? call(w, node, values, back) : native_call(w, node, values, node->naming ? ANY : back);
-    for (int i = 0; i < word->takes; i++) release(w, values[i]);
+    Value result = later ? in_place(w, node, values, back) : word->does == TREE ? call(w, node, values, back) : native_call(w, node, values, node->naming ? ANY : back);
+    for (int i = 0; i < word->takes; i++)
+        if (!(later & 1u << i)) release(w, values[i]);
     if (!ranges && (result.kinds & RANGE)) /* only `for each` sees a range */
         result = fresh(w, LIST, form("dl_listed(%s)", result.name));
     if (node->naming) {
@@ -577,7 +678,7 @@ char *translate(Program *program) {
     add(&head, "#include \"dl.h\"\n");
     for (size_t i = 0; i < program->shared.length; i++) raw(&head, &((Line *)program->shared.at[i])->below);
     for (size_t i = 0; i < program->words.length; i++)
-        if (((Word *)program->words.at[i])->does == CCODE) native(&w, program->words.at[i]);
+        if (((Word *)program->words.at[i])->does == CCODE && !later_places(program->words.at[i])) native(&w, program->words.at[i]);
     Text natives = w.out;
     w.out = (Text){0};
     size_t found = w.types->instances.length;

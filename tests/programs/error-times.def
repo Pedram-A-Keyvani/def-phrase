@@ -2,4 +2,5 @@ use lib/languages/def
 use lib/forms
 use lib/console
 
-repeat "a" times : say "x"
+repeat "a" times
+    say "x"

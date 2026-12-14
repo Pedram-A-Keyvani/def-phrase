@@ -13,7 +13,8 @@ def twice VALUE
     VALUE * 2
 def BASE to the TIMES
     result is 1
-    repeat TIMES times : result is result * BASE
+    repeat TIMES times
+        result is result * BASE
     result
 
 say 10 minus 2 plus 3

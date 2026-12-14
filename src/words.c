@@ -63,6 +63,20 @@ static const char *libraries_in(const char *folder) {
 _Noreturn static void no_body(const Word *word) {
     fail(word->line, "`%s` has no lines under it: its body is indented below it (def lines in a row share the body of the last)", word->line->text);
 }
+static unsigned places_named(const Word *word, const List *names) {
+    unsigned bits = 0;
+    for (int n = 0; n < word->takes; n++)
+        for (size_t i = 0; i < names->length; i++)
+            if (word->names[n] && !strcmp(word->names[n], names->at[i])) bits |= 1u << n;
+    return bits;
+}
+unsigned block_places(const Word *word) { return places_named(word, &word->block); }
+unsigned later_places(const Word *word) { return places_named(word, &word->block) | places_named(word, &word->later); }
+int decides_place(const Word *word) {
+    for (int n = 0; word->decides && n < word->takes; n++)
+        if (word->names[n] && !strcmp(word->names[n], word->decides)) return n;
+    return -1;
+}
 static bool is_literal(const Word *word, const char *text) {
     for (size_t i = 0; i < word->literal.length; i++)
         if (!strcmp(word->literal.at[i], text)) return true;
@@ -868,7 +882,14 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
         if (!adding) hook->word->inside = (List){0};
         char *words = copy(value, strlen(value)), *rest;
         for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(&hook->word->inside, one);
-    } else if (!strcmp(fact, "one for each") && !adding) one_for_each(hook, value);
+    } else if (!strcmp(fact, "block") || !strcmp(fact, "later")) { /* places that are not values worked out first */
+        List *names = !strcmp(fact, "block") ? &hook->word->block : &hook->word->later;
+        if (!adding) *names = (List){0};
+        char *words = copy(value, strlen(value)), *rest;
+        for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(names, one);
+    } else if (!strcmp(fact, "decides") && !adding) hook->word->decides = copy(value, strlen(value));
+    else if (!strcmp(fact, "ends") && !adding) hook->word->ends = !strcmp(value, "1");
+    else if (!strcmp(fact, "one for each") && !adding) one_for_each(hook, value);
     else if (adding || !set_fact(hook->word, fact, value)) fail(line, "a word has no fact `%s` that can be set to `%s`", fact, value);
 }
 /* A hook in def-lang: NAME is the table of the word being made, or of a statement's line, and
@@ -928,21 +949,28 @@ static void read_versions(Word *word) {
         Version *version = take(sizeof *version);
         version->line = line;
         int t = 1, taken = 0;
+        unsigned blocks = block_places(word);
+        while (taken < word->takes && blocks & 1u << taken) taken++; /* a block has no kind */
         while (t < tokens.length && strcmp(tokens.at[t].text, "gives")) {
             const char *kind = tokens.at[t++].text;
             if (!strcmp(kind, ",")) continue;
             if (!strcmp(kind, "nothing") && !word->takes) continue;
             bool known = false;
             for (int k = 0; k < 6; k++) known |= !strcmp(kind, kinds[k]);
+            known |= taken < word->takes && later_places(word) & 1u << taken && !strcmp(kind, "bool"); /* a later question */
             if (!known || taken >= word->takes) fail(line, "`given` lists one kind for each argument, in order");
             version->given[taken++] = kind;
+            while (taken < word->takes && blocks & 1u << taken) taken++;
         }
         if (taken != word->takes) fail(line, "`given` lists one kind for each argument, in order");
-        for (; t < tokens.length; t += 2) { /* gives KIND, or gives KIND or KIND ... */
-            if (t + 1 >= tokens.length || (version->gives && strcmp(tokens.at[t].text, "or"))) fail(line, "`gives` names a kind, or kinds with `or` between");
+        for (; t < tokens.length; t += 2) { /* gives KIND, or gives KIND or KIND ..., or the later places it gives */
+            if (t + 1 >= tokens.length || ((version->gives || version->gives_places) && strcmp(tokens.at[t].text, "or"))) fail(line, "`gives` names a kind, or kinds with `or` between");
             const char *found = NULL;
             for (size_t k = 0; k < sizeof kinds / sizeof *kinds; k++)
                 if (!strcmp(tokens.at[t + 1].text, kinds[k])) found = kinds[k];
+            for (int n = 0; !found && n < word->takes; n++)
+                if (later_places(word) & ~blocks & 1u << n && !strcmp(tokens.at[t + 1].text, word->names[n])) version->gives_places |= 1u << n;
+            if (version->gives_places && !found) continue;
             if (!found) fail(line, "unknown kind %s", tokens.at[t + 1].text);
             push(&version->among, (void *)found);
             version->gives = version->among.length > 1 ? "value" : found;
