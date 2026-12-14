@@ -5,7 +5,7 @@ use lib/lists
 // a program declares its own words for the pieces of a definition
 language describe
     hook define
-        self->word->does = DEF;
+        self->word->does = TREE;
         self->word->reads = BODY_WORDS;
 modifier alongside
     hook define

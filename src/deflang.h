@@ -49,7 +49,7 @@ Tokens tokens_of(const Line *line, const char *text);
 /* words.c */
 struct Hook; /* below: what a library's hook is given */
 struct Node;
-typedef enum { DEF, CCODE, SET, CHOOSE, EACH, REPEAT, WHILE, RULE } Does;
+typedef enum { TREE, CCODE, SET, CHOOSE, EACH, REPEAT, WHILE, RULE } Does;
 typedef enum { BODY_NONE, BODY_WORDS, BODY_VERSIONS } BodyKind; /* how a word's body is read: not at all, as def-lang lines, or as C versions */
 /* what the compiler knows about a question without running it */
 typedef enum { ASKS_NOTHING, ASKS_KIND, ASKS_AND, ASKS_OR, ASKS_NOT } Answers;
@@ -74,7 +74,7 @@ typedef struct {
     unsigned asks;   /* ASKS_KIND: yes when A0 is one of these kinds */
     char adds;       /* `answers +` or `answers -`: for two whole numbers, C's + or - with a check */
     int number;
-    struct Body *body; /* for DEF */
+    struct Body *body; /* for TREE */
     List headers;  /* of Line: where each phrase is written */
     bool used_while_compiling; /* by lines run while compiling, which `deflang check` cannot see */
     void (*read)(struct Hook *); /* its language's `hook read`: makes its body a tree */

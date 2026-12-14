@@ -69,7 +69,7 @@ void count_uses(const Program *program, const Body *main, int *counts) {
     count_lines(program, &main->lines);
     for (size_t i = 0; i < program->words.length + program->made.length; i++) {
         const Word *word = i < program->words.length ? program->words.at[i] : program->made.at[i - program->words.length];
-        if (word->does == DEF && word->body) count_lines(program, &word->body->lines);
+        if (word->does == TREE && word->body) count_lines(program, &word->body->lines);
     }
 }
 
@@ -106,7 +106,7 @@ static Kinds given_back(const Word *word, const Kinds *given) {
 
 static bool node_reaches_def(const Node *node) {
     if (!node) return false;
-    if (node->what == CALL && node->word->does == DEF) return true;
+    if (node->what == CALL && node->word->does == TREE) return true;
     for (int i = 0; i < node->length; i++)
         if (node_reaches_def(node->at[i])) return true;
     return reaches_def(&node->block);
@@ -122,7 +122,7 @@ bool reaches_def(const List *statements) {
  * takes any value does: one function for all the kinds it is given costs no more than one for
  * each, and saves the caller a choice by the tags. */
 bool thin(Program *program, Word *word) {
-    if (word->does != DEF) return false;
+    if (word->does != TREE) return false;
     if (!word->body) read_one(program, word, word->body = take(sizeof(Body)));
     return !reaches_def(&word->body->lines);
 }
@@ -298,7 +298,7 @@ Body *read_all(Program *program) {
     /* every body is read first: the words', the program's, then those made while reading */
     for (size_t i = 0; i <= program->words.length + program->made.length; i++) {
         Word *word = i < program->words.length ? program->words.at[i] : i > program->words.length ? program->made.at[i - program->words.length - 1] : NULL;
-        if (word && word->does != DEF) continue;
+        if (word && word->does != TREE) continue;
         if (word && i < program->words.length && is_template(word)) continue; /* only what is made of it is read */
         if (word && program->reached_only) continue; /* read when first called */
         read_one(program, word, word ? (word->body = take(sizeof(Body))) : main);

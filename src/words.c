@@ -577,7 +577,7 @@ static List spliced(List lines, size_t at, List with) {
 static Word *modifier_word(Program *program, const Line *line, const char *text, const char **rest) {
     for (size_t i = 0; i < program->words.length; i++) {
         Word *word = program->words.at[i];
-        if (word->does != DEF || word->takes != 1 || word->written != 1 || !sees(line, word)) continue;
+        if (word->does != TREE || word->takes != 1 || word->written != 1 || !sees(line, word)) continue;
         Tokens *pattern = word->patterns.at[0];
         if (pattern->length < 2 || strcmp(pattern->at[pattern->length - 1].text, "A0")) continue;
         const char *at = text;
@@ -651,7 +651,7 @@ static bool set_fact(Word *word, const char *field, const char *value) {
     else if (!strcmp(field, "does") && *value && (n = index_of(DOES, 8, value)) >= 0) word->does = (Does)n, word->reads = BODY_NONE;
     else if (!strcmp(field, "reads") && !strcmp(value, "nothing")) word->reads = BODY_NONE;
     else if (!strcmp(field, "reads") && !strcmp(value, "c")) word->does = CCODE, word->reads = BODY_VERSIONS; /* the kernel reads its `given` lines */
-    else if (!strcmp(field, "reads") && *value) word->does = DEF, word->reads = BODY_WORDS, word->reader = value; /* a language reads it */
+    else if (!strcmp(field, "reads") && *value) word->does = TREE, word->reads = BODY_WORDS, word->reader = value; /* a language reads it */
     else if (!strcmp(field, "literal")) word->literal = (List){0}; /* its items follow */
     else return false;
     return true;

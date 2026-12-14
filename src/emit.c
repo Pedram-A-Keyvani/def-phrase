@@ -170,7 +170,7 @@ static void repeat_while(Writer *w, Node *node) {
  * count of depth, and it is handed the place that uses it: no cost while running. */
 static bool calls_def(const Node *node) {
     if (!node) return false;
-    if (node->what == CALL && node->word->does == DEF) return true;
+    if (node->what == CALL && node->word->does == TREE) return true;
     for (int i = 0; i < node->length; i++)
         if (calls_def(node->at[i])) return true;
     for (size_t i = 0; i < node->block.length; i++)
@@ -412,7 +412,7 @@ static Value emit(Writer *w, Node *node, bool ranges) {
     }
     /* what the call gives, which for a word that names is what the name gets */
     Kinds back = node->naming ? variable_kinds(w, node->at[0]->variable) : kinds;
-    Value result = word->does == DEF ? call(w, node, values, back) : native_call(w, node, values, node->naming ? ANY : back);
+    Value result = word->does == TREE ? call(w, node, values, back) : native_call(w, node, values, node->naming ? ANY : back);
     for (int i = 0; i < word->takes; i++) release(w, values[i]);
     if (!ranges && (result.kinds & RANGE)) /* only `for each` sees a range */
         result = fresh(w, LIST, form("dl_listed(%s)", result.name));
