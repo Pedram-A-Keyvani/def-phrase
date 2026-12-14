@@ -24,7 +24,8 @@ say other
 say parts
 remove "c" from other
 say other
-for each p in parts : say p "|"
+for each p in parts
+    say p "|"
 say parts = ("a,bb,c,,dd" split by ",")
 letters is letters of "héllo"
 say letters

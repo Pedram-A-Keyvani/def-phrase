@@ -9,4 +9,5 @@ use lib/lists
 
 found is words of "a abcdefgh abcdefghi abcdefghij abcdefgh a café cafés one two　three abcdefghi! abcdefghi"
 say count of found
-for each word in found : say word " " length of word
+for each word in found
+    say word " " length of word

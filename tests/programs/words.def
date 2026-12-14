@@ -8,7 +8,8 @@ use lib/lists
 def measure A0
     letters is 0
     found is words of A0
-    for each word in found : letters is letters + length of word
+    for each word in found
+        letters is letters + length of word
     say count of found
     say letters
 

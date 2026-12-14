@@ -13,7 +13,8 @@ def seen A0 in A1
 
 def tally A0
     counts is a new table
-    for each word in words of A0 : seen word in counts
+    for each word in words of A0
+        seen word in counts
     say count of names of counts
     say counts at "w7"
     say counts at "w500"

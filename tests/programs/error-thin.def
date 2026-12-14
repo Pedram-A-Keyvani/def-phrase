@@ -3,4 +3,5 @@ use lib/forms
 use lib/console
 use lib/comparison
 
-for each item in [2, "x"] : say item is between 1 and 6
+for each item in [2, "x"]
+    say item is between 1 and 6

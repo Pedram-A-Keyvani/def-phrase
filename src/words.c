@@ -919,6 +919,15 @@ static void run_def_hook(Loading *loading, Slot *slot, Hook *hook) {
     run_self(loading, hook->line, body, hook->word);
 }
 
+/* whether any of LINES, or the lines below them, has TEXT */
+static bool mentions(const List *lines, const char *text) {
+    for (size_t i = 0; i < lines->length; i++) {
+        const Line *line = lines->at[i];
+        if (strstr(line->text, text) || mentions(&line->below, text)) return true;
+    }
+    return false;
+}
+
 /* The lines below a word of C: a `given` line for each version, with the kinds of its arguments and
  * `gives` the kinds it makes, and an `answers` line for a question the compiler can answer. */
 static void read_versions(Word *word) {
@@ -956,7 +965,7 @@ static void read_versions(Word *word) {
             if (!strcmp(kind, ",")) continue;
             if (!strcmp(kind, "nothing") && !word->takes) continue;
             bool known = false;
-            for (int k = 0; k < 6; k++) known |= !strcmp(kind, kinds[k]);
+            for (int k = 0; k < 7; k++) known |= !strcmp(kind, kinds[k]); /* value, int, float, text, list, table, range */
             known |= taken < word->takes && (later_places(word) & 1u << taken || decides_place(word) == taken) && !strcmp(kind, "bool"); /* a question */
             if (!known || taken >= word->takes) fail(line, "`given` lists one kind for each argument, in order");
             version->given[taken++] = kind;
@@ -979,6 +988,8 @@ static void read_versions(Word *word) {
         push(&word->versions, version);
     }
     if (!word->versions.length) fail(word->line, "a C body needs a `given` line");
+    for (size_t v = 0; v < word->versions.length; v++)
+        word->sets_name |= mentions(&((Version *)word->versions.at[v])->line->below, "SET(");
 }
 
 /* The lines a language's `hook body WORD` wrote are the word's body: read as if written under its

@@ -83,6 +83,7 @@ typedef struct {
     List block, later; /* of char: place names */
     const char *decides;
     bool ends;
+    bool sets_name; /* its C writes SET(NAME, x): a word that names sets the name itself */
     List versions; /* of Version, for CCODE */
     Answers answers; /* a question the compiler can answer itself, */
     unsigned asks;   /* ASKS_KIND: yes when A0 is one of these kinds */
@@ -215,6 +216,8 @@ bool thin(Program *program, Word *word);  /* a def-lang word that calls no other
 typedef enum { NO, YES, AT_RUN, NOT_YET, NOT_ASKED } Answer;
 Answer answered(const Instance *instance, const Node *node);
 unsigned unchosen_places(const Instance *instance, const Node *node); /* the later places a known answer leaves out */
+int sure_version(const Word *word, const Kinds *given); /* the first version that takes all these kinds, or -1 */
+bool takes_range(const Word *word, int place);         /* a version is given a range there: it is not made a list */
 Kinds takes(const char *kind);  /* what `given KIND` accepts */
 Kinds gives(const Version *version);
 int version_for(const Word *word, const Kinds *given, bool *certain); /* the first that can; -1: none */

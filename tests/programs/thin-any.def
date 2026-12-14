@@ -13,5 +13,7 @@ def THING described
         shown is "a text: " THING
     shown
 
-for each item in [1, "two", 3.5, [4]] : say (item described)
-for each item in [2, "5", 7] : say item is between 1 and 6
+for each item in [1, "two", 3.5, [4]]
+    say (item described)
+for each item in [2, "5", 7]
+    say item is between 1 and 6

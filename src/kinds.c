@@ -17,13 +17,15 @@ Kinds gives(const Version *version) {
     return kinds;
 }
 
+/* what a version's place takes: `value` takes a range too, where one is kept a range */
+static Kinds accepts(const char *given) { return takes(given) | (strcmp(given, "value") ? 0 : RANGE); }
 int version_for(const Word *word, const Kinds *given, bool *certain) {
     for (size_t k = 0; k < word->versions.length; k++) {
         const Version *version = word->versions.at[k];
         bool can = true, sure = true;
         for (int n = 0; n < word->takes; n++) {
-            if (later_places(word) & 1u << n) continue; /* worked out where the C uses it */
-            Kinds accepted = n == decides_place(word) ? ~(Kinds)0 : takes(version->given[n]); /* a question takes any value's truth */
+            if (later_places(word) & 1u << n || (word->sets_name && !n)) continue; /* worked out where the C uses it, or a name it sets */
+            Kinds accepted = n == decides_place(word) ? ~(Kinds)0 : accepts(version->given[n]); /* a question takes any value's truth */
             can &= (given[n] & accepted) != 0;
             sure &= (given[n] & ~accepted) == 0;
         }
@@ -33,6 +35,39 @@ int version_for(const Word *word, const Kinds *given, bool *certain) {
         }
     }
     return -1;
+}
+int sure_version(const Word *word, const Kinds *given) {
+    for (size_t k = 0; k < word->versions.length; k++) {
+        const Version *version = word->versions.at[k];
+        bool sure = true;
+        for (int n = 0; n < word->takes; n++) {
+            if (later_places(word) & 1u << n || (word->sets_name && !n) || n == decides_place(word)) continue;
+            sure &= (given[n] & ~accepts(version->given[n])) == 0;
+        }
+        if (sure) return k;
+    }
+    return -1;
+}
+bool takes_range(const Word *word, int place) {
+    if (word->does != CCODE) return false;
+    for (size_t k = 0; k < word->versions.length; k++) {
+        const char *given = ((const Version *)word->versions.at[k])->given[place];
+        if (given && !strcmp(given, "range")) return true;
+    }
+    return false;
+}
+/* what the name a word's C sets can hold: for each kind the others can be, the kind of that place in
+ * the version that takes it */
+static Kinds set_kinds(const Word *word, const Kinds *given) {
+    Kinds each[8], kinds = 0;
+    for (int n = 0; n < word->takes; n++) each[n] = !n || later_places(word) & 1u << n || n == decides_place(word) ? INT : given[n];
+    for (int c = 0, all = combinations(each, word->takes); c < all; c++) {
+        Kinds one[8];
+        combination(each, word->takes, c, one);
+        int k = sure_version(word, one);
+        if (k >= 0) kinds |= takes(((const Version *)word->versions.at[k])->given[0]);
+    }
+    return kinds;
 }
 /* every version a call can reach gives what it gives */
 /* what a variable can hold: a shared one, whatever any body puts in it */
@@ -112,8 +147,8 @@ static Kinds given_back(const Word *word, const Kinds *given) {
         const Version *version = word->versions.at[k];
         bool can = true, sure = true;
         for (int n = 0; n < word->takes; n++) {
-            if (later_places(word) & 1u << n) continue;
-            Kinds accepted = n == decides_place(word) ? ~(Kinds)0 : takes(version->given[n]); /* a question takes any value's truth */
+            if (later_places(word) & 1u << n || (word->sets_name && !n)) continue;
+            Kinds accepted = n == decides_place(word) ? ~(Kinds)0 : accepts(version->given[n]); /* a question takes any value's truth */
             can &= (given[n] & accepted) != 0;
             sure &= (given[n] & ~accepted) == 0;
         }
@@ -271,13 +306,18 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
         unsigned later = later_places(word);
         for (int n = 0; n < word->takes; n++) {
             if (later & 1u << n) continue; /* below, once what the others give is known */
-            given[n] = node->naming && !n ? TEXT : expression(types, instance, node->at[n], false);
+            given[n] = node->naming && !n ? TEXT : expression(types, instance, node->at[n], takes_range(word, n));
             reached &= given[n] != 0;
         }
         unsigned skipped = unchosen_places(instance, node); /* asked once the question's kinds are known */
         for (int n = 0; n < word->takes; n++) /* a place the deciding answer leaves out is never worked out */
             if (later & 1u << n) given[n] = skipped & 1u << n ? 0 : expression(types, instance, node->at[n], false);
         if (!reached) break;
+        if (word->sets_name && node->naming) { /* its C sets the name, as its version says */
+            more(types, variable(instance, node->at[0]->variable), set_kinds(word, given));
+            kinds = NOTHING;
+            break;
+        }
         if (word->ends) { /* what its later places give is what the word it ends gives */
             for (int n = 0; n < word->takes; n++)
                 if (later & 1u << n && given[n] && instance != types->instances.at[0]) more(types, &instance->result, listed(given[n]));

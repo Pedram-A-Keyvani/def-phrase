@@ -352,20 +352,52 @@ static const char *ending(Writer *w, Node *node) {
     w->ends = true;
     return restoring(w, saved);
 }
+/* where NAME is first written in CODE as a whole word, or NULL */
+static bool name_char(char c);
+static const char *written(const char *code, const char *name) {
+    size_t length = strlen(name);
+    for (const char *at = strstr(code, name); at; at = strstr(at + 1, name))
+        if ((at == code || !name_char(at[-1])) && !name_char(at[length])) return at;
+    return NULL;
+}
+/* the `)` that closes the `(` at OPEN, past C texts and letters, or NULL */
+static const char *closing(const char *open) {
+    int depth = 0;
+    for (const char *at = open; *at; at++) {
+        if (*at == '"' || *at == '\'') {
+            char quote = *at;
+            for (at++; *at && *at != quote; at++) if (*at == '\\' && at[1]) at++;
+            if (!*at) return NULL;
+            continue;
+        }
+        if (*at == '(') depth++;
+        else if (*at == ')' && !--depth) return at;
+    }
+    return NULL;
+}
 static bool name_char(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'; }
 static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
     Word *word = node->word;
     unsigned later = later_places(word), blocks = block_places(word), skipped = unchosen_places(w->instance, node);
     Kinds given[8];
     for (int n = 0; n < word->takes; n++) given[n] = later & 1u << n ? ANY : values[n].kinds;
-    bool certain = false;
-    int k = version_for(word, given, &certain);
-    if (k < 0 || !certain) fail(w->line, "the compiler cannot tell which `given` line of `%s` fits here: add one for `value`", phrase_text(word, 0));
+    int k = sure_version(word, given);
+    if (k < 0) fail(w->line, "the compiler cannot tell which `given` line of `%s` fits here: add one for `value`", phrase_text(word, 0));
     Version *version = word->versions.at[k];
     const char *where = site(w);
     Value out = version->gives_places ? fresh(w, result, empty(result)) : (Value){"dl_nothing()", false, NOTHING};
     Text code = {0}, done = {0};
     raw(&code, &version->line->below);
+    /* a value the C uses after a block is kept: the block may set the name it came from */
+    const char *after = NULL;
+    for (int n = 0; n < word->takes && code.at; n++)
+        if (blocks & 1u << n) {
+            const char *at = written(code.at, word->names[n]);
+            if (at && (!after || at < after)) after = at;
+        }
+    for (int n = 0; after && n < word->takes; n++)
+        if (!(later & 1u << n) && !(word->sets_name && !n) && !plain(values[n].kinds) && !values[n].owned && written(after, word->names[n]))
+            values[n] = (Value){owned(w, values[n], values[n].kinds), true, values[n].kinds};
     for (const char *at = code.at ? code.at : ""; *at;) {
         if (*at == '"' || *at == '\'') { /* a C text or letter, as it is */
             const char *end = at + 1;
@@ -395,6 +427,30 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
             else add(&done, "%s = %s", out.name, later_value(w, node->at[n], false, result));
             continue;
         }
+        if (!strcmp(said, "SET") || !strcmp(said, "SETS")) { /* SET(NAME, x): the name gets x; SETS(NAME): whether a block sets it */
+            const char *open = at, *close;
+            while (*open == ' ') open++;
+            if (*open != '(' || !(close = closing(open))) fail(version->line, "write %s(NAME%s)", said, said[3] ? "" : ", VALUE");
+            const char *inner = copy(open + 1, close - open - 1), *comma = said[3] ? NULL : strchr(inner, ',');
+            at = close + 1;
+            const char *name = comma ? copy(inner, comma - inner) : inner;
+            while (*name == ' ') name++;
+            if (!word->sets_name || !node->naming || strcmp(name, word->names[0])) fail(version->line, "%s takes the name a naming word sets: %s(%s)", said, said, word->names[0]);
+            int variable = node->at[0]->variable;
+            if (said[3]) {
+                bool set_there = false;
+                for (int p = 0; p < word->takes; p++)
+                    if (blocks & 1u << p && !(skipped & 1u << p)) set_there |= sets(&node->at[p]->block, variable);
+                add(&done, "%d", set_there);
+                continue;
+            }
+            if (!comma) fail(version->line, "write SET(NAME, VALUE)");
+            bool whole = !strcmp(version->given[0], "int");
+            Saved saved = saving(w);
+            set(w, variable, (Value){copy(comma + 1, strlen(comma + 1)), !whole, whole ? INT : ANY});
+            add(&done, "{\n%s}", restoring(w, saved));
+            continue;
+        }
         if (!strcmp(said, "END")) { /* END(PLACE): the place's value is what the word this is in gives, and that word ends */
             const char *open = at, *close;
             while (*open == ' ') open++;
@@ -413,10 +469,19 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
         for (int p = 0; p < word->takes; p++)
             if (!strcmp(said, word->names[p])) n = p;
         if (n < 0) { add(&done, "%s", said); continue; }
+        if (word->sets_name && !n) { /* the name it sets, as it is now */
+            int variable = node->at[0]->variable;
+            add(&done, "%s", !strcmp(version->given[0], "int") ? as((Value){form("v%d", variable), false, variable_kinds(w, variable)}, INT) : box(form("v%d", variable), variable_kinds(w, variable)));
+            continue;
+        }
         if (skipped & 1u << n) add(&done, blocks & 1u << n ? "{}" : "false"); /* never reached */
         else if (blocks & 1u << n) {
             Saved saved = saving(w);
+            size_t held = w->open.length; /* an END inside drops what the word holds */
+            for (int p = 0; p < word->takes; p++)
+                if (!(later & 1u << p) && values[p].owned && !plain(values[p].kinds)) push(&w->open, (void *)values[p].name);
             block(w, &node->at[n]->block, 0);
+            w->open.length = held;
             add(&done, "{\n%s}", restoring(w, saved));
         } else if (later & 1u << n) {
             if (strcmp(version->given[n], "bool")) fail(version->line, "a later place outside GIVE is a question: `given bool` for %s", said);
@@ -545,7 +610,8 @@ static Value emit(Writer *w, Node *node, bool ranges) {
     for (int i = 0; i < word->takes; i++) {
         if (later & 1u << i) { values[i] = (Value){NULL, false, ANY}; continue; } /* where its C uses it */
         if (i == decides && (answer == YES || answer == NO)) { values[i] = (Value){answer == YES ? "true" : "false", false, BOOL}; continue; } /* known while compiling */
-        values[i] = node->naming && !i ? text(w, node->at[0]->text) : emit(w, node->at[i], false);
+        if (node->naming && !i && word->sets_name) { values[i] = (Value){"0", false, INT}; continue; } /* the name its C sets */
+        values[i] = node->naming && !i ? text(w, node->at[0]->text) : emit(w, node->at[i], takes_range(word, i));
         reached &= values[i].kinds != 0;
     }
     if (!reached) { /* no value ever gets here */
@@ -553,13 +619,13 @@ static Value emit(Writer *w, Node *node, bool ranges) {
         return (Value){"dl_nothing()", false, 0};
     }
     /* what the call gives, which for a word that names is what the name gets */
-    Kinds back = node->naming ? variable_kinds(w, node->at[0]->variable) : kinds;
+    Kinds back = node->naming && !word->sets_name ? variable_kinds(w, node->at[0]->variable) : kinds;
     Value result = later ? in_place(w, node, values, back) : word->does == TREE ? call(w, node, values, back) : native_call(w, node, values, node->naming ? ANY : back);
     for (int i = 0; i < word->takes; i++)
         if (!(later & 1u << i)) release(w, values[i]);
     if (!ranges && (result.kinds & RANGE)) /* only `for each` sees a range */
         result = fresh(w, LIST, form("dl_listed(%s)", result.name));
-    if (node->naming) {
+    if (node->naming && !word->sets_name) {
         set(w, node->at[0]->variable, result);
         return (Value){"dl_nothing()", false, NOTHING};
     }

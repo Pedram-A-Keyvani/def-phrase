@@ -13,7 +13,8 @@ say t at "a"
 say t has "b"
 say t has "c"
 say count of names of t
-for each key in t : say key " = " t at key
+for each key in t
+    say key " = " t at key
 copy is t
 put 9 in copy at "b"
 say t at "b"
