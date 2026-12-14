@@ -1,2 +1,0 @@
-error-kernel-places.def, line 7: a `kernel choose` word has the places of VALUE if QUESTION otherwise OTHER
-    kernel choose VALUE when QUESTION

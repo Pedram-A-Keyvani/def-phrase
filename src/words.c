@@ -634,16 +634,14 @@ static void body_text(Text *out, const List *lines, int margin) {
         body_text(out, &line->below, margin);
     }
 }
-/* what a word does, and how its body is read, as a hook in def-lang names them */
-/* a word of lines or of C is said by `reads`, so `does` names only what the kernel does itself */
-static const char *const DOES[] = {"", "", "set", "choose", "each", "repeat", "while", "rule"};
+/* how a word's body is read, as a hook in def-lang names it */
 static void facts(Text *out, int depth, const Source *source, const Word *original, bool made) {
     const char *clash;
     Word as = as_seen(source, original, &clash), *word = &as;
-    add(out, "%d\tnaming\tb\t%d\n%d\tblocks\tb\t%d\n%d\tlanguage\ts\t%s\n", depth, word->naming, depth, word->blocks, depth, word->language);
+    add(out, "%d\tnaming\tb\t%d\n%d\tlanguage\ts\t%s\n", depth, word->naming, depth, word->language);
     if (!made) return; /* the word being made: what a hook may set */
     const char *reads = word->reads == BODY_NONE ? "nothing" : word->reads == BODY_VERSIONS ? "c" : word->reader ? word->reader : "";
-    add(out, "%d\tdoes\ts\t%s\n%d\treads\ts\t%s\n%d\tliteral\tl\t\n", depth, DOES[word->does], depth, reads, depth);
+    add(out, "%d\treads\ts\t%s\n%d\tliteral\tl\t\n", depth, reads, depth);
     for (size_t i = 0; i < word->literal.length; i++) add(out, "%d\t\ts\t%s\n", depth + 1, escaped(word->literal.at[i]));
     if (!word->line) return;
     /* for a `hook body WORD`: the body as written, the names of the places, and the lines it writes */
@@ -677,17 +675,9 @@ static const char *state_of(Loading *loading, const Source *source, const Word *
     if (definition) { add(&out, "0\tdefinition\tt\t\n"); facts(&out, 1, source, definition, true); }
     return out.at;
 }
-static int index_of(const char *const *names, int count, const char *value) {
-    for (int i = 0; i < count; i++)
-        if (!strcmp(names[i], value)) return i;
-    return -1;
-}
 /* sets a fact of the word being made; false when there is no such fact or it cannot be so */
 static bool set_fact(Word *word, const char *field, const char *value) {
-    int n;
     if (!strcmp(field, "naming")) word->naming = *value == '1';
-    else if (!strcmp(field, "blocks")) word->blocks = *value == '1';
-    else if (!strcmp(field, "does") && *value && (n = index_of(DOES, 8, value)) >= 0) word->does = (Does)n, word->reads = BODY_NONE;
     else if (!strcmp(field, "reads") && !strcmp(value, "nothing")) word->reads = BODY_NONE;
     else if (!strcmp(field, "reads") && !strcmp(value, "c")) word->does = CCODE, word->reads = BODY_VERSIONS; /* the kernel reads its `given` lines */
     else if (!strcmp(field, "reads") && *value) word->does = TREE, word->reads = BODY_WORDS, word->reader = value; /* a language reads it */
@@ -698,7 +688,7 @@ static bool set_fact(Word *word, const char *field, const char *value) {
 }
 /* the line's file changed a fact of a word: kept with the file, for its lines and its users' */
 static void change(Program *program, Source *source, Word *word, const char *field, const char *value) {
-    static const char *names[] = {"naming", "blocks"};
+    static const char *names[] = {"naming"};
     for (int f = 0; f < FACTS; f++) {
         const char *clash;
         Word as = as_seen(source, word, &clash);
@@ -710,8 +700,7 @@ static void change(Program *program, Source *source, Word *word, const char *fie
         program->version++;
     }
 }
-/* what the kernel does with a word's places: each must have them all */
-/* Brackets and commas group a line, and `:` puts a loop's lines after it, so no phrase has them. */
+/* Brackets and commas group a line, so no phrase has them. */
 static void marks_right(const Word *word, Line *line) {
     for (size_t k = 0; k < word->patterns.length; k++) {
         const Tokens *pattern = word->patterns.at[k];
@@ -719,19 +708,8 @@ static void marks_right(const Word *word, Line *line) {
             const Token *token = &pattern->at[t];
             if (token->kind == STRING) continue;
             if (strchr("()[],", token->text[0]) && !token->text[1]) fail(line, "`%s` is not part of a phrase: brackets and commas group a line", token->text);
-            bool loop = word->does == EACH || word->does == REPEAT || word->does == WHILE;
-            if (!strcmp(token->text, ":") && !loop) fail(line, "`:` is not part of a phrase: it puts a loop's lines after it");
         }
     }
-}
-static void takes_right(const Word *word, Line *line) {
-    static const char *const SHAPE[] = {[SET] = "NAME is VALUE", [CHOOSE] = "VALUE if QUESTION otherwise OTHER", [EACH] = "for each ITEM in ITEMS, and BODY after a colon",
-                                        [REPEAT] = "repeat COUNT times, and BODY after a colon", [WHILE] = "repeat while QUESTION, and BODY after a colon", [RULE] = "ACTION when QUESTION"};
-    static const char *const NAME[] = {[SET] = "set", [CHOOSE] = "choose", [EACH] = "each", [REPEAT] = "repeat", [WHILE] = "while", [RULE] = "rule"};
-    static const int UPTO[] = {[SET] = 2, [CHOOSE] = 3, [EACH] = 3, [REPEAT] = 2, [WHILE] = 2, [RULE] = 2}, LEAST[] = {[SET] = 2, [CHOOSE] = 3, [EACH] = 2, [REPEAT] = 1, [WHILE] = 1, [RULE] = 2};
-    if (word->does < SET) return;
-    if (word->takes < LEAST[word->does] || word->takes > UPTO[word->does])
-        fail(line, "a `kernel %s` word has the places of %s", NAME[word->does], SHAPE[word->does]);
 }
 
 static Entry *entry_named(Loading *loading, const char *kind, const char *name) {
@@ -1148,7 +1126,6 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
             open_language = language;
         }
         add_pattern(word, line, rest);
-        takes_right(word, line);
         marks_right(word, line);
         push(&word->headers, line);
         word->line = line;

@@ -1,9 +1,0 @@
-use lib/languages/def
-use lib/languages/kernel
-use lib/forms
-use lib/console
-use lib/comparison
-use lib/flags
-kernel choose VALUE when QUESTION
-
-say 1 when 1 = 1

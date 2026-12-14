@@ -141,11 +141,8 @@ void self_wrote(Source *file, const char *given, const char *told) {
 }
 
 /* ---- changes to words reach one step too: they are kept by the file that made them */
-int fact_of(const Word *word, Fact fact) { return fact == FACT_NAMING ? word->naming : word->blocks; }
-static void set(Word *word, Fact fact, int value) {
-    if (fact == FACT_NAMING) word->naming = value;
-    else word->blocks = value;
-}
+int fact_of(const Word *word, Fact fact) { (void)fact; return word->naming; }
+static void set(Word *word, Fact fact, int value) { (void)fact; word->naming = value; }
 Word as_seen(const Source *source, const Word *word, const char **clash) {
     Word as = *word;
     const Source *by[FACTS] = {0};

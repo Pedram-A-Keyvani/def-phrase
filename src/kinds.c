@@ -259,44 +259,6 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
         for (int i = 0; i < node->length; i++) expression(types, instance, node->at[i], false);
         kinds = LIST;
         break;
-    case ASSIGN:
-        more(types, variable(instance, node->at[0]->variable), expression(types, instance, node->at[1], false));
-        kinds = NOTHING;
-        break;
-    case PICK: { /* a part that can never be chosen gives nothing, and is not written */
-        expression(types, instance, node->at[1], false);
-        Answer answer = answered(instance, node->at[1]);
-        if (answer != NO && answer != NOT_YET) kinds |= expression(types, instance, node->at[0], false);
-        if (answer != YES && answer != NOT_YET) kinds |= expression(types, instance, node->at[2], false);
-        break;
-    }
-    case RULE_LINE: { /* ACTION when QUESTION: the action's value is what the word gives */
-        kinds = NOTHING;
-        expression(types, instance, node->at[1], false);
-        Answer answer = answered(instance, node->at[1]);
-        if (answer == NO || answer == NOT_YET) break;
-        Kinds action = expression(types, instance, node->at[0], false);
-        if (action && instance != types->instances.at[0]) more(types, &instance->result, listed(action));
-        break;
-    }
-    case LOOP: {
-        Kinds items = expression(types, instance, node->at[1], true), item = 0;
-        if (items & RANGE) item |= INT;
-        if (items & (TEXT | TABLE)) item |= TEXT;
-        if (items & LIST) item |= ANY; /* what lists hold is not followed */
-        more(types, variable(instance, node->at[0]->variable), item);
-        if (node->length > 2 && node->at[2]) expression(types, instance, node->at[2], false);
-        statements(types, instance, &node->block, 0);
-        kinds = NOTHING;
-        break;
-    }
-    case TIMES:
-    case WHILE_LOOP:
-        expression(types, instance, node->at[0], false);
-        if (node->length > 1 && node->at[1]) expression(types, instance, node->at[1], false);
-        statements(types, instance, &node->block, 0);
-        kinds = NOTHING;
-        break;
     case BLOCK:
         statements(types, instance, &node->block, 0);
         kinds = NOTHING;

@@ -51,7 +51,7 @@ Tokens tokens_of(const Line *line, const char *text);
 /* words.c */
 struct Hook; /* below: what a library's hook is given */
 struct Node;
-typedef enum { TREE, CCODE, SET, CHOOSE, EACH, REPEAT, WHILE, RULE } Does;
+typedef enum { TREE, CCODE } Does; /* a word of lines, or of C */
 typedef enum { BODY_NONE, BODY_WORDS, BODY_VERSIONS } BodyKind; /* how a word's body is read: not at all, as def-lang lines, or as C versions */
 /* what the compiler knows about a question without running it */
 typedef enum { ASKS_NOTHING, ASKS_KIND, ASKS_AND, ASKS_OR, ASKS_NOT } Answers;
@@ -65,7 +65,6 @@ typedef struct {
     Line *line;    /* its header: the body is below it */
     int takes;     /* A0, A1, ... */
     bool naming;   /* A0 is the name of a variable, which gets what the word gives */
-    bool blocks;   /* the lines below it can be its last argument */
     unsigned written; /* a bit for each argument taken as written: (A1 as written) */
     const char *values; /* a made word: what was written */
     const char *language; /* the one it was defined in */
@@ -166,7 +165,7 @@ const char *reaching(const char *text, const char *name);
 bool sees(const Line *line, const Word *word); /* whether the word reads the line */
 
 /* views.c: `self` as a file has it, over `under`'s (the file of a word the lines come from) */
-typedef enum { FACT_NAMING, FACT_BLOCKS, FACTS } Fact;
+typedef enum { FACT_NAMING, FACTS } Fact;
 typedef struct { Word *word; Fact fact; int value; } Change;
 Word as_seen(const Source *source, const Word *word, const char **clash);
 int fact_of(const Word *word, Fact fact);
@@ -180,7 +179,7 @@ void self_wrote(Source *file, const char *given, const char *told);
 typedef struct Scope { List names; int parameters; List globals; /* of Global, or NULL, for each name */ } Scope;
 typedef struct { const char *name; Global *global; } Take; /* a shared name, as a file calls it */
 Global *global_of(const Scope *scope, size_t n); /* the shared name that a variable is, or NULL */
-typedef enum { INTEGER, REAL, STRING_VALUE, VARIABLE, LIST_VALUE, CALL, ASSIGN, PICK, LOOP, TIMES, WHILE_LOOP, RULE_LINE, BLOCK } What; /* BLOCK: lines, for a block place */
+typedef enum { INTEGER, REAL, STRING_VALUE, VARIABLE, LIST_VALUE, CALL, BLOCK } What; /* BLOCK: lines, for a block place */
 typedef struct Node Node;
 struct Node {
     What what;

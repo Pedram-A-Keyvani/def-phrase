@@ -69,7 +69,7 @@ static Value text(Writer *w, const char *written) {
 static void set_by(const Scope *scope, List *statements);
 static void set_in(const Scope *scope, Node *node) {
     if (!node) return;
-    if (node->what == ASSIGN || node->what == LOOP || (node->what == CALL && node->naming)) {
+    if (node->what == CALL && node->naming) {
         Global *global = global_of(scope, node->at[0]->variable);
         if (global) global->set_by_words = true;
     }
@@ -101,7 +101,7 @@ static void set(Writer *w, int n, Value value) { /* takes `value` over */
 static bool sets(List *statements, int number);
 static bool node_sets(Node *node, int number) {
     if (!node) return false;
-    if ((node->what == ASSIGN || (node->what == CALL && node->naming)) && node->at[0]->variable == number) return true;
+    if (node->what == CALL && node->naming && node->at[0]->variable == number) return true;
     for (int i = 0; i < node->length; i++)
         if (node_sets(node->at[i], number)) return true;
     return sets(&node->block, number);
@@ -114,58 +114,6 @@ static bool sets(List *statements, int number) {
     return false;
 }
 static const char *truth(Value v) { return plain(v.kinds) ? form("(%s != 0)", v.name) : form("dl_truth(%s)", v.name); }
-
-static void loop(Writer *w, Node *node) {
-    int item = node->at[0]->variable;
-    const char *where = site(w);
-    Value found = emit(w, node->at[1], true);
-    const char *items = owned(w, found, plain(found.kinds) ? ANY : found.kinds); /* kept: the body may set the name it came from */
-    int n = w->next++;
-    if (found.kinds == RANGE) { /* only counting: no values to make */
-        add(&w->out, "for (int64_t first%d = %s.as.range->first, last%d = %s.as.range->last, item%d = first%d;; item%d += last%d >= first%d ? 1 : -1) {\n", n, items, n, items, n, n, n, n, n);
-        set(w, item, (Value){form("item%d", n), false, INT});
-    } else {
-        add(&w->out, "for (size_t at%d = 0, size%d = 0;;) {\ndl_value item%d;\nif (!dl_next(%s, &at%d, &size%d, &item%d, %s)) break;\n", n, n, n, items, n, n, n, where);
-        set(w, item, (Value){form("item%d", n), true, ANY});
-    }
-    Node *after = node->length > 2 ? node->at[2] : NULL; /* what follows the colon */
-    push(&w->open, (void *)items);
-    if (after) release(w, emit(w, after, false));
-    else block(w, &node->block, 0);
-    w->open.length--;
-    /* the name is each item of a list: setting it replaces the item */
-    if (found.kinds != RANGE && (node_sets(after, item) || sets(&node->block, item)))
-        add(&w->out, "dl_replace(%s, at%d - 1, %s);\n", items, n, box(form("v%d", item), variable_kinds(w, item)));
-    if (found.kinds == RANGE) add(&w->out, "if (item%d == last%d) break;\n", n, n);
-    add(&w->out, "}\ndl_drop(%s);\n", items);
-}
-
-/* repeat A0 times, and repeat while A0: what follows the colon, or the lines below, runs each time */
-static void body_of(Writer *w, Node *node) {
-    Node *after = node->length > 1 ? node->at[1] : NULL;
-    if (after) release(w, emit(w, after, false));
-    else block(w, &node->block, 0);
-}
-static void times(Writer *w, Node *node) {
-    const char *where = site(w);
-    Value count = emit(w, node->at[0], false);
-    int n = w->next++;
-    add(&w->out, "int64_t count%d = %s;\n", n, count.kinds == INT ? count.name : form("dl_times(%s, %s)", box(count.name, count.kinds), where));
-    release(w, count);
-    add(&w->out, "for (int64_t again%d = 0; again%d < count%d; again%d++) {\n", n, n, n, n);
-    body_of(w, node);
-    add(&w->out, "}\n");
-}
-static void repeat_while(Writer *w, Node *node) {
-    int n = w->next++;
-    add(&w->out, "for (;;) {\n");
-    Value question = emit(w, node->at[0], false);
-    add(&w->out, "bool go%d = %s;\n", n, truth(question));
-    release(w, question);
-    add(&w->out, "if (!go%d) break;\n", n);
-    body_of(w, node);
-    add(&w->out, "}\n");
-}
 
 /* A library word that calls no def-lang word cannot call itself, so its calls need no
  * count of depth, and it is handed the place that uses it: no cost while running. */
@@ -237,7 +185,6 @@ static bool literal_within(const Node *node, int64_t most) {
 static bool is_name(const Node *node, int n) { return node->what == VARIABLE && node->variable == n; }
 static bool a_step(const Node *node, int n) { /* what a line may set the name n to */
     if (literal_within(node, SMALL_START) || is_name(node, n)) return true;
-    if (node->what == PICK) return a_step(node->at[0], n) && a_step(node->at[2], n);
     if (node->what == CALL && node->word->does == CCODE && !node->naming) { /* `A if Q otherwise B`: what it gives is one of its places */
         unsigned gives = 0;
         for (size_t v = 0; v < node->word->versions.length; v++) gives |= ((const Version *)node->word->versions.at[v])->gives_places;
@@ -255,10 +202,8 @@ static bool a_step(const Node *node, int n) { /* what a line may set the name n 
 static bool lines_only_step(const List *statements, int n);
 static bool only_steps(const Node *node, int n) { /* whether the lines under it set n only by steps */
     if (!node) return true;
-    if (node->what == ASSIGN && node->at[0]->variable == n && !a_step(node->at[1], n)) return false;
-    if (node->what == LOOP && node->at[0]->variable == n) return false;
     if (node->what == CALL && node->naming && node->at[0]->variable == n && !(node->word->set_from > 0 && a_step(node->at[node->word->set_from], n))) return false;
-    for (int i = node->what == ASSIGN || node->what == LOOP || node->naming ? 1 : 0; i < node->length; i++)
+    for (int i = node->naming ? 1 : 0; i < node->length; i++)
         if (!only_steps(node->at[i], n)) return false;
     return lines_only_step(&node->block, n);
 }
@@ -544,69 +489,6 @@ static Value emit(Writer *w, Node *node, bool ranges) {
         }
         return list;
     }
-    case ASSIGN: {
-        Value value = emit(w, node->at[1], false);
-        int n = node->at[0]->variable;
-        Kinds to = variable_kinds(w, n);
-        const char *new = owned(w, value, to);
-        set(w, n, (Value){plain(to) ? new : form("dl_kept(%s)", new), true, to});
-        return (Value){"dl_nothing()", false, NOTHING};
-    }
-    case PICK: { /* A0 if A1 otherwise A2: only the part chosen runs */
-        Value result = fresh(w, kinds, empty(kinds));
-        Answer answer = answered(w->instance, node->at[1]);
-        if (answer == NOT_YET) return result; /* nothing ever gets here */
-        if (answer == YES || answer == NO) {
-            Value part = emit(w, node->at[answer == YES ? 0 : 2], false);
-            add(&w->out, "%s = %s;\n", result.name, owned(w, part, kinds));
-            return result;
-        }
-        Value test = emit(w, node->at[1], false);
-        add(&w->out, "bool b%s = %s;\n", result.name, truth(test));
-        release(w, test);
-        for (int i = 0; i < 2; i++) {
-            add(&w->out, i ? "else {\n" : "if (b%s) {\n", result.name);
-            Value part = emit(w, node->at[i ? 2 : 0], false);
-            add(&w->out, "%s = %s;\n}\n", result.name, owned(w, part, kinds));
-        }
-        return result;
-    }
-    case RULE_LINE: { /* ACTION when QUESTION: the action's value is what the word gives, and it ends */
-        if (w->instance == w->types->instances.at[0]) {
-            const char *when = strstr(w->line->text, " when "), *last = when;
-            while (last && (when = strstr(last + 1, " when "))) last = when;
-            fail(w->line, "`... when ...` is a rule: it gives a word's value and ends the word, so it goes in a word. "
-                          "To run lines only when something holds, ask a question with them indented under it: `%s?`", last ? last + 6 : "QUESTION");
-        }
-        Answer answer = answered(w->instance, node->at[1]);
-        if (answer == NO || answer == NOT_YET) return (Value){"dl_nothing()", false, NOTHING};
-        if (answer != YES) {
-            Value test = emit(w, node->at[1], false);
-            int n = w->next++;
-            add(&w->out, "bool rule%d = %s;\n", n, truth(test));
-            release(w, test);
-            add(&w->out, "if (rule%d) {\n", n);
-        }
-        Value action = emit(w, node->at[0], false);
-        Kinds result = w->instance->result;
-        if (!action.kinds) ;
-        else if (plain(result)) add(&w->out, "result = %s;\n", as(action, result));
-        else add(&w->out, "dl_drop(result);\nresult = %s;\n", owned(w, action, ANY));
-        for (size_t i = w->open.length; i-- > 0;) add(&w->out, "dl_drop(%s);\n", (const char *)w->open.at[i]);
-        add(&w->out, "goto end;\n");
-        if (answer != YES) add(&w->out, "}\n");
-        w->ends = true;
-        return (Value){"dl_nothing()", false, NOTHING};
-    }
-    case LOOP:
-        loop(w, node);
-        return (Value){"dl_nothing()", false, NOTHING};
-    case TIMES:
-        times(w, node);
-        return (Value){"dl_nothing()", false, NOTHING};
-    case WHILE_LOOP:
-        repeat_while(w, node);
-        return (Value){"dl_nothing()", false, NOTHING};
     case BLOCK:
         block(w, &node->block, 0);
         return (Value){"dl_nothing()", false, NOTHING};

@@ -1,12 +1,11 @@
 use lib/languages/def
+use lib/languages/machine
 use lib/console
+use lib/flags
 
-language again
-    hook define WORD
-        WORD["does"] is "repeat"
-        WORD["blocks"] is true
-
-again do COUNT times : BODY
+machine[block BODY] do COUNT times BODY
+    given int
+        for (int64_t again = 0; again < COUNT; again++) BODY
 
 do 2 times
     say "hi"

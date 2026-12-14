@@ -1,3 +1,4 @@
+// `:` is a word of a phrase like any other
 use lib/languages/def
 use lib/console
 
