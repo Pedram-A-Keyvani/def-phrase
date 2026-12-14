@@ -1,0 +1,28 @@
+// a phrase with blocks in its middle: each block is the lines below one of its lines
+use lib/languages/def
+use lib/forms
+use lib/console
+use lib/comparison
+use lib/math
+
+def sized N
+    if N > 2
+        say "big"
+        say N
+    otherwise
+        say "small"
+
+sized 5
+sized 1
+x is 3
+if x = 3
+    say "three"
+otherwise
+    say "not three"
+if 1 = 2
+    say "never"
+otherwise
+    if x > 1
+        say "nested"
+    otherwise
+        say "never either"

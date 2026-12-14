@@ -338,7 +338,7 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
     int k = sure_version(word, given);
     if (k < 0) fail(w->line, "the compiler cannot tell which `given` line of `%s` fits here: add one for `value`", phrase_text(word, 0));
     Version *version = word->versions.at[k];
-    const char *where = site(w);
+    const char *where = NULL; /* made when the C names it */
     Value out = version->gives_places ? fresh(w, result, empty(result)) : (Value){"dl_nothing()", false, NOTHING};
     Text code = {0}, done = {0};
     raw(&code, &version->line->below);
@@ -366,7 +366,7 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
         while (name_char(*end)) end++;
         const char *said = copy(at, end - at);
         at = end;
-        if (!strcmp(said, "where")) { add(&done, "%s", where); continue; }
+        if (!strcmp(said, "where")) { add(&done, "%s", where ? where : (where = site(w))); continue; }
         if (!strcmp(said, "GIVE")) { /* GIVE(PLACE): the place's value is what the word gives */
             const char *open = at, *close;
             while (*open == ' ') open++;
