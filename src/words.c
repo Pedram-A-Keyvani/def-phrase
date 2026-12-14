@@ -1091,7 +1091,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
             }
             if (word->reader && (!reader || strcmp(reader->name, word->reader))) fail(line, "there is no language `%s` that reads a body: one with `hook read`", word->reader);
             if (!reader || !reader->read) fail(line, "no language reads the body of this word: name one with `reads`, like WORD[\"reads\"] is \"def\"");
-            word->read = function_of(loading, reader->read), word->done = function_of(loading, reader->done);
+            word->read = function_of(loading, reader->read), word->done = function_of(loading, language->done ? language->done : reader->done);
         }
         if (word->reads == BODY_VERSIONS && !language->body) read_versions(word); /* the kernel reads C versions itself */
         word->number = program->words.length;

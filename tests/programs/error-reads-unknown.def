@@ -1,0 +1,8 @@
+use lib/console
+
+language snake
+    hook define WORD
+        WORD["reads"] is "python"
+
+snake double NUMBER
+    return NUMBER * 2

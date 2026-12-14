@@ -105,5 +105,8 @@ check find-parts-alone "no split by" sh -c '"$0" find "ask for a bill amount and
 # a place no word fills keeps its name, and little words between a phrase's words are passed
 check find-blank "write books to file PATH" "$deflang" find "save the books to a file" finder
 check find-moved-not-value "lines of file PATH" "$deflang" find "read the lines of the file" finder
+# a command the kernel does not know goes to the language that reads the program's lines
+check language-command "lines of file PATH" "$deflang" find "the lines of a file" finder
+check no-command "there is no command \`deflang hello\`: the language def reads this program with has none" "$deflang" hello finder
 echo "$total package checks, $failed failed"
 [ $failed = 0 ]

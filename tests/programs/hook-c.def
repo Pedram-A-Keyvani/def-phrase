@@ -1,0 +1,13 @@
+use lib/console
+use lib/statements
+
+// C that the hooks of this file share
+c for hooks
+    static const char *loudly(const char *text) { return form("say %s", text); }
+
+statement shout
+    words shout WORDS
+    hook line
+        push(&self->replace, line_of(self->line, loudly(self->args[0])));
+
+shout 7
