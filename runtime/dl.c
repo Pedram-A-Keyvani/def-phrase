@@ -331,7 +331,7 @@ void dl_free(dl_value v) {
         if (v.as.stream->done) v.as.stream->done(v.as.stream);
         dl_drop(dl_of_text(v.as.stream->whole));
         free(v.as.stream);
-    }    else if (v.tag == DL_LIST) {
+    } else if (v.tag == DL_LIST) {
         dl_list l = v.as.list;
         if (l->kind == DL_PIECE) dl_drop(dl_of_text(l->whole));
         else if (l->kind == DL_MIXED) for (size_t i = 0; i < l->length; i++) dl_drop(l->items.mixed[i]);
