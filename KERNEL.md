@@ -220,6 +220,18 @@ the entry, like `NAMES`. A hook of only fact lines is done by the kernel, with n
 
 These are set in a `hook define WORD` of a language, a modifier or a flag.
 
+| Fact | VALUE | Says |
+|---|---|---|
+| [`WORD["reads"]`](#wordreads) | a language's name, `"c"` or `"nothing"` | who reads the word's body |
+| [`WORD["block"]`](#wordblock) | place names, added | places that take the lines indented under the line |
+| [`WORD["later"]`](#wordlater) | place names, added | places worked out where the word's C uses them |
+| [`WORD["decides"]`](#worddecides) | a place name | the question that picks which later place runs |
+| [`WORD["ends"]`](#wordends) | `true` or `false` | the word may end the word it is in |
+| [`WORD["naming"]`](#wordnaming) | `true` or `false` | the first place takes a variable's name |
+| [`WORD["literal"]`](#wordliteral) | words, added | words in capitals that are part of the phrase |
+| [`WORD["inside"]`](#wordinside) | words, added | the phrases this one is read inside |
+| [`WORD["one for each"]`](#wordone-for-each) | `"NAMES in [ITEM, ITEM]"` | the word is made once for each item |
+
 #### `WORD["reads"]`
 
 Who reads the word's body. VALUE is one of:
@@ -405,6 +417,12 @@ Output: `5000`, then `2.5`. The flag `for` sets `WORD["one for each"]` to `"UNIT
 ### A statement line's facts
 
 These are set in a `hook line LINE` of a statement.
+
+| Fact | VALUE | Says |
+|---|---|---|
+| [`LINE["shared c"]`](#lineshared-c) | `true` | the lines under it are C the program's words share |
+| [`LINE["hook c"]`](#linehook-c) | `true` | the lines under it are C this file's hooks share |
+| [any other `LINE["FACT"]`](#any-other-linefact) | anything | for the language that reads the program's lines |
 
 #### `LINE["shared c"]`
 
