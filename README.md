@@ -102,7 +102,7 @@ A package is a folder with a `package.txt`, in a git repository. A version is a 
 ```
 // my-app/package.txt
 start my-app.def
-needs github.com/Pedram-A-Keyvani/deflang-lib v0.9.0 as lib
+needs github.com/Pedram-A-Keyvani/deflang-lib v0.10.0 as lib
 ```
 
 - `start FILE` is the file the app begins in. A package without it is a library.
