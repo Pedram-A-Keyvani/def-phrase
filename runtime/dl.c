@@ -191,12 +191,13 @@ dl_table dl_table_new(void) {
     return t;
 }
 static size_t slot(dl_table t, dl_text name) { /* where `name` is, or the empty slot it would take; a slot holds a place + 1 */
-    size_t i = hash(name) & (t->slot_count - 1);
+    uint64_t h = hash(name); /* a key in a table has its hash kept, so another key is mostly told apart by it */
+    size_t i = h & (t->slot_count - 1);
     for (;;) {
         uint32_t n = t->slots[i];
         if (!n) return i;
         dl_text key = t->keys[n - 1];
-        if (key == name || (key->length == name->length && !memcmp(key->at, name->at, name->length))) return i;
+        if (key == name || (key->hash == h && key->length == name->length && !memcmp(key->at, name->at, name->length))) return i;
         i = (i + 1) & (t->slot_count - 1);
     }
 }
@@ -293,6 +294,11 @@ dl_value dl_copied(dl_value v) {
         return dl_of_list(list);
     }
     if (v.tag == DL_TABLE) {
+        if (v.as.table->count == 1) { /* nobody else holds it: it is its own, unless it holds a list or table */
+            size_t i = 0;
+            while (i < v.as.table->length && v.as.table->values[i].tag != DL_LIST && v.as.table->values[i].tag != DL_TABLE && v.as.table->values[i].tag != DL_RANGE) i++;
+            if (i == v.as.table->length) return v;
+        }
         dl_table table = dl_table_new();
         for (size_t i = 0; i < v.as.table->length; i++) dl_table_set(table, v.as.table->keys[i], dl_kept(dl_keep(v.as.table->values[i])));
         dl_drop(v);
@@ -362,8 +368,7 @@ static void write_value(FILE *out, dl_value v, bool inside) {
     default: if (inside) fputs("nothing", out);
     }
 }
-dl_text dl_shown(dl_value v) {
-    if (v.tag == DL_TEXT) { dl_keep(v); return v.as.text; }
+dl_text dl_shown_made(dl_value v) {
     /* a number needs no stream */
     if (v.tag == DL_INT || v.tag == DL_FLOAT) {
         char s[DL_NUMBER_ROOM];

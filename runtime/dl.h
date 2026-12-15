@@ -64,7 +64,11 @@ static inline void dl_need(dl_value v, const dl_site *where, const char *name) {
 dl_text dl_text_new(const char *data, size_t length); /* a new reference */
 dl_text dl_text_part(dl_text of, size_t from, size_t length);
 dl_value dl_fixed(const char *data, size_t length);   /* a text written in the program */
-dl_text dl_shown(dl_value v);                         /* as `say` prints it; a new reference */
+dl_text dl_shown_made(dl_value v);                    /* dl_shown of what is not a text */
+static inline dl_text dl_shown(dl_value v) {           /* as `say` prints it; a new reference */
+    if (v.tag == DL_TEXT) { ++v.as.text->count; return v.as.text; }
+    return dl_shown_made(v);
+}
 
 /* ---- lists */
 dl_list dl_list_new(void);
