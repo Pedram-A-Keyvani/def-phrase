@@ -494,6 +494,8 @@ static List named(const Line *line, const char *name) {
     return search.files;
 }
 static void use(Loading *loading, Line *line, const char *name) {
+    Tokens written = tokens_of(line, name); /* without a comment at its end */
+    if (written.length) name = copy(name, written.at[written.length - 1].at + written.at[written.length - 1].length);
     /* `use NAME from FILE`, `use NAME as OTHER from FILE`: one shared name of the file, no words */
     const char *from = strstr(name, " from ");
     if (from) {

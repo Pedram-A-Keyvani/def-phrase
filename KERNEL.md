@@ -585,6 +585,8 @@ A file with `use lib/kernel as self` can read the language as a table while comp
 - `"c"` and `"nothing"` as values of `WORD["reads"]`
 - `kernel` as a package name, and `A0` to `A7` as place names
 - `( ) [ ] ,` are never part of a phrase
+- `//` starts a comment, to the end of the line, on every line but inside a text; so it is never
+  part of a phrase either
 - in the C of a word that holds lines: `GIVE`, `END`, `SET`, `SETS` and `where`
 
 `def`, `machine`, `is` and `say` are not reserved. Neither is def-lang.
