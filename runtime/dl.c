@@ -202,12 +202,12 @@ void dl_replace(dl_value list, size_t n, dl_value item) {
 }
 
 /* ---- tables */
-static uint64_t hash(dl_text t) { /* kept in the text: a word met again is not read again */
-    if (t->hash) return t->hash;
+__attribute__((noinline)) static uint64_t hash_made(dl_text t) {
     uint64_t h = 14695981039346656037u;
     for (size_t i = 0; i < t->length; i++) h = (h ^ (unsigned char)t->at[i]) * 1099511628211u;
     return t->hash = h | 1;
 }
+static inline uint64_t hash(dl_text t) { return t->hash ? t->hash : hash_made(t); } /* kept in the text: a word met again is not read again */
 dl_table dl_table_new(void) {
     dl_table t = pool_take(&tables);
     *t = (struct dl_table_object){.count = 1, .room = DL_INLINE};
@@ -215,19 +215,29 @@ dl_table dl_table_new(void) {
     dl_live++;
     return t;
 }
-static size_t slot(dl_table t, dl_text name) { /* where `name` is, or the empty slot it would take; a slot holds a place + 1 */
-    uint64_t h = hash(name); /* a key in a table has its hash kept, so another key is mostly told apart by it */
-    size_t i = h & (t->slot_count - 1);
+/* where `name` is, or the empty slot it would take, from slot i on; a slot holds a place + 1 */
+__attribute__((noinline)) static size_t search(dl_table t, dl_text name, uint64_t h, size_t i) {
     for (;;) {
         uint32_t n = t->slots[i];
         if (!n) return i;
-        dl_text key = t->keys[n - 1];
+        dl_text key = t->keys[n - 1]; /* a key in a table has its hash kept, so another key is mostly told apart by it */
         if (key == name || (key->hash == h && key->length == name->length && !memcmp(key->at, name->at, name->length))) return i;
         i = (i + 1) & (t->slot_count - 1);
     }
 }
-/* a name is often looked at and then set (`has`, `at`, `put`): the one found last needs no search */
-static bool again(dl_table t, dl_text name) { return t->last < t->length && t->keys[t->last] == name; }
+/* Most often the name is the very text that is there, in the first slot it could take: that is
+ * found without a search. */
+static inline size_t slot(dl_table t, dl_text name) {
+    uint64_t h = hash(name);
+    size_t i = h & (t->slot_count - 1);
+    uint32_t n = t->slots[i];
+    if (n && t->keys[n - 1] == name) return i;
+    return search(t, name, h, i);
+}
+/* A name is often looked at and then set (`has`, `at`, `put`): the one found last needs no search.
+ * A table never loses a name, so `last` is always one of its places, or 0 in an empty table, whose
+ * first key is NULL. */
+static bool again(dl_table t, dl_text name) { return t->keys[t->last] == name; }
 /* A table that holds its names in itself has no slots: it reads them all. Its finding and setting
  * are out of the way of a table with slots, whose are inlined where they are used. */
 static size_t read_all(dl_table t, dl_text name) { /* where `name` is, or the length */
@@ -265,6 +275,7 @@ const dl_value *dl_table_find(dl_table t, dl_text name) {
     t->last = n - 1;
     return &t->values[t->last];
 }
+__attribute__((noinline)) static void set_other(dl_table t, dl_text name, dl_value value);
 void dl_table_set(dl_table t, dl_text name, dl_value value) {
     if (again(t, name)) {
         dl_value old = t->values[t->last];
@@ -272,10 +283,14 @@ void dl_table_set(dl_table t, dl_text name, dl_value value) {
         dl_drop(old);
         return;
     }
+    set_other(t, name, value);
+}
+/* setting a name other than the one found last */
+static void set_other(dl_table t, dl_text name, dl_value value) {
     if (!t->slot_count && set_inside(t, name, value)) return;
-    if (t->length + 1 >= t->slot_count / 2) {
+    if (t->length + 1 >= t->slot_count / 4) { /* a quarter full at most: a name is mostly in the first slot it could take */
         if (t->length >= UINT32_MAX / 4) dl_error(NULL, "out of memory");
-        t->slot_count = t->slot_count ? t->slot_count * 2 : 16;
+        t->slot_count = t->slot_count ? t->slot_count * 2 : 32;
         free(t->slots);
         t->slots = dl_allocate(NULL, t->slot_count, sizeof *t->slots);
         memset(t->slots, 0, t->slot_count * sizeof *t->slots);
