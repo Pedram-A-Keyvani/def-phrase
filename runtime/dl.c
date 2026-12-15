@@ -85,8 +85,8 @@ dl_value dl_fixed(const char *data, size_t length) { /* the program holds it to 
     dl_live--;
     return dl_of_text(t);
 }
-/* Tables are one size and can come in great numbers, as the rows of a list: they have their own
- * spares, cut from blocks. (Lists and ranges are few: in a pool, the loops that fill them ran
+/* Tables, and the small blocks of their names, are a few sizes and can come in great numbers, as
+ * the rows of a list: they have their own spares, cut from blocks. (Lists and ranges are few: in a pool, the loops that fill them ran
  * slower.) Under memory checkers each is its own allocation. */
 typedef struct { size_t size; void *spare; /* chained through each one's first bytes */ } dl_pool;
 #ifdef __SANITIZE_ADDRESS__
@@ -208,10 +208,26 @@ __attribute__((noinline)) static uint64_t hash_made(dl_text t) {
     return t->hash = h | 1;
 }
 static inline uint64_t hash(dl_text t) { return t->hash ? t->hash : hash_made(t); } /* kept in the text: a word met again is not read again */
+/* A table's names, and then their values, are one block: of room for 1 name, then 4, then twice as
+ * many each time. A table of one name, as each row of a list often is, is small. */
+static dl_pool rooms_of_1 = {sizeof(dl_text) + sizeof(dl_value), NULL}, rooms_of_4 = {4 * (sizeof(dl_text) + sizeof(dl_value)), NULL};
+static dl_text no_keys[1]; /* an empty table's, where `again` finds nothing */
+static void block_give(dl_text *block, size_t room) {
+    if (room == 1) pool_give(&rooms_of_1, block);
+    else if (room == 4) pool_give(&rooms_of_4, block);
+    else if (room) free(block);
+}
+__attribute__((noinline)) static void grow(dl_table t) { /* a table with a full block, not an empty one */
+    size_t room = t->room == 1 ? 4 : t->room * 2;
+    dl_text *keys = room == 4 ? pool_take(&rooms_of_4) : dl_allocate(NULL, room, sizeof(dl_text) + sizeof(dl_value));
+    dl_value *values = (dl_value *)(keys + room);
+    memcpy(keys, t->keys, t->length * sizeof *keys), memcpy(values, t->values, t->length * sizeof *values);
+    block_give(t->keys, t->room);
+    t->keys = keys, t->values = values, t->room = room;
+}
 dl_table dl_table_new(void) {
     dl_table t = pool_take(&tables);
-    *t = (struct dl_table_object){.count = 1, .room = DL_INLINE};
-    t->keys = t->inline_keys, t->values = t->inline_values;
+    *t = (struct dl_table_object){.count = 1, .keys = no_keys};
     dl_live++;
     return t;
 }
@@ -238,8 +254,8 @@ static inline size_t slot(dl_table t, dl_text name) {
  * A table never loses a name, so `last` is always one of its places, or 0 in an empty table, whose
  * first key is NULL. */
 static bool again(dl_table t, dl_text name) { return t->keys[t->last] == name; }
-/* A table that holds its names in itself has no slots: it reads them all. Its finding and setting
- * are out of the way of a table with slots, whose are inlined where they are used. */
+/* A table of a few names has no slots: it reads them all. Its finding and setting are out of the
+ * way of a table with slots, whose are inlined where they are used. */
 static size_t read_all(dl_table t, dl_text name) { /* where `name` is, or the length */
     for (size_t i = 0; i < t->length; i++) {
         dl_text key = t->keys[i];
@@ -262,6 +278,8 @@ __attribute__((noinline)) static bool set_inside(dl_table t, dl_text name, dl_va
         return true;
     }
     if (t->length == DL_INLINE) return false;
+    if (!t->room) t->keys = pool_take(&rooms_of_1), t->values = (dl_value *)(t->keys + 1), t->room = 1; /* its first name */
+    else if (t->length == t->room) grow(t);
     dl_keep(dl_of_text(name));
     t->keys[t->length] = name;
     t->values[t->length++] = value;
@@ -304,13 +322,7 @@ static void set_other(dl_table t, dl_text name, dl_value value) {
         dl_drop(old);
         return;
     }
-    if (t->length == t->room) {
-        bool inside = t->keys == t->inline_keys;
-        t->room *= 2;
-        t->keys = dl_allocate(inside ? NULL : t->keys, t->room, sizeof *t->keys);
-        t->values = dl_allocate(inside ? NULL : t->values, t->room, sizeof *t->values);
-        if (inside) memcpy(t->keys, t->inline_keys, sizeof t->inline_keys), memcpy(t->values, t->inline_values, sizeof t->inline_values);
-    }
+    if (t->length == t->room) grow(t);
     dl_keep(dl_of_text(name));
     t->keys[t->length] = name;
     t->values[t->length] = value;
@@ -342,7 +354,7 @@ void dl_free(dl_value v) {
     } else {
         dl_table t = v.as.table;
         for (size_t i = 0; i < t->length; i++) { dl_drop(dl_of_text(t->keys[i])); dl_drop(t->values[i]); }
-        if (t->keys != t->inline_keys) free(t->keys), free(t->values);
+        block_give(t->keys, t->room);
         free(t->slots);
         pool_give(&tables, t);
     }
