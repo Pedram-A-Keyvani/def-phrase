@@ -1,4 +1,4 @@
-doc-mistake.def, line 8: def-lang shows a value with `say`: `say 5`
+doc-mistake.def, line 8: def-phrase shows a value with `say`: `say 5`
     print 5
     ^^^^^
     did you mean:

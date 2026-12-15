@@ -3,6 +3,6 @@ use lib/console
 
 mistake print WORDS
     write say WORDS
-    because def-lang shows a value with `say`
+    because def-phrase shows a value with `say`
 
 print 5

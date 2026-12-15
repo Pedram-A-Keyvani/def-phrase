@@ -1,5 +1,5 @@
 /* Files become lines, indented lines go under the line above them, and a line
- * becomes tokens when someone reads it as def-lang. */
+ * becomes tokens when someone reads it as def-phrase. */
 #include "def-phrase.h"
 #include <errno.h>
 #include <stdarg.h>

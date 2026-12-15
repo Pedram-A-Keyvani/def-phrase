@@ -1,8 +1,8 @@
 # The kernel
 
 The kernel is the part of def-phrase that every language shares. It reads `use` and five words
-for declaring entries, and it turns a tree of calls into C. Everything else, including def-lang
-itself, comes from libraries.
+for declaring entries, and it turns a tree of calls into C. Everything else, including the
+language `def` itself, comes from libraries.
 
 Every example on this page is a test (`tests/programs/doc-*.def`), so the outputs shown are real.
 The examples use a library called `lib` for everyday words such as `say`, `+` and `def`.
@@ -25,7 +25,7 @@ set **facts**: `WORD["FACT"] is VALUE`.
 
 1. **Write a hook with facts first.** `WORD["naming"] is true` is done by the kernel itself, with
    nothing run or compiled.
-2. **Use def-lang for more**, when a hook must decide something. It runs while compiling.
+2. **Use def-phrase for more**, when a hook must decide something. It runs while compiling.
 3. **Use C only when you must**, for example to make new lines or to write a reader.
 4. **Put library behavior in a library.** Change the kernel only for something no hook can do.
 5. **Never make the app slower.** Hooks cost compile time, never app time.
@@ -157,7 +157,7 @@ use lib/console
 
 mistake print WORDS
     write say WORDS
-    because def-lang shows a value with `say`
+    because def-phrase shows a value with `say`
 
 print 5
 ```
@@ -165,7 +165,7 @@ print 5
 The compiler stops with:
 
 ```
-doc-mistake.def, line 8: def-lang shows a value with `say`: `say 5`
+doc-mistake.def, line 8: def-phrase shows a value with `say`: `say 5`
     print 5
     ^^^^^
     did you mean:
@@ -188,18 +188,18 @@ An entry's name is how it is written: `statement helpers` is written `helpers`, 
 
 | Hook | In | Runs when | Written in |
 |---|---|---|---|
-| `hook define WORD` | language, modifier, flag | a word is made | facts, or def-lang |
+| `hook define WORD` | language, modifier, flag | a word is made | facts, or def-phrase |
 | `hook define` | language, modifier, flag | a word is made | C |
-| `hook body WORD` | language | a word's body is known | def-lang, which writes the body |
+| `hook body WORD` | language | a word's body is known | def-phrase, which writes the body |
 | `hook body` | language | a word's body is known | C |
-| `hook line LINE` | statement | its line is read | facts, or def-lang |
+| `hook line LINE` | statement | its line is read | facts, or def-phrase |
 | `hook line` | statement | its line is read | C |
 | `hook read` | language | a word's body is read into a tree | C |
 | `hook lines` | language | a program's own lines are read into a tree | C |
 | `hook done` | language | a tree is made, to check or change it | C |
 | `hook command` | language | `def-phrase COMMAND` is one the kernel does not know | C |
 
-With a NAME in capitals (`WORD`, `LINE`), the hook is written in def-lang and NAME is the table
+With a NAME in capitals (`WORD`, `LINE`), the hook is written in def-phrase and NAME is the table
 of the word or the line. Without one, it is C. When a word is made, the hooks run in order: the
 language's, then the modifiers', then the flags'.
 
@@ -488,8 +488,8 @@ them in any language, and its reader reads them like any other word.
 
 There are two ways to add a whole language.
 
-**1. Write its body as def-lang, while compiling.** A `hook body WORD` in def-lang gets the body
-in `WORD["text"]` and the places in `WORD["places"]`, and adds def-lang lines to `WORD["lines"]`.
+**1. Write its body as def-phrase, while compiling.** A `hook body WORD` in def-phrase gets the body
+in `WORD["text"]` and the places in `WORD["places"]`, and adds def-phrase lines to `WORD["lines"]`.
 The library's `template` language does this:
 
 ```
@@ -513,12 +513,12 @@ Dear Ada,
 See you soon.
 ```
 
-While compiling, the body becomes one def-lang line that joins the text and the values. The app
+While compiling, the body becomes one def-phrase line that joins the text and the values. The app
 is as fast as if you had written that line yourself.
 
-**2. Bring a reader, in C.** This is how def-lang itself is made:
+**2. Bring a reader, in C.** This is how the language `def` is made:
 
-| Hook | def-lang's |
+| Hook | def-phrase's |
 |---|---|
 | `hook read` | reads a word's lines into a tree |
 | `hook lines` | reads a program's own lines |
@@ -607,7 +607,7 @@ A file with `use lib/kernel as self` can read the language as a table while comp
   part of a phrase either
 - in the C of a word that holds lines: `GIVE`, `END`, `SET`, `SETS` and `where`
 
-`def`, `machine`, `is` and `say` are not reserved. Neither is def-lang.
+`def`, `machine`, `is` and `say` are not reserved. Neither is the language `def`.
 
 ## Changing the kernel
 

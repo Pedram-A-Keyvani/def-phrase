@@ -7,7 +7,7 @@
 #include <errno.h>
 #include <stdint.h>
 
-typedef struct { Program *program; Types *types; Instance *instance; Text out, fixed, setup; Line *line; int next, site, texts; bool through; bool calls; /* the line being written calls a def-lang word */
+typedef struct { Program *program; Types *types; Instance *instance; Text out, fixed, setup; Line *line; int next, site, texts; bool through; bool calls; /* the line being written calls a def-phrase word */
                  List open; /* the lists that the loops being written hold */ const Node *root; /* the line's */ bool ends; /* a rule ends the word */ } Writer;
 typedef struct { const char *name; bool owned; Kinds kinds; } Value;
 
@@ -115,7 +115,7 @@ static bool sets(List *statements, int number) {
 }
 static const char *truth(Value v) { return plain(v.kinds) ? form("(%s != 0)", v.name) : form("dl_truth(%s)", v.name); }
 
-/* A library word that calls no def-lang word cannot call itself, so its calls need no
+/* A library word that calls no def-phrase word cannot call itself, so its calls need no
  * count of depth, and it is handed the place that uses it: no cost while running. */
 static bool calls_def(const Node *node) {
     if (!node) return false;
@@ -131,7 +131,7 @@ static bool through(Writer *w, const Instance *instance) {
     return !reaches_def(&instance->body->lines);
 }
 
-/* a def-lang word: straight to the function for the kinds, or a choice by the tags */
+/* a def-phrase word: straight to the function for the kinds, or a choice by the tags */
 static Value call(Writer *w, Node *node, Value *values, Kinds result) {
     Word *word = node->word;
     Kinds given[8];
@@ -579,7 +579,7 @@ static void undeclare(Writer *w) {
 static const char *signature(Writer *w, Instance *instance) {
     Text out = {0};
     bool handed = through(w, instance);
-    /* a word that calls no def-lang word is small and cannot recurse: the caller takes it in */
+    /* a word that calls no def-phrase word is small and cannot recurse: the caller takes it in */
     add(&out, "static %s%s f%d(%s", thin(w->program, instance->word) ? "inline " : "", held(instance->result), instance->number, handed ? "const dl_site *where" : "");
     for (int n = 0; n < instance->word->takes; n++) add(&out, "%s%s v%d", n || handed ? ", " : "", held(instance->given[n]), n);
     add(&out, "%s)", instance->word->takes || handed ? "" : "void");

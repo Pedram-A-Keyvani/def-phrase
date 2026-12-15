@@ -1,4 +1,4 @@
-/* The def-lang compiler: reads a program and its libraries, and writes C.
+/* The def-phrase compiler: reads a program and its libraries, and writes C.
  * Everything it allocates lives until it exits, so nothing is ever freed twice
  * or used after being freed. */
 #ifndef DEF_PHRASE_H
@@ -52,7 +52,7 @@ Tokens tokens_of(const Line *line, const char *text);
 struct Hook; /* below: what a library's hook is given */
 struct Node;
 typedef enum { TREE, CCODE } Does; /* a word of lines, or of C */
-typedef enum { BODY_NONE, BODY_WORDS, BODY_VERSIONS } BodyKind; /* how a word's body is read: not at all, as def-lang lines, or as C versions */
+typedef enum { BODY_NONE, BODY_WORDS, BODY_VERSIONS } BodyKind; /* how a word's body is read: not at all, as def-phrase lines, or as C versions */
 /* what the compiler knows about a question without running it */
 typedef enum { ASKS_NOTHING, ASKS_KIND, ASKS_AND, ASKS_OR, ASKS_NOT } Answers;
 /* among: the kinds a value is one of; gives_places: `gives VALUE or OTHER`, the places whose value
@@ -121,7 +121,7 @@ typedef struct Program {
 typedef struct { Tokens words; const char *write, *because; struct Source *home; } Mistake;
 /* an entry, as declared: `starts`, the words a line of it starts with; `reads_lines`, a language with
  * `hook lines`; for a statement, how it is written (`words`, and its names in capitals) and the facts
- * its hook in def-lang sets: `facts` holds a fact, then its value, as the hook wrote them. A fact
+ * its hook in def-phrase sets: `facts` holds a fact, then its value, as the hook wrote them. A fact
  * the kernel does not know is for the language that reads the line. */
 typedef struct { const char *kind, *name; struct Source *home; const char *starts; bool reads_lines; Tokens words; const char *names[8]; List facts; } Declared;
 /* a name that words share while the app runs: one C variable */
@@ -210,8 +210,8 @@ Body *read_all(Program *program); /* reads every body; gives the program's own *
 void count_uses(const Program *program, const struct Body *main, int *uses); /* how often each word is used, by its number */
 bool is_template(const Word *word); /* takes words as written and speaks of self: read for each use */
 Kinds kinds_of(const Instance *instance, const Node *node);
-bool reaches_def(const List *statements); /* whether the lines, or those below them, call a def-lang word */
-bool thin(Program *program, Word *word);  /* a def-lang word that calls no other: one function for any kinds */
+bool reaches_def(const List *statements); /* whether the lines, or those below them, call a def-phrase word */
+bool thin(Program *program, Word *word);  /* a def-phrase word that calls no other: one function for any kinds */
 /* a question about kinds: yes, no, only the app knows, nothing reaches it yet, or not such a question */
 typedef enum { NO, YES, AT_RUN, NOT_YET, NOT_ASKED } Answer;
 Answer answered(const Instance *instance, const Node *node);
@@ -231,7 +231,7 @@ char *report(const Types *types); /* what was worked out, to be read */
 /* emit.c */
 char *translate(Program *program);
 
-/* comptime.c: def-lang that runs while compiling */
+/* comptime.c: def-phrase that runs while compiling */
 Line *line_of(const Line *where, const char *text);
 /* what `lines` say, run with `self` made of the records of `state`; `program->told` is set */
 const char *compile_time(Program *program, const Line *where, List lines, const char *state);

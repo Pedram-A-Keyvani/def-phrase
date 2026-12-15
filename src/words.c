@@ -11,7 +11,7 @@
 #include <unistd.h>
 
 /* One hook: C that is compiled when first needed, together with the others not yet compiled; or
- * def-lang, with `name` the table of the word being made (`hook define WORD`). */
+ * def-phrase, with `name` the table of the word being made (`hook define WORD`). */
 typedef struct { Line *code; int id; HookFunction function; const char *name; const char **arguments; } Slot;
 typedef struct {
     const char *kind, *name; /* `language`, `modifier`, `statement`, `flag` or `mistake`; one or more words */
@@ -208,7 +208,7 @@ static void run(Loading *loading, Slot *slot, Hook *hook) {
 }
 
 /* ---- the entries a library declares */
-/* `hook MOMENT`, alone on its line, with its C below; or `hook define NAME`, with def-lang below */
+/* `hook MOMENT`, alone on its line, with its C below; or `hook define NAME`, with def-phrase below */
 static bool is_hook(Line *line, const char *moment, const char **name) {
     const char *rest, *hook = form("hook %s", moment);
     *name = NULL;
@@ -216,17 +216,17 @@ static bool is_hook(Line *line, const char *moment, const char **name) {
     if (!starts(line->text, hook, &rest)) return false;
     Tokens said = tokens_of(line, rest);
     if ((!strcmp(moment, "define") || !strcmp(moment, "line") || !strcmp(moment, "body")) && said.length == 1 && is_argument(said.at[0]) && !is_slot(rest, NULL)) { *name = rest; return true; }
-    fail(line, "a hook line is `hook define`, `hook body`, `hook line`, `hook read`, `hook lines`, `hook done` or `hook command` with its C below, or `hook define NAME`, `hook body NAME` or `hook line NAME` with def-lang below");
+    fail(line, "a hook line is `hook define`, `hook body`, `hook line`, `hook read`, `hook lines`, `hook done` or `hook command` with its C below, or `hook define NAME`, `hook body NAME` or `hook line NAME` with def-phrase below");
 }
 static Slot *slot_of(Loading *loading, Line *line, const char *name, const char **arguments) {
     Slot *slot = take(sizeof *slot);
     slot->code = line, slot->name = name, slot->arguments = arguments;
     slot->id = loading->slots++;
-    if (!line->below.length) fail(line, name ? "a hook needs its def-lang below it" : "a hook needs its C below it");
+    if (!line->below.length) fail(line, name ? "a hook needs its def-phrase below it" : "a hook needs its C below it");
     if (!name) push(&loading->pending, slot);
     return slot;
 }
-/* the facts a statement's hook in def-lang sets to what it took (`LINE["prefer"] is "FILES"`), kept
+/* the facts a statement's hook in def-phrase sets to what it took (`LINE["prefer"] is "FILES"`), kept
  * with the entry: a language's reader can then know such a line wherever it is written */
 static List facts_of(const Entry *entry) {
     List facts = {0};
@@ -586,7 +586,7 @@ static List spliced(List lines, size_t at, List with) {
     return out;
 }
 
-/* A def-lang word `W... (A0 as written)` that speaks of `self` is a modifier: in front of a
+/* A def-phrase word `W... (A0 as written)` that speaks of `self` is a modifier: in front of a
  * definition, it runs while compiling, with A0 the table of what is being made. */
 static Word *modifier_word(Program *program, const Line *line, const char *text, const char **rest) {
     for (size_t i = 0; i < program->words.length; i++) {
@@ -636,7 +636,7 @@ static void body_text(Text *out, const List *lines, int margin) {
         body_text(out, &line->below, margin);
     }
 }
-/* how a word's body is read, as a hook in def-lang names it */
+/* how a word's body is read, as a hook in def-phrase names it */
 static void facts(Text *out, int depth, const Source *source, const Word *original, bool made) {
     const char *clash;
     Word as = as_seen(source, original, &clash), *word = &as;
@@ -842,7 +842,7 @@ static void one_for_each(Hook *hook, const char *said) {
         push(&hook->replace, made);
     }
 }
-/* what the kernel does for a fact that a hook in def-lang sets */
+/* what the kernel does for a fact that a hook in def-phrase sets */
 static void set_said(Hook *hook, const Line *line, const char *fact, const char *value, bool adding) {
     bool yes = !strcmp(value, "1");
     if (!hook->word) { /* a statement's line */
@@ -873,7 +873,7 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
     else if (!strcmp(fact, "one for each") && !adding) one_for_each(hook, value);
     else if (adding || !set_fact(hook->word, fact, value)) fail(line, "a word has no fact `%s` that can be set to `%s`", fact, value);
 }
-/* A hook in def-lang: NAME is the table of the word being made, or of a statement's line, and
+/* A hook in def-phrase: NAME is the table of the word being made, or of a statement's line, and
  * the names in capitals of `words` are what they took. Lines that only set facts the kernel does itself, so the words a
  * library is written with can be declared so; anything else runs while compiling, in a file that
  * uses the kernel. */
@@ -888,7 +888,7 @@ static void run_def_hook(Loading *loading, Slot *slot, Hook *hook) {
         return;
     }
     const char *kernel = slot->code->source->kernel;
-    if (!hook->word) fail(slot->code, "a statement's hook in def-lang only sets facts, like `%s[\"shared c\"] is true`", slot->name);
+    if (!hook->word) fail(slot->code, "a statement's hook in def-phrase only sets facts, like `%s[\"shared c\"] is true`", slot->name);
     if (!kernel) fail(slot->code, "a hook that does more than set facts runs while compiling: its file needs `use kernel`");
     List body = {0};
     for (size_t i = 0; i < lines->length; i++) {

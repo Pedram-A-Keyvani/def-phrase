@@ -1,8 +1,8 @@
 # def-phrase
 
 def-phrase is a small kernel, written in C, that compiles programs into one native app. It is an
-umbrella for languages: it has no words of its own. The words, and even the language def-lang,
-come from libraries. The examples use one called `lib`.
+umbrella for languages: it has no words of its own. The words, and even the language `def`
+that programs are written in, come from libraries. The examples use one called `lib`.
 
 ```
 use lib/languages/def
@@ -53,7 +53,7 @@ Step 2 is what makes the app fast, and it is the same for every language.
 ## Guidelines
 
 1. **A file sees what it uses.** A file reads its own words and the words of the files it `use`s,
-   not what those files use in turn. That goes for languages too: a program written in def-lang
+   not what those files use in turn. That goes for languages too: a program written in def-phrase
    says `use lib/languages/def`, even when its other libraries use it already. Name the one
    language file you write with: `lib/languages/def`, `lib/languages/machine`, not the whole folder.
 2. **Every word comes from a library.** `def`, `say`, `is` and `+` are all library words.
@@ -85,7 +85,7 @@ current folder.
 | `def-phrase list PROGRAM` | lists the packages and their versions |
 | `def-phrase --version` | says which kernel this is |
 
-Any other command belongs to the program's language. def-lang has these:
+Any other command belongs to the program's language. def-phrase has these:
 
 | Command | Does |
 |---|---|

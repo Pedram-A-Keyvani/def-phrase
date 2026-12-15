@@ -1,4 +1,4 @@
-/* def-lang: `run` and `build` translate a program to C and compile it with gcc. */
+/* def-phrase: `run` and `build` translate a program to C and compile it with gcc. */
 #include "def-phrase.h"
 #include <stdio.h>
 #include <stdlib.h>

@@ -1,4 +1,4 @@
-/* Running def-lang while compiling. The lines are built into a program by the same compiler,
+/* Running def-phrase while compiling. The lines are built into a program by the same compiler,
  * run, and what they say comes back; there is no second implementation of the language.
  * `self` is an ordinary table there: every run starts with the lines that fill it.
  * The work is done in a child, so nothing the compiler holds is touched, and what a program
@@ -46,7 +46,7 @@ const char *compile_time(Program *program, const Line *where, List lines, const 
     for (size_t i = 0; i < lines.length; i++) push(&all, lines.at[i]);
     /* every run while compiling is a copy of the compiler: never let them nest without end */
     static int deep; /* a copy inherits it */
-    if (deep == DEEPEST_RUN) fail(where, "this runs def-lang while compiling, inside itself, without end");
+    if (deep == DEEPEST_RUN) fail(where, "this runs def-phrase while compiling, inside itself, without end");
     int pipes[2];
     fflush(NULL);
     if (pipe(pipes)) fail(where, "cannot run this while compiling");

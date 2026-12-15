@@ -1,4 +1,4 @@
-/* The runtime of a compiled def-lang program: values, who frees them, and errors.
+/* The runtime of a compiled def-phrase program: values, who frees them, and errors.
  * What words do with values belongs in the libraries. */
 #ifndef DL_H
 #define DL_H
