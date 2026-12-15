@@ -1,6 +1,6 @@
 # The kernel
 
-The kernel is the part of deflang that every language shares. It reads `use` and five words
+The kernel is the part of def-phrase that every language shares. It reads `use` and five words
 for declaring entries, and it turns a tree of calls into C. Everything else, including def-lang
 itself, comes from libraries.
 
@@ -197,7 +197,7 @@ An entry's name is how it is written: `statement helpers` is written `helpers`, 
 | `hook read` | language | a word's body is read into a tree | C |
 | `hook lines` | language | a program's own lines are read into a tree | C |
 | `hook done` | language | a tree is made, to check or change it | C |
-| `hook command` | language | `deflang COMMAND` is one the kernel does not know | C |
+| `hook command` | language | `def-phrase COMMAND` is one the kernel does not know | C |
 
 With a NAME in capitals (`WORD`, `LINE`), the hook is written in def-lang and NAME is the table
 of the word or the line. Without one, it is C. When a word is made, the hooks run in order: the
@@ -522,13 +522,13 @@ is as fast as if you had written that line yourself.
 |---|---|
 | `hook read` | reads a word's lines into a tree |
 | `hook lines` | reads a program's own lines |
-| `hook command` | `deflang read`, `check`, `find` and `index` |
+| `hook command` | `def-phrase read`, `check`, `find` and `index` |
 
 A program's own lines are read by the language with `hook lines` that the program uses.
 
 ## Hooks in C
 
-A C hook is the body of `void hook(Hook *self)`, written against [src/deflang.h](src/deflang.h).
+A C hook is the body of `void hook(Hook *self)`, written against [src/def-phrase.h](src/def-phrase.h).
 
 | Field | Is |
 |---|---|
@@ -562,7 +562,7 @@ Useful functions:
 Rules:
 
 - Never free memory in a hook.
-- Hooks are compiled once and kept in `~/.cache/deflang`.
+- Hooks are compiled once and kept in `~/.cache/def-phrase`.
 - C that a file's hooks share goes under a statement that sets `LINE["hook c"]`, above the
   entries. It can `#include "FILE"` from the file's folder.
 
@@ -613,7 +613,7 @@ A file with `use lib/kernel as self` can read the language as a table while comp
 
 Change the kernel only for something no fact, flag or hook can make.
 
-1. `src/deflang.h`: the fields it needs, in `Word` or `Node`.
+1. `src/def-phrase.h`: the fields it needs, in `Word` or `Node`.
 2. `src/words.c`: how its fact is set and read.
 3. `src/kinds.c` and `src/emit.c`: its kinds and its C.
 4. Tests for it, then `make check`, with gcc and with clang.

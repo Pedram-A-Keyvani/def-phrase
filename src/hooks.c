@@ -1,7 +1,7 @@
 /* The C of a library's hooks becomes a shared library, compiled once and kept in a cache
  * folder under a name made from the C itself, so a library whose hooks have not changed
  * costs one dlopen. */
-#include "deflang.h"
+#include "def-phrase.h"
 #include <dlfcn.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,8 +11,8 @@
 #include <unistd.h>
 
 const char *cache_folder(void) {
-    const char *set = getenv("DEFLANG_CACHE"), *xdg = getenv("XDG_CACHE_HOME"), *home = getenv("HOME");
-    const char *folder = set ? set : xdg ? form("%s/deflang", xdg) : home ? form("%s/.cache/deflang", home) : "/tmp/deflang-cache";
+    const char *set = getenv("DEF_PHRASE_CACHE"), *xdg = getenv("XDG_CACHE_HOME"), *home = getenv("HOME");
+    const char *folder = set ? set : xdg ? form("%s/def-phrase", xdg) : home ? form("%s/.cache/def-phrase", home) : "/tmp/def-phrase-cache";
     for (const char *c = folder + 1; *c; c++)
         if (*c == '/') mkdir(copy(folder, c - folder), 0777);
     mkdir(folder, 0777);
@@ -40,7 +40,7 @@ static unsigned long long included(const char *c, const char *folder, unsigned l
         const char *name = at + 10, *end = strchr(name, '"');
         if (!end) break;
         const char *path = form("%s/%.*s", folder, (int)(end - name), name), *text = contents(path);
-        if (!*text) continue; /* deflang.h, found beside the kernel */
+        if (!*text) continue; /* def-phrase.h, found beside the kernel */
         hash = included(text, folder, hash_of(text, hash_of(path, hash)), depth + 1);
     }
     return hash;
@@ -48,7 +48,7 @@ static unsigned long long included(const char *c, const char *folder, unsigned l
 void *plugin_open(const char *source, const char *include) {
     const char *home = kernel_home();
     /* the name covers the C, what it includes and the header it is written against, so a changed kernel compiles again */
-    unsigned long long hash = included(source, include, hash_of(contents(form("%s/src/deflang.h", home)), hash_of(source, HASH)), 0);
+    unsigned long long hash = included(source, include, hash_of(contents(form("%s/src/def-phrase.h", home)), hash_of(source, HASH)), 0);
     const char *folder = cache_folder(), *library = form("%s/hooks-%016llx.so", folder, hash);
     if (access(library, R_OK)) {
         const char *c = form("%s/hooks-%016llx.c", folder, hash), *temporary = form("%s.%d", library, (int)getpid());
@@ -61,7 +61,7 @@ void *plugin_open(const char *source, const char *include) {
         int status;
         if (waitpid(child, &status, 0) != child || !WIFEXITED(status) || WEXITSTATUS(status)) fail(NULL, "the C of the hooks does not compile");
         if (rename(temporary, library)) fail(NULL, "cannot keep %s", library);
-        if (!getenv("DEFLANG_KEEP_C")) unlink(c);
+        if (!getenv("DEF_PHRASE_KEEP_C")) unlink(c);
     }
     void *plugin = dlopen(library, RTLD_NOW | RTLD_LOCAL);
     if (!plugin) fail(NULL, "cannot load the hooks: %s", dlerror());

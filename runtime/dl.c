@@ -392,7 +392,7 @@ int dl_run(void (*program)(void)) {
     if (pthread_attr_init(&attributes) || pthread_attr_setstacksize(&attributes, (size_t)1 << 28) || pthread_create(&t, &attributes, thread, (void *)program) || pthread_join(t, NULL))
         dl_error(NULL, "the program could not start");
     flush();
-    if (getenv("DEFLANG_COUNT_OBJECTS")) fprintf(stderr, "objects left: %ld\n", dl_live);
+    if (getenv("DEF_PHRASE_COUNT_OBJECTS")) fprintf(stderr, "objects left: %ld\n", dl_live);
     return 0;
 }
 

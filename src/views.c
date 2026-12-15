@@ -1,6 +1,6 @@
 /* What a file sees in `self`: what it wrote there, over what the files it uses wrote there.
  * Data travels as records, one to a line: depth, name, kind (`t` a table), value. */
-#include "deflang.h"
+#include "def-phrase.h"
 #include <stdlib.h>
 #include <string.h>
 

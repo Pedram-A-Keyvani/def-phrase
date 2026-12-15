@@ -4,4 +4,4 @@ use lib/math
 
 say "8000" as a number + 1
 say "2.5" as a number * 2
-say the environment "DEFLANG_TEST_PORT" or else "8000" as a number
+say the environment "DEF_PHRASE_TEST_PORT" or else "8000" as a number

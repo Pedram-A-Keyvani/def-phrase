@@ -1,5 +1,5 @@
 /* def-lang: `run` and `build` translate a program to C and compile it with gcc. */
-#include "deflang.h"
+#include "def-phrase.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,7 +11,7 @@
 #include <sys/time.h>
 
 const char *kernel_home(void) { /* where src/ and runtime/ are */
-    const char *set = getenv("DEFLANG_HOME");
+    const char *set = getenv("DEF_PHRASE_HOME");
     if (set) return set;
     char path[PATH_MAX];
     ssize_t length = readlink("/proc/self/exe", path, sizeof path - 1);
@@ -33,7 +33,7 @@ const char *c_compiler(void) {
 /* a folder for what is built and run once: in TMPDIR (Termux has no /tmp), else /tmp */
 static char *temporary_folder(void) {
     const char *set = getenv("TMPDIR");
-    char *folder = form("%s/deflang-XXXXXX", set && *set ? set : "/tmp");
+    char *folder = form("%s/def-phrase-XXXXXX", set && *set ? set : "/tmp");
     if (!mkdtemp(folder)) fail(NULL, "cannot make a temporary folder in %s: set TMPDIR to a folder you can write to", set && *set ? set : "/tmp");
     return folder;
 }
@@ -106,14 +106,14 @@ bool build_c(const char *c, const char *out, const char *flags) {
     const char *runtime = runtime_object(flags);
     const char *files[] = {source, runtime ? runtime : form("%s/runtime/dl.c", kernel_home()), "-o", out, "-lm", "-pthread"};
     int status = compile(flags, files, 6);
-    if (!getenv("DEFLANG_KEEP_C")) unlink(source);
+    if (!getenv("DEF_PHRASE_KEEP_C")) unlink(source);
     return !status;
 }
 /* The app `run` builds, kept under a name made of its C and what it is built with, so running
  * it again unchanged starts at once. The 20 run last are kept. NULL when it cannot be kept. */
 #define KEPT_APPS 20
 static const char *kept_app(const char *c, const char *flags) {
-    if (getenv("DEFLANG_KEEP_C")) return NULL; /* the C is asked for: build it where it can be seen */
+    if (getenv("DEF_PHRASE_KEEP_C")) return NULL; /* the C is asked for: build it where it can be seen */
     const char *folder = cache_folder(), *app = form("%s/app-%016llx", folder, hash_of(c, made_with(flags)));
     if (access(folder, W_OK)) return NULL;
     if (!access(app, X_OK)) { utimes(app, NULL); return app; } /* used now: kept longest */
@@ -136,13 +136,13 @@ static const char *kept_app(const char *c, const char *flags) {
     return app;
 }
 
-#ifndef DEFLANG_VERSION
-#define DEFLANG_VERSION "unknown" /* built without make */
+#ifndef DEF_PHRASE_VERSION
+#define DEF_PHRASE_VERSION "unknown" /* built without make */
 #endif
 
 int main(int count, char **arguments) {
     if (count == 2 && (!strcmp(arguments[1], "--version") || !strcmp(arguments[1], "version")))
-        return printf("deflang %s\n", DEFLANG_VERSION) < 0;
+        return printf("def-phrase %s\n", DEF_PHRASE_VERSION) < 0;
     /* arguments: how many words the command takes with its name; `optional` means PROGRAM may be left out,
      * and then it is the package in the current folder */
     static const struct { const char *name; int arguments; bool optional; const char *usage; } commands[] = {
@@ -153,7 +153,7 @@ int main(int count, char **arguments) {
     for (size_t i = 0; count > 1 && i < chosen; i++)
         if (!strcmp(arguments[1], commands[i].name)) chosen = i;
     bool known = chosen < sizeof commands / sizeof *commands;
-    /* a command the kernel does not know is the language's: `deflang COMMAND [WORDS...] [PROGRAM]`,
+    /* a command the kernel does not know is the language's: `def-phrase COMMAND [WORDS...] [PROGRAM]`,
      * the program last when there is one */
     if (!known && count >= 2 && arguments[1][0] != '-') {
         struct stat at;
@@ -172,7 +172,7 @@ int main(int count, char **arguments) {
         for (int i = 2, n = 1; i < count - given && n < 8; i++, n++) hook.args[n] = arguments[i];
         if (program->command) program->command(&hook);
         if (!program->command || hook.declined)
-            fail(NULL, "there is no command `deflang %s`: %s", arguments[1], program->language ? form("the language %s reads this program with has none", program->language) : "this program uses no language that reads its lines");
+            fail(NULL, "there is no command `def-phrase %s`: %s", arguments[1], program->language ? form("the language %s reads this program with has none", program->language) : "this program uses no language that reads its lines");
         return fflush(stdout) != 0 || hook.status;
     }
     bool tabs = known && !strcmp(commands[chosen].name, "words") && count >= 3 && !strcmp(arguments[count - 1], "--tabs");
@@ -180,9 +180,9 @@ int main(int count, char **arguments) {
     bool left_out = known && commands[chosen].optional && (count == commands[chosen].arguments - 1 || (tabs && count == 3));
     if (!known || (count != commands[chosen].arguments && !tabs && !left_out && !named)) {
         fputs("usage:", stderr);
-        for (size_t i = 0; i < sizeof commands / sizeof *commands; i++) fprintf(stderr, "%s deflang %s\n", i ? "      " : "", commands[i].usage);
-        fputs("       deflang COMMAND [PROGRAM]   a command of the language the program is written in\n", stderr);
-        fputs("       deflang --version\n", stderr);
+        for (size_t i = 0; i < sizeof commands / sizeof *commands; i++) fprintf(stderr, "%s def-phrase %s\n", i ? "      " : "", commands[i].usage);
+        fputs("       def-phrase COMMAND [PROGRAM]   a command of the language the program is written in\n", stderr);
+        fputs("       def-phrase --version\n", stderr);
         return 2;
     }
     const char *app = left_out ? "." : arguments[2], *path = app;
@@ -223,10 +223,10 @@ int main(int count, char **arguments) {
     if (!strcmp(arguments[1], "c")) return fputs(c, stdout) < 0;
     if (!strcmp(arguments[1], "build")) {
         const char *out = count > 3 ? arguments[3] : "program";
-        if (!build_c(c, out, getenv("DEFLANG_CFLAGS"))) fail(NULL, "%s could not compile the program", c_compiler());
+        if (!build_c(c, out, getenv("DEF_PHRASE_CFLAGS"))) fail(NULL, "%s could not compile the program", c_compiler());
         return 0;
     }
-    const char *kept = kept_app(c, getenv("DEFLANG_CFLAGS"));
+    const char *kept = kept_app(c, getenv("DEF_PHRASE_CFLAGS"));
     if (kept) {
         char *run[] = {(char *)kept, NULL};
         return wait_for(run);
@@ -234,11 +234,11 @@ int main(int count, char **arguments) {
     char *folder = temporary_folder();
     const char *out = form("%s/program", folder);
     int status = 1;
-    if (build_c(c, out, getenv("DEFLANG_CFLAGS"))) {
+    if (build_c(c, out, getenv("DEF_PHRASE_CFLAGS"))) {
         char *run[] = {(char *)out, NULL};
         status = wait_for(run);
         unlink(out);
     }
-    if (!getenv("DEFLANG_KEEP_C")) rmdir(folder);
+    if (!getenv("DEF_PHRASE_KEEP_C")) rmdir(folder);
     return status;
 }

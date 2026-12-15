@@ -6,9 +6,9 @@
  * A package has no name of its own: the address is where git finds it, and each `needs` line says
  * what its package calls it, for `use other/NAME`. a version is a tag, `v1.2.3`. An app's package.sum lists the
  * version of each package it builds with (the highest any package asks for) and a hash of what it
- * holds. Each version is kept once for the machine, in ~/.deflang/pkg/ADDRESS@VERSION. Only
+ * holds. Each version is kept once for the machine, in ~/.def-phrase/pkg/ADDRESS@VERSION. Only
  * `new`, `add`, `remove` and `install` fetch anything; compiling never does. */
-#include "deflang.h"
+#include "def-phrase.h"
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,17 +17,17 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#define STARTER "github.com/Pedram-A-Keyvani/deflang-lib"
+#define STARTER "github.com/Pedram-A-Keyvani/def-phrase-lib"
 
 typedef struct { const char *path, *version, *hash, *name; } Need; /* name: what the package that needs it calls it */
 typedef struct { const char *path, *folder; } Replace;
 typedef struct { const char *file, *start; List needs, replaces, lines; /* of Need, Replace, char: the file's lines */ } Manifest;
 
 const char *package_cache(void) {
-    const char *set = getenv("DEFLANG_PKG"), *home = getenv("HOME");
+    const char *set = getenv("DEF_PHRASE_PKG"), *home = getenv("HOME");
     if (set) return set;
-    if (!home) fail(NULL, "there is no HOME folder: set DEFLANG_PKG");
-    return form("%s/.deflang/pkg", home);
+    if (!home) fail(NULL, "there is no HOME folder: set DEF_PHRASE_PKG");
+    return form("%s/.def-phrase/pkg", home);
 }
 static bool there(const char *folder) {
     struct stat found;
@@ -198,7 +198,7 @@ static Manifest manifest_of(const char *folder, bool required) {
     Manifest m = {form("%s/package.txt", folder), NULL, {0}, {0}, {0}};
     FILE *file = fopen(m.file, "r");
     if (!file && !required) return m;
-    if (!file) fail(NULL, "there is no %s: `deflang new` makes one", m.file);
+    if (!file) fail(NULL, "there is no %s: `def-phrase new` makes one", m.file);
     char *buffer = NULL;
     size_t room = 0;
     for (int number = 1; getline(&buffer, &room, file) >= 0; number++) {
@@ -324,7 +324,7 @@ static void needs_of(Package *package, const Manifest *m, const char *app) {
     for (size_t i = 0; i < m->needs.length; i++) {
         Package *used = named_package(built, ((Need *)m->needs.at[i])->path);
         const Need *need = m->needs.at[i];
-        if (!used) fail(NULL, "%s %s is not installed: run `deflang install %s` to fetch it", need->path, need->version, app);
+        if (!used) fail(NULL, "%s %s is not installed: run `def-phrase install %s` to fetch it", need->path, need->version, app);
         push(&package->needs, used);
         push(&package->names, (void *)((Need *)m->needs.at[i])->name);
     }
@@ -354,7 +354,7 @@ void use_packages(const char *folder) {
         const Need *one = sum.at[i];
         if (replacement(&m, one->path)) continue; /* a replaced package is only its folder */
         const char *where = realpath(kept(one->path, one->version), NULL);
-        if (!where) fail(NULL, "%s %s is not installed: run `deflang install %s` to fetch it", one->path, one->version, folder);
+        if (!where) fail(NULL, "%s %s is not installed: run `def-phrase install %s` to fetch it", one->path, one->version, folder);
         Package *package = take(sizeof *package);
         *package = (Package){one->path, one->version, where, {0}, {0}};
         push(&built, package);

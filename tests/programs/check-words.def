@@ -1,4 +1,4 @@
-// What `deflang check` finds in a program's own words; the library's are not looked at.
+// What `def-phrase check` finds in a program's own words; the library's are not looked at.
 use lib/languages/def
 use lib/forms
 use lib/console

@@ -1,4 +1,4 @@
-#include "deflang.h"
+#include "def-phrase.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>

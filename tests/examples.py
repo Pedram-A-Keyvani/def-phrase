@@ -11,13 +11,13 @@ The result after → is checked when it is one value: a number, True or False, n
 in [brackets] or a table in {braces} (as JSON writes them), or `error: MESSAGE` for a word that
 fails. A result that says more (`like 4`, `, when ...`, `(not checked)`) is only read, not run.
 
-DIR is the library (deflang-lib, beside deflang-c, when left out). Every checked example runs in one program; one that fails runs alone.
+DIR is the library (def-phrase-lib, beside def-phrase, when left out). Every checked example runs in one program; one that fails runs alone.
 """
 import json, os, re, subprocess, sys, tempfile
 
 here = os.path.dirname(os.path.abspath(__file__))
-deflang = os.path.join(here, '..', 'deflang')
-package = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', '..', 'deflang-lib'))
+compiler = os.path.join(here, '..', 'def-phrase')
+package = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', '..', 'def-phrase-lib'))
 named = 'lib'
 
 
@@ -71,7 +71,7 @@ def run(lines):
     """What a program of these lines says, and whether it ran."""
     with open(os.path.join(work, 'examples.def'), 'w') as f:
         f.write(uses + ''.join(l + '\n' for l in lines))
-    done = subprocess.run([deflang, 'run', 'examples.def'], cwd=work, capture_output=True, text=True,
+    done = subprocess.run([compiler, 'run', 'examples.def'], cwd=work, capture_output=True, text=True,
                           env=dict(os.environ, NO_COLOR='1'))
     return done.stdout, done.stderr, done.returncode == 0
 

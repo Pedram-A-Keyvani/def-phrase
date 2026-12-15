@@ -2,7 +2,7 @@
  * declare an entry (`language`, `modifier`, `statement`, `flag`, `mistake`); every other word of a line is an
  * entry some library declared, and what it does is the C of its hooks. A word defined earlier is
  * looser: a line is split by it first. */
-#include "deflang.h"
+#include "def-phrase.h"
 #include <stdio.h>
 #include <dirent.h>
 #include <stdlib.h>
@@ -19,7 +19,7 @@ typedef struct {
     const char *arguments[8]; /* the names in capitals in its `words`, in order: what a hook calls each */
     Slot *define, *body, *line;
     Slot *read, *lines, *done; /* a language: its reader, of a word's body and of a program's lines, and what runs after */
-    Slot *command;             /* a language: the commands of `deflang` it knows, for a program it reads */
+    Slot *command;             /* a language: the commands of `def-phrase` it knows, for a program it reads */
     const char *write, *because; /* a mistake: what is meant, and why */
     Source *home;            /* the file that declared it: it reaches that file and those that use it */
 } Entry;
@@ -172,7 +172,7 @@ static void build_pending(Loading *loading) {
         if (!pending.at[first]) continue;
         Source *file = ((Slot *)pending.at[first])->code->source;
         Text source = {0};
-        add(&source, "#include \"deflang.h\"\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n");
+        add(&source, "#include \"def-phrase.h\"\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n");
         for (size_t i = 0; i < file->hook_c.length; i++) flatten(&source, &((Line *)file->hook_c.at[i])->below);
         List mine = {0};
         for (size_t i = first; i < pending.length; i++) {
@@ -490,7 +490,7 @@ static List named(const Line *line, const char *name) {
         has_folder(&search, *rest ? form("%s/%s", package->folder, rest) : package->folder);
         if (!search.files.length) fail(line, "%s has no library %s; its libraries are %s", package->path, rest, libraries_in(package->folder));
     }
-    if (!search.files.length) fail(line, strchr(name, '/') ? "there is no library %s: is its package in package.txt? (`deflang add`)" : "there is no library %s", name);
+    if (!search.files.length) fail(line, strchr(name, '/') ? "there is no library %s: is its package in package.txt? (`def-phrase add`)" : "there is no library %s", name);
     return search.files;
 }
 static void use(Loading *loading, Line *line, const char *name) {

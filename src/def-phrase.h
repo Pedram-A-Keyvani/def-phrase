@@ -1,8 +1,8 @@
 /* The def-lang compiler: reads a program and its libraries, and writes C.
  * Everything it allocates lives until it exits, so nothing is ever freed twice
  * or used after being freed. */
-#ifndef DEFLANG_H
-#define DEFLANG_H
+#ifndef DEF_PHRASE_H
+#define DEF_PHRASE_H
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -41,7 +41,7 @@ typedef enum { WORD, NUMBER, STRING, MARK } Kind;
 typedef struct { Kind kind; const char *text; int at, length; } Token; /* at: where it starts in the line */
 typedef struct { Token *at; int length; } Tokens;
 _Noreturn void fail(const Line *line, const char *format, ...) __attribute__((format(printf, 2, 3)));
-void report_problems(bool on); /* `deflang problems`: errors as records for a tool */
+void report_problems(bool on); /* `def-phrase problems`: errors as records for a tool */
 const char *noted(void); /* what `note` set, or NULL */
 void note(const char *text); /* what `fail` says after the line, once: help for fixing it */
 List read_file(const char *path); /* the lines of level 0 */
@@ -91,7 +91,7 @@ typedef struct {
     int number;
     struct Body *body; /* for TREE */
     List headers;  /* of Line: where each phrase is written */
-    bool used_while_compiling; /* by lines run while compiling, which `deflang check` cannot see */
+    bool used_while_compiling; /* by lines run while compiling, which `def-phrase check` cannot see */
     void (*read)(struct Hook *); /* its language's `hook read`: makes its body a tree */
     void (*done)(struct Hook *); /* its language's `hook done`: runs when the tree is made */
 } Word;

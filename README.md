@@ -1,6 +1,6 @@
-# deflang
+# def-phrase
 
-deflang-c is a small kernel, written in C, that compiles programs into one native app. It is an
+def-phrase is a small kernel, written in C, that compiles programs into one native app. It is an
 umbrella for languages: it has no words of its own. The words, and even the language def-lang,
 come from libraries. The examples use one called `lib`.
 
@@ -20,11 +20,11 @@ say double 21          // 42
 You need Linux (or Termux on Android), `git`, `make` and a C compiler (`gcc`, `clang` or `cc`).
 
 ```console
-git clone https://github.com/Pedram-A-Keyvani/deflang-c.git
-make -C deflang-c install
+git clone https://github.com/Pedram-A-Keyvani/def-phrase.git
+make -C def-phrase install
 ```
 
-This puts `deflang` in `~/.local/bin`. `make -C deflang-c uninstall` removes it.
+This puts `def-phrase` in `~/.local/bin`. `make -C def-phrase uninstall` removes it.
 
 In Termux, run `pkg install git make clang` first, and keep your folders in Termux's home (`~`),
 not in shared storage: Android runs no program from there.
@@ -32,8 +32,8 @@ not in shared storage: Android runs no program from there.
 ## Start
 
 ```console
-deflang new my-app       # makes my-app/ with package.txt, package.sum and my-app.def
-deflang run my-app
+def-phrase new my-app       # makes my-app/ with package.txt, package.sum and my-app.def
+def-phrase run my-app
 ```
 
 ## How a program becomes an app
@@ -72,27 +72,27 @@ current folder.
 
 | Command | Does |
 |---|---|
-| `deflang run PROGRAM` | compiles and runs it |
-| `deflang build PROGRAM OUTPUT` | makes the app OUTPUT |
-| `deflang c PROGRAM` | shows the C it writes |
-| `deflang kinds PROGRAM` | shows the kinds of value it worked out |
-| `deflang words PROGRAM` | lists every phrase the program can use, and where it is |
-| `deflang problems PROGRAM` | the error that stops it, as one line, for an editor |
-| `deflang new FOLDER` | makes a new app |
-| `deflang add PROGRAM PACKAGE[@VERSION]` | adds a package |
-| `deflang remove PROGRAM PACKAGE` | removes a package |
-| `deflang install PROGRAM` | fetches the packages the app needs |
-| `deflang list PROGRAM` | lists the packages and their versions |
-| `deflang --version` | says which kernel this is |
+| `def-phrase run PROGRAM` | compiles and runs it |
+| `def-phrase build PROGRAM OUTPUT` | makes the app OUTPUT |
+| `def-phrase c PROGRAM` | shows the C it writes |
+| `def-phrase kinds PROGRAM` | shows the kinds of value it worked out |
+| `def-phrase words PROGRAM` | lists every phrase the program can use, and where it is |
+| `def-phrase problems PROGRAM` | the error that stops it, as one line, for an editor |
+| `def-phrase new FOLDER` | makes a new app |
+| `def-phrase add PROGRAM PACKAGE[@VERSION]` | adds a package |
+| `def-phrase remove PROGRAM PACKAGE` | removes a package |
+| `def-phrase install PROGRAM` | fetches the packages the app needs |
+| `def-phrase list PROGRAM` | lists the packages and their versions |
+| `def-phrase --version` | says which kernel this is |
 
 Any other command belongs to the program's language. def-lang has these:
 
 | Command | Does |
 |---|---|
-| `deflang find "WORDS" [PROGRAM]` | writes the lines for what WORDS ask, and lists phrases like them |
-| `deflang index [PROGRAM]` | a page with every phrase of every library |
-| `deflang read PROGRAM` | shows how each line is grouped |
-| `deflang check PROGRAM` | says what could be cleaner in the program's own words |
+| `def-phrase find "WORDS" [PROGRAM]` | writes the lines for what WORDS ask, and lists phrases like them |
+| `def-phrase index [PROGRAM]` | a page with every phrase of every library |
+| `def-phrase read PROGRAM` | shows how each line is grouped |
+| `def-phrase check PROGRAM` | says what could be cleaner in the program's own words |
 
 ## Packages
 
@@ -102,14 +102,14 @@ A package is a folder with a `package.txt`, in a git repository. A version is a 
 ```
 // my-app/package.txt
 start my-app.def
-needs github.com/Pedram-A-Keyvani/deflang-lib v0.10.0 as lib
+needs github.com/Pedram-A-Keyvani/def-phrase-lib v0.10.0 as lib
 ```
 
 - `start FILE` is the file the app begins in. A package without it is a library.
 - `needs ADDRESS VERSION as NAME` lets the app write `use NAME/FILE`, like `use lib/math`.
 - `replace ADDRESS => FOLDER` uses a folder instead, to work on a package.
 - `package.sum` records the exact versions used. Keep it with the app.
-- Packages are kept in `~/.deflang/pkg`. `run` and `build` never download anything.
+- Packages are kept in `~/.def-phrase/pkg`. `run` and `build` never download anything.
 - **A package can run C on your machine while your app compiles.** Add only what you trust.
 
 ## Where to read more
@@ -127,10 +127,10 @@ needs github.com/Pedram-A-Keyvani/deflang-lib v0.10.0 as lib
 | `tests/` | programs with the output they must give |
 
 - `make check` runs every test program, the package checks, and every `// Example:` line in
-  deflang-lib. It also fails if an app leaves memory unfreed.
+  def-phrase-lib. It also fails if an app leaves memory unfreed.
 - Run it with clang too: `make clean`, then `CC=clang make check`.
 - To run under the memory checkers:
-  `DEFLANG_CFLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all" make check`.
+  `DEF_PHRASE_CFLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all" make check`.
 
 ## Not there yet
 

@@ -1,6 +1,6 @@
 /* Files become lines, indented lines go under the line above them, and a line
  * becomes tokens when someone reads it as def-lang. */
-#include "deflang.h"
+#include "def-phrase.h"
 #include <errno.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -15,7 +15,7 @@
 static const char *after; /* set by `note` */
 void note(const char *text) { after = text; }
 const char *noted(void) { return after; }
-static bool structured; /* `deflang problems`: the error is a record for a tool, not words for a person */
+static bool structured; /* `def-phrase problems`: the error is a record for a tool, not words for a person */
 void report_problems(bool on) { structured = on; }
 
 /* a record, tab between its fields: file, line, message, and the `use` lines that would fix it, apart by |.
@@ -165,7 +165,7 @@ static void uses_named(const char *text, List *uses) {
  * line asks for another. One build tells them all, not one a build. "" when there are none; it runs
  * only when a build has failed already. */
 const char *more_uses(const char *file, int number, const char *said) {
-    if (getenv("DEFLANG_ONE_USE")) return ""; /* the reading in the other process: it says only its own */
+    if (getenv("DEF_PHRASE_ONE_USE")) return ""; /* the reading in the other process: it says only its own */
     const char *text = contents(file);
     if (!*text) return "";
     List uses = {0};
@@ -198,7 +198,7 @@ const char *more_uses(const char *file, int number, const char *said) {
         }
         if (at >= lines.length) for (size_t u = 0; u < uses.length; u++) fprintf(out, "%s\n", (char *)uses.at[u]);
         fclose(out);
-        /* `deflang problems` of it, by this same compiler */
+        /* `def-phrase problems` of it, by this same compiler */
         int pipes[2];
         if (pipe(pipes)) break;
         fflush(NULL);
@@ -207,8 +207,8 @@ const char *more_uses(const char *file, int number, const char *said) {
         if (!child) {
             dup2(pipes[1], 1), close(pipes[0]), close(pipes[1]);
             if (!freopen("/dev/null", "w", stderr)) _exit(1);
-            setenv("DEFLANG_ONE_USE", "1", 1);
-            execl("/proc/self/exe", "deflang", "problems", trial, (char *)NULL);
+            setenv("DEF_PHRASE_ONE_USE", "1", 1);
+            execl("/proc/self/exe", "def-phrase", "problems", trial, (char *)NULL);
             _exit(1);
         }
         close(pipes[1]);

@@ -3,7 +3,7 @@
  * `self` is an ordinary table there: every run starts with the lines that fill it.
  * The work is done in a child, so nothing the compiler holds is touched, and what a program
  * said is kept under a name made from its C. */
-#include "deflang.h"
+#include "def-phrase.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -60,7 +60,7 @@ const char *compile_time(Program *program, const Line *where, List lines, const 
         program->made = (List){0};
         for (size_t i = 0; i < program->words.length; i++) ((Word *)program->words.at[i])->body = NULL;
         const char *c = translate(program);
-        /* the words these lines use, for `deflang check`: their numbers, before what was said */
+        /* the words these lines use, for `def-phrase check`: their numbers, before what was said */
         int *uses = take((program->words.length + 1) * sizeof *uses);
         count_uses(program, read_all(program), uses);
         Text used = {0};
@@ -84,9 +84,9 @@ const char *compile_time(Program *program, const Line *where, List lines, const 
             pid_t run = fork();
             if (!run) {
                 if (!freopen(output, "w", stdout)) _exit(1);
-                unsetenv("DEFLANG_COUNT_OBJECTS"); /* asked of the app, not of this */
-                setenv("DEFLANG_STATE", given, 1);
-                setenv("DEFLANG_TOLD", told, 1);
+                unsetenv("DEF_PHRASE_COUNT_OBJECTS"); /* asked of the app, not of this */
+                setenv("DEF_PHRASE_STATE", given, 1);
+                setenv("DEF_PHRASE_TOLD", told, 1);
                 execl(program_file, program_file, (char *)NULL);
                 _exit(127);
             }

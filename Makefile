@@ -2,27 +2,27 @@ CC ?= gcc
 CFLAGS ?= -std=gnu17 -O2 -Wall -Wextra -Werror
 SOURCES = src/main.c src/memory.c src/source.c src/words.c src/views.c src/get.c src/hooks.c src/comptime.c src/kinds.c src/emit.c
 
-# what `deflang --version` says: the tag it was built from, or the commit; `-dirty` with changes not committed
+# what `def-phrase --version` says: the tag it was built from, or the commit; `-dirty` with changes not committed
 VERSION := $(shell git -C $(CURDIR) describe --tags --always --dirty 2>/dev/null || echo unknown)
 
-deflang: $(SOURCES) src/deflang.h .version
-	$(CC) $(CFLAGS) -rdynamic -DDEFLANG_VERSION='"$(VERSION)"' $(SOURCES) -ldl -o $@
+def-phrase: $(SOURCES) src/def-phrase.h .version
+	$(CC) $(CFLAGS) -rdynamic -DDEF_PHRASE_VERSION='"$(VERSION)"' $(SOURCES) -ldl -o $@
 
 # changes when the version does, so a pull or a new tag builds again
 .version: FORCE
 	@[ "$$(cat $@ 2>/dev/null)" = "$(VERSION)" ] || echo "$(VERSION)" > $@
 FORCE:
 
-# `deflang` as a command: a link to this folder's, so that it finds runtime/
+# `def-phrase` as a command: a link to this folder's, so that it finds runtime/
 BIN ?= $(HOME)/.local/bin
-install: deflang
+install: def-phrase
 	mkdir -p $(BIN)
-	ln -sfn $(CURDIR)/deflang $(BIN)/deflang
+	ln -sfn $(CURDIR)/def-phrase $(BIN)/def-phrase
 
 uninstall:
-	rm -f $(BIN)/deflang
+	rm -f $(BIN)/def-phrase
 
-check: deflang
+check: def-phrase
 	sh tests/run.sh
 	sh tests/libs.sh
 	python3 tests/examples.py
@@ -30,4 +30,4 @@ check: deflang
 .PHONY: install uninstall check clean FORCE
 
 clean:
-	rm -f deflang .version
+	rm -f def-phrase .version

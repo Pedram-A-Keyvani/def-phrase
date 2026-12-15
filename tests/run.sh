@@ -5,8 +5,8 @@
 # NAME.read how `read` says its lines are read, NAME.check what `check` finds,
 # NAME.problems what `problems` says (a record for an editor).
 cd "$(dirname "$0")/programs" || exit 1
-export DEFLANG_TEST_VALUE="hello from the environment"
-unset DEFLANG_TEST_MISSING
+export DEF_PHRASE_TEST_VALUE="hello from the environment"
+unset DEF_PHRASE_TEST_MISSING
 out=$(mktemp) err=$(mktemp)
 trap 'rm -f "$out" "$err"' EXIT
 total=0 failed=0
@@ -15,27 +15,27 @@ for program in *.def; do
     total=$((total + 1))
     input=/dev/null
     [ -f "$name.in" ] && input=$name.in
-    if [ -f "$name.words" ] && ! ../../deflang words "$program" | cmp -s - "$name.words"; then
+    if [ -f "$name.words" ] && ! ../../def-phrase words "$program" | cmp -s - "$name.words"; then
         failed=$((failed + 1))
         echo "FAILED $name: words lists something else"
         continue
     fi
-    if [ -f "$name.read" ] && ! ../../deflang read "$program" | cmp -s - "$name.read"; then
+    if [ -f "$name.read" ] && ! ../../def-phrase read "$program" | cmp -s - "$name.read"; then
         failed=$((failed + 1))
         echo "FAILED $name: read says something else"
         continue
     fi
-    if [ -f "$name.check" ] && ! ../../deflang check "$program" | cmp -s - "$name.check"; then
+    if [ -f "$name.check" ] && ! ../../def-phrase check "$program" | cmp -s - "$name.check"; then
         failed=$((failed + 1))
         echo "FAILED $name: check says something else"
         continue
     fi
-    if [ -f "$name.problems" ] && ! ../../deflang problems "$program" | cmp -s - "$name.problems"; then
+    if [ -f "$name.problems" ] && ! ../../def-phrase problems "$program" | cmp -s - "$name.problems"; then
         failed=$((failed + 1))
         echo "FAILED $name: problems says something else"
         continue
     fi
-    DEFLANG_COUNT_OBJECTS=1 ../../deflang run "$program" <"$input" >"$out" 2>"$err"
+    DEF_PHRASE_COUNT_OBJECTS=1 ../../def-phrase run "$program" <"$input" >"$out" 2>"$err"
     status=$?
     if [ -f "$name.err" ]; then
         [ $status = 1 ] && cmp -s "$err" "$name.err" && { [ ! -f "$name.out" ] || cmp -s "$out" "$name.out"; } && continue
@@ -43,7 +43,7 @@ for program in *.def; do
         # nothing on standard error but the count: every object was freed
         [ $status = 0 ] && cmp -s "$out" "$name.out" && [ "$(cat "$err")" = "objects left: 0" ] && {
             [ ! -f "$name.c" ] && continue
-            ../../deflang c "$program" >"$out" 2>"$err"
+            ../../def-phrase c "$program" >"$out" 2>"$err"
             missing=0
             while IFS= read -r line; do grep -qF -- "$line" "$out" || { echo "$name: the C has no: $line"; missing=1; }; done <"$name.c"
             : >"$out"
@@ -56,6 +56,6 @@ for program in *.def; do
 done
 # an app in a folder: a file below it uses a library at its top
 total=$((total + 1))
-[ "$(../../deflang run app 2>&1)" = top ] && ../../deflang read app/parts/part.def >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED app: a file below the app's top does not see it"; }
+[ "$(../../def-phrase run app 2>&1)" = top ] && ../../def-phrase read app/parts/part.def >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED app: a file below the app's top does not see it"; }
 echo "$total programs, $failed failed"
 [ $failed = 0 ]
