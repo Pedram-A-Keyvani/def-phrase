@@ -85,6 +85,30 @@ dl_value dl_fixed(const char *data, size_t length) { /* the program holds it to 
     dl_live--;
     return dl_of_text(t);
 }
+/* Tables are one size and can come in great numbers, as the rows of a list: they have their own
+ * spares, cut from blocks. (Lists and ranges are few: in a pool, the loops that fill them ran
+ * slower.) Under memory checkers each is its own allocation. */
+typedef struct { size_t size; void *spare; /* chained through each one's first bytes */ } dl_pool;
+#ifdef __SANITIZE_ADDRESS__
+static void *pool_take(dl_pool *pool) { return dl_allocate(NULL, 1, pool->size); }
+static void pool_give(dl_pool *pool, void *object) { (void)pool; free(object); }
+#else
+__attribute__((noinline)) static void pool_grow(dl_pool *pool) {
+    enum { DL_BLOCK = 256 << 10 };
+    size_t many = DL_BLOCK / pool->size;
+    char *block = dl_allocate(NULL, many, pool->size);
+    for (size_t i = many; i-- > 0;) *(void **)(block + i * pool->size) = pool->spare, pool->spare = block + i * pool->size;
+}
+static void *pool_take(dl_pool *pool) {
+    if (__builtin_expect(!pool->spare, 0)) pool_grow(pool);
+    void *object = pool->spare;
+    pool->spare = *(void **)object;
+    return object;
+}
+static void pool_give(dl_pool *pool, void *object) { *(void **)object = pool->spare, pool->spare = object; }
+#endif
+static dl_pool tables = {sizeof(struct dl_table_object), NULL};
+
 dl_value dl_range(int64_t first, int64_t last) {
     dl_span s = dl_allocate(NULL, 1, sizeof *s);
     *s = (struct dl_span_object){1, first, last};
@@ -185,8 +209,9 @@ static uint64_t hash(dl_text t) { /* kept in the text: a word met again is not r
     return t->hash = h | 1;
 }
 dl_table dl_table_new(void) {
-    dl_table t = dl_allocate(NULL, 1, sizeof *t);
-    *t = (struct dl_table_object){.count = 1};
+    dl_table t = pool_take(&tables);
+    *t = (struct dl_table_object){.count = 1, .room = DL_INLINE};
+    t->keys = t->inline_keys, t->values = t->inline_values;
     dl_live++;
     return t;
 }
@@ -203,9 +228,38 @@ static size_t slot(dl_table t, dl_text name) { /* where `name` is, or the empty 
 }
 /* a name is often looked at and then set (`has`, `at`, `put`): the one found last needs no search */
 static bool again(dl_table t, dl_text name) { return t->last < t->length && t->keys[t->last] == name; }
+/* A table that holds its names in itself has no slots: it reads them all. Its finding and setting
+ * are out of the way of a table with slots, whose are inlined where they are used. */
+static size_t read_all(dl_table t, dl_text name) { /* where `name` is, or the length */
+    for (size_t i = 0; i < t->length; i++) {
+        dl_text key = t->keys[i];
+        if (key == name || (key->length == name->length && hash(key) == hash(name) && !memcmp(key->at, name->at, name->length))) return i;
+    }
+    return t->length;
+}
+__attribute__((noinline)) static const dl_value *find_inside(dl_table t, dl_text name) {
+    size_t i = read_all(t, name);
+    if (i == t->length) return NULL;
+    t->last = i;
+    return &t->values[i];
+}
+__attribute__((noinline)) static bool set_inside(dl_table t, dl_text name, dl_value value) { /* false: it needs slots */
+    size_t i = read_all(t, name);
+    if (i < t->length) {
+        dl_value old = t->values[i];
+        t->values[i] = value;
+        dl_drop(old);
+        return true;
+    }
+    if (t->length == DL_INLINE) return false;
+    dl_keep(dl_of_text(name));
+    t->keys[t->length] = name;
+    t->values[t->length++] = value;
+    return true;
+}
 const dl_value *dl_table_find(dl_table t, dl_text name) {
     if (again(t, name)) return &t->values[t->last];
-    if (!t->slot_count) return NULL;
+    if (!t->slot_count) return find_inside(t, name);
     uint32_t n = t->slots[slot(t, name)];
     if (!n) return NULL;
     t->last = n - 1;
@@ -218,6 +272,7 @@ void dl_table_set(dl_table t, dl_text name, dl_value value) {
         dl_drop(old);
         return;
     }
+    if (!t->slot_count && set_inside(t, name, value)) return;
     if (t->length + 1 >= t->slot_count / 2) {
         if (t->length >= UINT32_MAX / 4) dl_error(NULL, "out of memory");
         t->slot_count = t->slot_count ? t->slot_count * 2 : 16;
@@ -235,9 +290,11 @@ void dl_table_set(dl_table t, dl_text name, dl_value value) {
         return;
     }
     if (t->length == t->room) {
-        t->room = t->room ? t->room * 2 : 8;
-        t->keys = dl_allocate(t->keys, t->room, sizeof *t->keys);
-        t->values = dl_allocate(t->values, t->room, sizeof *t->values);
+        bool inside = t->keys == t->inline_keys;
+        t->room *= 2;
+        t->keys = dl_allocate(inside ? NULL : t->keys, t->room, sizeof *t->keys);
+        t->values = dl_allocate(inside ? NULL : t->values, t->room, sizeof *t->values);
+        if (inside) memcpy(t->keys, t->inline_keys, sizeof t->inline_keys), memcpy(t->values, t->inline_values, sizeof t->inline_values);
     }
     dl_keep(dl_of_text(name));
     t->keys[t->length] = name;
@@ -266,7 +323,9 @@ void dl_free(dl_value v) {
     } else {
         dl_table t = v.as.table;
         for (size_t i = 0; i < t->length; i++) { dl_drop(dl_of_text(t->keys[i])); dl_drop(t->values[i]); }
-        free(t->keys); free(t->values); free(t->slots); free(t);
+        if (t->keys != t->inline_keys) free(t->keys), free(t->values);
+        free(t->slots);
+        pool_give(&tables, t);
     }
 }
 dl_value dl_copied(dl_value v) {

@@ -26,7 +26,9 @@ typedef __typeof__(((dl_value *)0)->as) dl_payload;
  * as where it starts in it and how long it is, `from << 32 | length`, with no object for
  * each piece. Something that borrows an item turns it into a list of texts first. */
 struct dl_list_object { size_t count, length, room; uint64_t kind; union { dl_payload *same; dl_value *mixed; void *any; } items; dl_text whole; };
-struct dl_table_object { size_t count, length, room, slot_count; dl_text *keys; dl_value *values; uint32_t *slots; size_t last; /* the place of the name found last */ };
+enum { DL_INLINE = 4 }; /* a table of up to this many names holds them in itself, and finds them by reading them all */
+struct dl_table_object { size_t count, length, room, slot_count; dl_text *keys; dl_value *values; uint32_t *slots; size_t last; /* the place of the name found last */
+                         dl_text inline_keys[DL_INLINE]; dl_value inline_values[DL_INLINE]; };
 struct dl_span_object { size_t count; int64_t first, last; };
 typedef struct { const char *file; int line; const char *text; int library; const char *read; } dl_site; /* where an error happened; a library's own line says so; how the line was grouped */
 
