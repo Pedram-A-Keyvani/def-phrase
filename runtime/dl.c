@@ -348,6 +348,7 @@ void dl_free(dl_value v) {
     }
 }
 dl_value dl_copied(dl_value v) {
+    if (v.tag == DL_TABLE && v.as.table->count == 1 && !v.as.table->length) return v; /* a new table, first */
     if (v.tag == DL_STREAM) {
         dl_list list = v.as.stream->rest(v.as.stream);
         dl_drop(v);
