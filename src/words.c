@@ -938,6 +938,7 @@ static void read_versions(Word *word) {
         Version *version = take(sizeof *version);
         version->line = line;
         int t = 1, taken = 0;
+        unsigned keeps = 0;
         unsigned blocks = block_places(word);
         while (taken < word->takes && blocks & 1u << taken) taken++; /* a block has no kind */
         while (t < tokens.length && strcmp(tokens.at[t].text, "gives")) {
@@ -949,6 +950,12 @@ static void read_versions(Word *word) {
             known |= taken < word->takes && (later_places(word) & 1u << taken || decides_place(word) == taken) && !strcmp(kind, "bool"); /* a question */
             known |= taken < word->takes && later_places(word) & 1u << taken && !strcmp(kind, "nothing"); /* a step, run where the C puts it */
             if (!known || taken >= word->takes) fail(line, "`given` lists one kind for each argument, in order");
+            if (t < tokens.length && !strcmp(tokens.at[t].text, "kept")) { /* the C takes the value over */
+                t++;
+                if (!strcmp(kind, "int") || !strcmp(kind, "float") || !strcmp(kind, "bool") || !strcmp(kind, "nothing") || later_places(word) & 1u << taken)
+                    fail(line, "`kept` follows a kind that is not a plain number or truth, in a place worked out before the word runs");
+                keeps |= 1u << taken;
+            }
             version->given[taken++] = kind;
             while (taken < word->takes && blocks & 1u << taken) taken++;
         }
@@ -966,6 +973,8 @@ static void read_versions(Word *word) {
             version->gives = version->among.length > 1 ? "value" : found;
         }
         if (version->gives && !strcmp(version->gives, "nothing")) version->gives = NULL;
+        if (word->versions.length && keeps != word->keeps) fail(line, "every `given` line keeps the same places: `kept` after each, or after none");
+        word->keeps = keeps;
         push(&word->versions, version);
     }
     if (!word->versions.length) fail(word->line, "a C body needs a `given` line");
@@ -982,6 +991,15 @@ static void read_versions(Word *word) {
             while (*from == ' ') from++;
             for (int p = 1; p < word->takes; p++) /* SET(NAME, PLACE): the name gets what the place has */
                 if (strlen(word->names[p]) == (size_t)(close - from) && !strncmp(from, word->names[p], close - from)) word->set_from = p;
+        }
+        /* the name, written as a whole word but not as SET(NAME or SETS(NAME */
+        size_t length = word->takes ? strlen(word->names[0]) : 0;
+        for (const char *at = length && code.at ? strstr(code.at, word->names[0]) : NULL; at; at = strstr(at + 1, word->names[0])) {
+            if ((at > code.at && (isalnum((unsigned char)at[-1]) || at[-1] == '_')) || isalnum((unsigned char)at[length]) || at[length] == '_') continue;
+            const char *before = at;
+            while (before > code.at && before[-1] == ' ') before--;
+            bool in_set = before > code.at && before[-1] == '(' && ((before - 1 - code.at >= 3 && !strncmp(before - 4, "SET", 3)) || (before - 1 - code.at >= 4 && !strncmp(before - 5, "SETS", 4)));
+            if (!in_set) word->reads_name = true;
         }
     }
 }

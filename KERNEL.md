@@ -71,6 +71,32 @@ say square 7
 
 Output: `49`
 
+C borrows what it is given: to keep a value, it calls `dl_keep`. With `kept` after a kind, the C
+takes the value over instead, and the caller gives it one of its own. A list or table a name holds
+is copied when something keeps it, so each holds its own; but where the name is read for the last
+time, the C gets the name's own value, uncopied, and the name is unset. A read is the last when no
+line after it can read the name before a line sets it again with `is`, counting that the lines
+under a word may run again. A word's places, names shared with other words, and a name that a
+word's C reads after its lines, like the item of `for each`, are always copied.
+
+```
+use lib/languages/def
+use lib/languages/machine
+use lib/forms
+use lib/console
+
+machine put ITEM last in LIST
+    given value kept, list
+        dl_list_add(LIST, dl_kept(ITEM));
+
+all is []
+row is [1, 2]
+put row last in all
+say all
+```
+
+Output: `[[1, 2]]`. `row` is read for the last time, so `all` holds it without a copy.
+
 ### modifier
 
 A modifier is written before a language and changes the word that follows it. Here `changes`
@@ -599,7 +625,7 @@ A file with `use lib/kernel as self` can read the language as a table while comp
 
 - `use`, and `language`, `modifier`, `statement`, `flag`, `mistake` at the start of a line
 - under an entry: `words`, `hook ...`, `write`, `because`
-- under a C word: `given`, `gives`, `answers`
+- under a C word: `given`, `gives`, `answers`, and `kept` after a kind
 - `"c"` and `"nothing"` as values of `WORD["reads"]`
 - `kernel` as a package name, and `A0` to `A7` as place names
 - `( ) [ ] ,` are never part of a phrase
@@ -617,4 +643,5 @@ Change the kernel only for something no fact, flag or hook can make.
 2. `src/words.c`: how its fact is set and read.
 3. `src/kinds.c` and `src/emit.c`: its kinds and its C.
 4. Tests for it, then `make check`, with gcc and with clang.
-5. The C of every other test must not change. Time a few programs before and after.
+5. The C of every other test must not change, but where the change is meant to change it. Time a
+   few programs before and after.

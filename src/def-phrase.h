@@ -84,6 +84,8 @@ typedef struct {
     bool ends;
     bool sets_name; /* its C writes SET(NAME, x): a word that names sets the name itself */
     int set_from;   /* SET(NAME, PLACE): the place whose value the name gets, or -1 */
+    bool reads_name; /* its C reads the name it sets outside SET and SETS, as `for each` does after its lines */
+    unsigned keeps;  /* `given KIND kept`: the places whose value its C takes over, as `add` does */
     List versions; /* of Version, for CCODE */
     Answers answers; /* a question the compiler can answer itself, */
     unsigned asks;   /* ASKS_KIND: yes when A0 is one of these kinds */
@@ -192,6 +194,7 @@ struct Node {
     int id;
     List block;    /* of Statement: what runs for each item, or when a question is true */
     int from, to;  /* the tokens of the line it was read from */
+    bool last;     /* a name read for the last time: what takes its value over gets it, uncopied */
 };
 typedef struct { Line *line; Node *node; bool question; List block; } Statement;
 int node_numbered(void); /* kinds.c: the number of a node made now; a reader numbers each node it makes */
