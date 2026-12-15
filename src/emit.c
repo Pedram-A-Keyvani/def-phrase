@@ -15,7 +15,7 @@ static bool plain(Kinds kinds) { return kinds == INT || kinds == FLOAT || kinds 
 static const char *held(Kinds kinds) { return kinds == INT ? "int64_t" : kinds == FLOAT ? "double" : kinds == BOOL ? "bool" : "dl_value"; }
 static const char *empty(Kinds kinds) { return plain(kinds) ? "0" : "dl_nothing()"; }
 static const char *tag_of(Kinds kind) {
-    static const char *tags[] = {"DL_UNSET", "DL_NOTHING", "DL_BOOL", "DL_INT", "DL_FLOAT", "DL_TEXT", "DL_LIST", "DL_TABLE", "DL_RANGE"};
+    static const char *tags[] = {"DL_UNSET", "DL_NOTHING", "DL_BOOL", "DL_INT", "DL_FLOAT", "DL_TEXT", "DL_LIST", "DL_TABLE", "DL_RANGE", "DL_STREAM"};
     return tags[__builtin_ctz(kind)];
 }
 static const char *field(Kinds kind) { return kind == FLOAT ? "f" : kind == TEXT ? "text" : kind == LIST ? "list" : kind == TABLE ? "table" : "i"; }
@@ -361,9 +361,9 @@ static Value native_call(Writer *w, Node *node, Value *values, Kinds result) {
         Kinds wanted = takes(version->given[n]);
         if (word->keeps & 1u << n) { /* the C takes it over */
             const char *mine = kept(w, &values[n], ANY);
-            if (wanted == ANY || wanted == RANGE) add(&passed, ", %s", mine);
+            if (wanted == ANY || wanted & AS_READ) add(&passed, ", %s", mine);
             else add(&passed, ", %s.as.%s", values[n].kinds == wanted ? mine : form("dl_sure(%s, %s)", mine, tag_of(wanted)), field(wanted));
-        } else if (wanted == ANY || wanted == RANGE) add(&passed, ", %s", box(values[n].name, values[n].kinds));
+        } else if (wanted == ANY || wanted & AS_READ) add(&passed, ", %s", box(values[n].name, values[n].kinds));
         else if (plain(wanted)) add(&passed, ", %s", as(values[n], wanted));
         else add(&passed, ", %s.as.%s", values[n].kinds == wanted ? values[n].name : form("dl_sure(%s, %s)", values[n].name, tag_of(wanted)), field(wanted));
     }
@@ -374,8 +374,8 @@ static Value native_call(Writer *w, Node *node, Value *values, Kinds result) {
     }
     Kinds back = takes(version->gives); /* how C holds it */
     if (back == TEXT || back == LIST || back == TABLE) made = form("dl_of_%s(%s)", back == TEXT ? "text" : back == LIST ? "list" : "table", made);
-    Value got = fresh(w, back == RANGE ? ANY : back, made);
-    got.kinds = back == RANGE ? RANGE : gives(version);
+    Value got = fresh(w, back & AS_READ ? ANY : back, made);
+    got.kinds = back & AS_READ ? back : gives(version);
     return got;
 }
 
@@ -386,7 +386,7 @@ static Value native_call(Writer *w, Node *node, Value *values, Kinds result) {
 static const char *argument(Value value, const char *given) {
     if (!strcmp(given, "bool")) return truth(value); /* a question: any value is true or false */
     Kinds wanted = takes(given);
-    if (wanted == ANY || wanted == RANGE) return box(value.name, value.kinds);
+    if (wanted == ANY || wanted & AS_READ) return box(value.name, value.kinds);
     if (plain(wanted)) return as(value, wanted);
     return form("%s.as.%s", value.kinds == wanted ? value.name : form("dl_sure(%s, %s)", value.name, tag_of(wanted)), field(wanted));
 }
@@ -628,7 +628,7 @@ static Value emit(Writer *w, Node *node, bool ranges) {
         if (later & 1u << i) { values[i] = (Value){NULL, false, ANY, 0}; continue; } /* where its C uses it */
         if (i == decides && (answer == YES || answer == NO)) { values[i] = (Value){answer == YES ? "true" : "false", false, BOOL, 0}; continue; } /* known while compiling */
         if (node->naming && !i && word->sets_name) { values[i] = (Value){"0", false, INT, 0}; continue; } /* the name its C sets */
-        values[i] = node->naming && !i ? text(w, node->at[0]->text) : emit(w, node->at[i], takes_range(word, i));
+        values[i] = node->naming && !i ? text(w, node->at[0]->text) : emit(w, node->at[i], takes_as_read(word, i));
         reached &= values[i].kinds != 0;
     }
     if (!reached) { /* no value ever gets here */
@@ -640,7 +640,7 @@ static Value emit(Writer *w, Node *node, bool ranges) {
     Value result = in_place_word(word) ? in_place(w, node, values, back) : word->does == TREE ? call(w, node, values, back) : native_call(w, node, values, node->naming ? ANY : back);
     for (int i = 0; i < word->takes; i++)
         if (!(later & 1u << i)) release(w, values[i]);
-    if (!ranges && (result.kinds & RANGE)) /* only `for each` sees a range */
+    if (!ranges && (result.kinds & AS_READ)) /* only `for each` sees a range or stream */
         result = fresh(w, LIST, form("dl_listed(%s)", result.name));
     if (node->naming && !word->sets_name) {
         set(w, node->at[0]->variable, result);
@@ -740,7 +740,7 @@ static const char *tag(const char *kind) {
 }
 static const char *type(const char *kind) {
     static const char *types[][2] = {{"int", "int64_t"}, {"bool", "bool"}, {"float", "double"}, {"text", "dl_text"},
-                                     {"list", "dl_list"}, {"table", "dl_table"}, {"range", "dl_value"}, {"value", "dl_value"}};
+                                     {"list", "dl_list"}, {"table", "dl_table"}, {"range", "dl_value"}, {"stream", "dl_value"}, {"value", "dl_value"}};
     for (size_t i = 0; i < sizeof types / sizeof *types; i++)
         if (!strcmp(kind, types[i][0])) return types[i][1];
     return "void";
@@ -755,21 +755,26 @@ static const char *unboxed(const char *kind, int n) {
     return name;
 }
 static const char *boxed(const char *kind, const char *call) {
-    if (!strcmp(kind, "value") || !strcmp(kind, "range")) return call;
+    if (!strcmp(kind, "value") || !strcmp(kind, "range") || !strcmp(kind, "stream")) return call;
     return form("dl_%s(%s)", !strcmp(kind, "text") ? "of_text" : !strcmp(kind, "list") ? "of_list" : !strcmp(kind, "table") ? "of_table" : kind, call);
 }
 
-/* a word with a C body: a function for each version, and one that picks by the values */
+/* A word with a C body: a function for each version, and one that picks by the values. One that
+ * gives a range or stream is written out where it is used, so the loop that goes through what it
+ * makes sees how that is made. */
+static const char *written_out(const Version *v) { return v->gives && takes(v->gives) & AS_READ ? " __attribute__((always_inline))" : ""; }
 static void native(Writer *w, Word *word) {
+    const char *picker = "";
     for (size_t k = 0; k < word->versions.length; k++) {
         Version *v = word->versions.at[k];
-        add(&w->out, "static inline %s word%d_%zu(const dl_site *where", v->gives ? type(v->gives) : "void", word->number, k);
+        if (*written_out(v)) picker = written_out(v);
+        add(&w->out, "static inline%s %s word%d_%zu(const dl_site *where", written_out(v), v->gives ? type(v->gives) : "void", word->number, k);
         for (int n = 0; n < word->takes; n++) add(&w->out, ", %s %s", type(v->given[n]), word->names[n]);
         add(&w->out, ") {\n(void)where;\n#line %d %s\n", v->line->number + 1, quoted(v->line->file));
         raw(&w->out, &v->line->below);
         add(&w->out, "}\n");
     }
-    add(&w->out, "static inline dl_value word%d(const dl_site *where", word->number);
+    add(&w->out, "static inline%s dl_value word%d(const dl_site *where", picker, word->number);
     for (int n = 0; n < word->takes; n++) add(&w->out, ", dl_value a%d", n);
     add(&w->out, ") {\n(void)where;\n");
     bool open = true;

@@ -5,7 +5,7 @@
 #include <string.h>
 
 Kinds takes(const char *kind) {
-    static const struct { const char *name; Kinds kinds; } known[] = {{"value", ANY}, {"int", INT}, {"float", FLOAT}, {"bool", BOOL}, {"text", TEXT}, {"list", LIST}, {"table", TABLE}, {"range", RANGE}};
+    static const struct { const char *name; Kinds kinds; } known[] = {{"value", ANY}, {"int", INT}, {"float", FLOAT}, {"bool", BOOL}, {"text", TEXT}, {"list", LIST}, {"table", TABLE}, {"range", RANGE}, {"stream", STREAM}};
     for (size_t i = 0; i < sizeof known / sizeof *known; i++)
         if (!strcmp(kind, known[i].name)) return known[i].kinds;
     return NOTHING;
@@ -17,8 +17,8 @@ Kinds gives(const Version *version) {
     return kinds;
 }
 
-/* what a version's place takes: `value` takes a range too, where one is kept a range */
-static Kinds accepts(const char *given) { return takes(given) | (strcmp(given, "value") ? 0 : RANGE); }
+/* what a version's place takes: `value` takes a range or stream too, where one is kept as it is */
+static Kinds accepts(const char *given) { return takes(given) | (strcmp(given, "value") ? 0 : AS_READ); }
 int version_for(const Word *word, const Kinds *given, bool *certain) {
     for (size_t k = 0; k < word->versions.length; k++) {
         const Version *version = word->versions.at[k];
@@ -49,11 +49,11 @@ int sure_version(const Word *word, const Kinds *given) {
     return -1;
 }
 bool in_place_word(const Word *word) { return word->does == CCODE && (later_places(word) || word->ends || word->sets_name); }
-bool takes_range(const Word *word, int place) {
+bool takes_as_read(const Word *word, int place) {
     if (word->does != CCODE) return false;
     for (size_t k = 0; k < word->versions.length; k++) {
         const char *given = ((const Version *)word->versions.at[k])->given[place];
-        if (given && !strcmp(given, "range")) return true;
+        if (given && (!strcmp(given, "range") || !strcmp(given, "stream"))) return true;
     }
     return false;
 }
@@ -225,7 +225,7 @@ Kinds kinds_of(const Instance *instance, const Node *node) {
 static void more(Types *types, Kinds *into, Kinds kinds) {
     if (kinds & ~*into) *into |= kinds, types->changed = true;
 }
-static Kinds listed(Kinds kinds) { return kinds & RANGE ? (kinds & ~RANGE) | LIST : kinds; }
+static Kinds listed(Kinds kinds) { return kinds & AS_READ ? (kinds & ~AS_READ) | LIST : kinds; }
 
 static Kinds statements(Types *types, Instance *instance, List *lines, Kinds result);
 /* Only questions made of questions about names and written values are answered: they do
@@ -269,7 +269,7 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
         unsigned later = later_places(word);
         for (int n = 0; n < word->takes; n++) {
             if (later & 1u << n) continue; /* below, once what the others give is known */
-            given[n] = node->naming && !n ? TEXT : expression(types, instance, node->at[n], takes_range(word, n));
+            given[n] = node->naming && !n ? TEXT : expression(types, instance, node->at[n], takes_as_read(word, n));
             reached &= given[n] != 0;
         }
         unsigned skipped = unchosen_places(instance, node); /* asked once the question's kinds are known */
@@ -365,11 +365,11 @@ Types *work_out(Program *program) {
 }
 
 static const char *named(Kinds kinds) {
-    static const char *names[] = {"nothing", "bool", "int", "float", "text", "list", "table", "range"};
+    static const char *names[] = {"nothing", "bool", "int", "float", "text", "list", "table", "range", "stream"};
     Text out = {0};
     if (!kinds) return "never reached";
     if (kinds == ANY) return "any value";
-    for (int k = 0; k < 8; k++)
+    for (int k = 0; k < 9; k++)
         if (kinds & (NOTHING << k)) add(&out, "%s%s", out.length ? " or " : "", names[k]);
     return out.at;
 }

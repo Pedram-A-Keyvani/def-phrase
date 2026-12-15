@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { DL_UNSET, DL_NOTHING, DL_BOOL, DL_INT, DL_FLOAT, DL_TEXT, DL_LIST, DL_TABLE, DL_RANGE, DL_MIXED, DL_PIECE }; /* the last two only for a list's items */
+enum { DL_UNSET, DL_NOTHING, DL_BOOL, DL_INT, DL_FLOAT, DL_TEXT, DL_LIST, DL_TABLE, DL_RANGE, DL_STREAM, DL_MIXED, DL_PIECE }; /* the last two only for a list's items */
 
 /* A value is two machine words, so it travels in registers. Whatever it points to
  * begins with the count of those who hold it. */
@@ -17,7 +17,8 @@ typedef struct dl_text_object *dl_text;
 typedef struct dl_list_object *dl_list;
 typedef struct dl_table_object *dl_table;
 typedef struct dl_span_object *dl_span; /* whole numbers to count through */
-typedef struct { uint64_t tag; union { int64_t i; double f; size_t *count; dl_text text; dl_list list; dl_table table; dl_span range; } as; } dl_value;
+typedef struct dl_stream_object *dl_stream; /* texts made as they are read */
+typedef struct { uint64_t tag; union { int64_t i; double f; size_t *count; dl_text text; dl_list list; dl_table table; dl_span range; dl_stream stream; } as; } dl_value;
 struct dl_text_object { size_t count, length; const char *at; dl_text owner; uint64_t hash; char data[]; }; /* a part points into its owner */
 typedef __typeof__(((dl_value *)0)->as) dl_payload;
 /* While every item is of one kind, `kind` is that tag and only the payloads are kept;
@@ -30,6 +31,14 @@ enum { DL_INLINE = 4 }; /* a table of up to this many names holds them in itself
 struct dl_table_object { size_t count, length, room, slot_count; dl_text *keys; dl_value *values; uint32_t *slots; size_t last; /* the place of the name found last */
                          dl_text inline_keys[DL_INLINE]; dl_value inline_values[DL_INLINE]; };
 struct dl_span_object { size_t count; int64_t first, last; };
+/* A stream makes its texts one at a time, from `whole`: `for each` takes each as it comes, and
+ * anything else gets them all at once, as a list. The library that makes one says how, and what
+ * it keeps in `state` meanwhile. */
+struct dl_stream_object { size_t count;
+                          bool (*next)(dl_stream s, dl_value *item); /* the next text, the receiver's; false after the last */
+                          dl_list (*rest)(dl_stream s);              /* the texts not taken yet, as a list */
+                          void (*done)(dl_stream s);                 /* lets go of `state` */
+                          dl_text whole; size_t at; void *state; };
 typedef struct { const char *file; int line; const char *text; int library; const char *read; } dl_site; /* where an error happened; a library's own line says so; how the line was grouped */
 
 int64_t dl_times(dl_value v, const dl_site *where); /* how many times `repeat` runs */
@@ -51,6 +60,14 @@ static inline dl_value dl_of_text(dl_text t) { return (dl_value){DL_TEXT, {.text
 static inline dl_value dl_of_list(dl_list l) { return (dl_value){DL_LIST, {.list = l}}; }
 static inline dl_value dl_of_table(dl_table t) { return (dl_value){DL_TABLE, {.table = t}}; }
 dl_value dl_range(int64_t first, int64_t last);
+/* takes `whole` over. It is written out where it is made, so a loop that takes `next` from it at
+ * once knows the function, and the C compiler can write that out in the loop. */
+static inline __attribute__((always_inline)) dl_value dl_stream_new(dl_text whole, bool (*next)(dl_stream, dl_value *), dl_list (*rest)(dl_stream), void (*done)(dl_stream)) {
+    dl_stream s = dl_allocate(NULL, 1, sizeof *s);
+    *s = (struct dl_stream_object){1, next, rest, done, whole, 0, NULL};
+    dl_live++;
+    return (dl_value){DL_STREAM, {.stream = s}};
+}
 
 void dl_free(dl_value v);
 static inline dl_value dl_keep(dl_value v) { if (v.tag >= DL_TEXT) ++*v.as.count; return v; }
@@ -105,8 +122,8 @@ void dl_table_set(dl_table t, dl_text name, dl_value value); /* takes the value 
 /* ---- what compiled lines use */
 dl_value dl_copied(dl_value v); /* takes v over */
 /* what a name keeps: a list or table of its own; takes v over */
-static inline dl_value dl_kept(dl_value v) { return v.tag == DL_LIST || v.tag == DL_TABLE || v.tag == DL_RANGE ? dl_copied(v) : v; }
-static inline dl_value dl_listed(dl_value v) { return v.tag == DL_RANGE ? dl_copied(v) : v; }
+static inline dl_value dl_kept(dl_value v) { return v.tag >= DL_LIST ? dl_copied(v) : v; }
+static inline dl_value dl_listed(dl_value v) { return v.tag >= DL_RANGE ? dl_copied(v) : v; } /* a range or stream becomes a list */
 static inline bool dl_truth(dl_value v) {
     switch (v.tag) {
     case DL_BOOL: case DL_INT: return v.as.i != 0;
@@ -114,7 +131,7 @@ static inline bool dl_truth(dl_value v) {
     case DL_TEXT: return v.as.text->length != 0;
     case DL_LIST: return v.as.list->length != 0;
     case DL_TABLE: return v.as.table->length != 0;
-    case DL_RANGE: return true;
+    case DL_RANGE: case DL_STREAM: return true;
     default: return false;
     }
 }

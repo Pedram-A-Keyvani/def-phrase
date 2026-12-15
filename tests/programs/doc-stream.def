@@ -1,0 +1,13 @@
+use lib/languages/def
+use lib/languages/machine
+use lib/console
+use lib/text
+
+machine count of words in STREAM
+    given stream gives int
+        int64_t n = 0;
+        for (dl_value word; STREAM.as.stream->next(STREAM.as.stream, &word); n++) dl_drop(word);
+        return n;
+
+say count of words in words of "a b c"
+say words of "a b c"

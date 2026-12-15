@@ -911,12 +911,12 @@ static void written_lines(Text *out, const List *lines) {
 /* The lines below a word of C: a `given` line for each version, with the kinds of its arguments and
  * `gives` the kinds it makes, and an `answers` line for a question the compiler can answer. */
 static void read_versions(Word *word) {
-    static const char *kinds[] = {"value", "int", "float", "text", "list", "table", "range", "bool", "nothing"};
+    static const char *kinds[] = {"value", "int", "float", "text", "list", "table", "range", "stream", "bool", "nothing"};
     for (size_t i = 0; i < word->line->below.length; i++) {
         Line *line = word->line->below.at[i];
         Tokens tokens = tokens_of(line, line->text);
         if (tokens.length > 1 && !strcmp(tokens.at[0].text, "answers")) {
-            static const struct { const char *name; unsigned kind; } asked[] = {{"nothing", NOTHING}, {"bool", BOOL}, {"int", INT}, {"float", FLOAT}, {"text", TEXT}, {"list", LIST | RANGE}, {"table", TABLE}};
+            static const struct { const char *name; unsigned kind; } asked[] = {{"nothing", NOTHING}, {"bool", BOOL}, {"int", INT}, {"float", FLOAT}, {"text", TEXT}, {"list", LIST | AS_READ}, {"table", TABLE}};
             const char *first = tokens.at[1].text;
             if ((!strcmp(first, "+") || !strcmp(first, "-")) && tokens.length == 2) {
                 if (word->takes != 2) fail(line, "`answers %s` does not fit this phrase", first);
@@ -946,7 +946,7 @@ static void read_versions(Word *word) {
             if (!strcmp(kind, ",")) continue;
             if (!strcmp(kind, "nothing") && !word->takes) continue;
             bool known = false;
-            for (int k = 0; k < 7; k++) known |= !strcmp(kind, kinds[k]); /* value, int, float, text, list, table, range */
+            for (int k = 0; k < 8; k++) known |= !strcmp(kind, kinds[k]); /* value, int, float, text, list, table, range, stream */
             known |= taken < word->takes && (later_places(word) & 1u << taken || decides_place(word) == taken) && !strcmp(kind, "bool"); /* a question */
             known |= taken < word->takes && later_places(word) & 1u << taken && !strcmp(kind, "nothing"); /* a step, run where the C puts it */
             if (!known || taken >= word->takes) fail(line, "`given` lists one kind for each argument, in order");

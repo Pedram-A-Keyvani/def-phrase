@@ -23,7 +23,7 @@ _Noreturn void dl_error(const dl_site *where, const char *format, ...) {
     _exit(1); /* what is still held is the system's to take back */
 }
 const char *dl_kind(dl_value v) {
-    static const char *kinds[] = {"nothing", "nothing", "a truth", "a whole number", "a number", "a text", "a list", "a table", "a list"};
+    static const char *kinds[] = {"nothing", "nothing", "a truth", "a whole number", "a number", "a text", "a list", "a table", "a list", "a list"};
     return kinds[v.tag];
 }
 _Noreturn void dl_unfit(const dl_site *where, const char *phrase, int count, const dl_value *values) {
@@ -312,7 +312,11 @@ void dl_free(dl_value v) {
             dl_drop(dl_of_text(owner));
         }
     } else if (v.tag == DL_RANGE) free(v.as.range);
-    else if (v.tag == DL_LIST) {
+    else if (v.tag == DL_STREAM) {
+        if (v.as.stream->done) v.as.stream->done(v.as.stream);
+        dl_drop(dl_of_text(v.as.stream->whole));
+        free(v.as.stream);
+    }    else if (v.tag == DL_LIST) {
         dl_list l = v.as.list;
         if (l->kind == DL_PIECE) dl_drop(dl_of_text(l->whole));
         else if (l->kind == DL_MIXED) for (size_t i = 0; i < l->length; i++) dl_drop(l->items.mixed[i]);
@@ -329,6 +333,11 @@ void dl_free(dl_value v) {
     }
 }
 dl_value dl_copied(dl_value v) {
+    if (v.tag == DL_STREAM) {
+        dl_list list = v.as.stream->rest(v.as.stream);
+        dl_drop(v);
+        return dl_of_list(list);
+    }
     if (v.tag == DL_RANGE) {
         dl_list list = dl_list_new();
         dl_value item;
@@ -338,7 +347,7 @@ dl_value dl_copied(dl_value v) {
     }
     if (v.tag == DL_LIST) {
         uint64_t kind = v.as.list->kind;
-        if (v.as.list->count == 1 && kind != DL_LIST && kind != DL_TABLE && kind != DL_RANGE && kind != DL_MIXED) return v; /* nobody else holds it, or anything in it */
+        if (v.as.list->count == 1 && kind != DL_LIST && kind != DL_TABLE && kind != DL_RANGE && kind != DL_STREAM && kind != DL_MIXED) return v; /* nobody else holds it, or anything in it */
         dl_list list = dl_list_new();
         if (kind == DL_PIECE) { /* the same places in the same text */
             for (size_t i = 0; i < v.as.list->length; i++) {
@@ -355,7 +364,7 @@ dl_value dl_copied(dl_value v) {
     if (v.tag == DL_TABLE) {
         if (v.as.table->count == 1) { /* nobody else holds it: it is its own, unless it holds a list or table */
             size_t i = 0;
-            while (i < v.as.table->length && v.as.table->values[i].tag != DL_LIST && v.as.table->values[i].tag != DL_TABLE && v.as.table->values[i].tag != DL_RANGE) i++;
+            while (i < v.as.table->length && v.as.table->values[i].tag < DL_LIST) i++;
             if (i == v.as.table->length) return v;
         }
         dl_table table = dl_table_new();
@@ -379,7 +388,8 @@ bool dl_next_other(dl_value items, size_t *at, size_t *size, dl_value *item, con
         if (n >= items.as.table->length) return false;
         *item = dl_keep(dl_of_text(items.as.table->keys[n]));
         *at = n + 1;
-    } else dl_error(where, "cannot go through %s", dl_kind(items));
+    } else if (items.tag == DL_STREAM) return items.as.stream->next(items.as.stream, item);
+    else dl_error(where, "cannot go through %s", dl_kind(items));
     return true;
 }
 

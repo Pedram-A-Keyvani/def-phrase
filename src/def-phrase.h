@@ -202,8 +202,9 @@ int node_count(void);    /* how many there are */
 
 /* kinds.c: what kinds of value can be where, worked out before running */
 typedef unsigned Kinds; /* a bit for each tag of the runtime */
-enum { NOTHING = 1 << 1, BOOL = 1 << 2, INT = 1 << 3, FLOAT = 1 << 4, TEXT = 1 << 5, LIST = 1 << 6, TABLE = 1 << 7, RANGE = 1 << 8 };
+enum { NOTHING = 1 << 1, BOOL = 1 << 2, INT = 1 << 3, FLOAT = 1 << 4, TEXT = 1 << 5, LIST = 1 << 6, TABLE = 1 << 7, RANGE = 1 << 8, STREAM = 1 << 9 };
 #define ANY (NOTHING | BOOL | INT | FLOAT | TEXT | LIST | TABLE)
+#define AS_READ (RANGE | STREAM) /* made as it is gone through: a list anywhere but in `for each` */
 typedef struct Body { List lines; Scope scope; int first, last; } Body; /* its nodes are numbered first..last */
 /* a word for one kind of value in each argument */
 typedef struct { Word *word; Body *body; Kinds *given, *variables, *nodes, result; int number; } Instance;
@@ -221,7 +222,7 @@ Answer answered(const Instance *instance, const Node *node);
 unsigned unchosen_places(const Instance *instance, const Node *node); /* the later places a known answer leaves out */
 int sure_version(const Word *word, const Kinds *given); /* the first version that takes all these kinds, or -1 */
 bool in_place_word(const Word *word);                  /* its C is written where it is used: a later place, an END, a SET */
-bool takes_range(const Word *word, int place);         /* a version is given a range there: it is not made a list */
+bool takes_as_read(const Word *word, int place);       /* a version is given a range or stream there: it is not made a list */
 Kinds takes(const char *kind);  /* what `given KIND` accepts */
 Kinds gives(const Version *version);
 int version_for(const Word *word, const Kinds *given, bool *certain); /* the first that can; -1: none */

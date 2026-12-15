@@ -97,6 +97,32 @@ say all
 
 Output: `[[1, 2]]`. `row` is read for the last time, so `all` holds it without a copy.
 
+A `given` line names the kinds `value`, `int`, `float`, `bool`, `text`, `list` and `table`, and two
+that are made as they are gone through: `range`, whole numbers from one to another, and `stream`,
+texts made one at a time. A stream's `next` gives the next text, its `rest` all those left as a
+list, and its `done` lets go of what it holds; the word that makes it says what they are (see
+`dl_stream` in [runtime/dl.h](runtime/dl.h)). A place given `range` or `stream` takes one as it is, and
+anywhere else it is a list. A version that gives one is written out where it is used, so a loop
+that takes `next` from it at once calls that function itself.
+
+```
+use lib/languages/def
+use lib/languages/machine
+use lib/console
+use lib/text
+
+machine count of words in STREAM
+    given stream gives int
+        int64_t n = 0;
+        for (dl_value word; STREAM.as.stream->next(STREAM.as.stream, &word); n++) dl_drop(word);
+        return n;
+
+say count of words in words of "a b c"
+say words of "a b c"
+```
+
+Output: `3`, then `["a", "b", "c"]`: `say` is given a list.
+
 ### modifier
 
 A modifier is written before a language and changes the word that follows it. Here `changes`
