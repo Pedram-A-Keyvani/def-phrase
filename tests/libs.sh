@@ -141,6 +141,11 @@ check plan-request "ask for height
 ask for weight" "$compiler" plan "i give two inputs, one is the height and the other one is the weight, and i want you to calculate the BMI and the numbers are in SI" finder
 check plan-new-word "    def the bmi of HEIGHT and WEIGHT
     bmi is the bmi of height and weight" "$compiler" plan "i give two inputs, one is the height and the other one is the weight, and i want you to calculate the BMI" finder
+# a value worked out that no step after uses is said: calculating it is asking to see it
+check plan-says-result "    bmi is the bmi of height and weight
+--------------------------------------------------------------------------------------------------------
+
+say bmi" "$compiler" plan "i give two inputs, one is the height and the other one is the weight, and i want you to calculate the BMI. the numbers are in SI" finder
 check plan-remark "the numbers are in SI
 this says how the values are: it stays a comment" "$compiler" plan "ask for a number. the numbers are in SI" finder
 check plan-as "bmi is weight / height squared
