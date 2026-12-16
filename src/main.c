@@ -183,7 +183,8 @@ int main(int count, char **arguments) {
     if (!known || (count != commands[chosen].arguments && !tabs && !left_out && !named)) {
         fputs("usage:", stderr);
         for (size_t i = 0; i < sizeof commands / sizeof *commands; i++) fprintf(stderr, "%s def-phrase %s\n", i ? "      " : "", commands[i].usage);
-        fputs("       def-phrase COMMAND [PROGRAM]   a command of the language the program is written in\n", stderr);
+        fputs("       def-phrase help [PROGRAM]      the commands of the language the program is written in\n"
+              "       def-phrase COMMAND [PROGRAM]   one of them\n", stderr);
         fputs("       def-phrase --version\n", stderr);
         return 2;
     }
@@ -201,6 +202,7 @@ int main(int count, char **arguments) {
     } else if (package) path = form("%s/package.txt", app);
     if (!strcmp(command, "new")) {
         new_package(app, app);
+        printf("next: `def-phrase run %s` runs it, and `def-phrase help %s` lists what its language can do\n", app, app);
         return fflush(stdout) != 0;
     }
     if (!strcmp(command, "add") || !strcmp(command, "remove") || !strcmp(command, "install") || !strcmp(command, "list")) {

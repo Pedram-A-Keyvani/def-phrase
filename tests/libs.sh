@@ -125,6 +125,10 @@ check plan-them "say largest of numbers" "$compiler" plan "ask for a list of num
 check plan-under "    say count * 2" "$compiler" plan "for each count in 1 to 10
     say the count times 2" finder
 check plan-otherwise "if bmi > 25" "$compiler" plan "ask for bmi. if the bmi is more than 25, say too heavy. otherwise say fine" finder
+# what a program's language can do, and where to start
+check help-plan "plan [--json] \"PLAN\" [PROGRAM]" "$compiler" help finder
+check new-next "def-phrase help" "$compiler" new helped
+check plan-hint "\`def-phrase plan \"...\"\` writes it as phrases" sh -c 'printf "use lib/languages/def\nuse lib/console\nuse lib/forms\nx is 3 4 5 6\n" > finder/hint.def; "$0" run finder/hint.def' "$compiler"
 check plan-quiet "no comment" sh -c '"$0" plan "set total to 0. say the total" finder | grep -q "//" && echo commented || echo "no comment"' "$compiler"
 check plan-none "// no phrase says this yet" "$compiler" plan "ask for a list of numbers. keep the numbers that are odd" finder
 check plan-json "ok" sh -c '"$0" plan --json "set total to 0. say the total" finder | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if [l[\"line\"] for s in d[\"steps\"] for l in s[\"lines\"]] == [\"total is 0\", \"say total\"] else d)"' "$compiler"
