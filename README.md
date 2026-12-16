@@ -77,7 +77,7 @@ current folder.
 | `def-phrase c PROGRAM` | shows the C it writes |
 | `def-phrase kinds PROGRAM` | shows the kinds of value it worked out |
 | `def-phrase words PROGRAM` | lists every phrase the program can use, and where it is |
-| `def-phrase problems PROGRAM` | the error that stops it, as one line, for an editor |
+| `def-phrase problems [--json] PROGRAM` | the error that stops it, as one line for an editor, or as JSON with its column |
 | `def-phrase new FOLDER` | makes a new app |
 | `def-phrase add PROGRAM PACKAGE[@VERSION]` | adds a package |
 | `def-phrase remove PROGRAM PACKAGE` | removes a package |
@@ -89,7 +89,7 @@ Any other command belongs to the program's language. def-phrase has these:
 
 | Command | Does |
 |---|---|
-| `def-phrase find "WORDS" [PROGRAM]` | writes the lines for what WORDS ask, and lists phrases like them |
+| `def-phrase find [--json] "WORDS" [PROGRAM]` | writes the lines for what WORDS ask, and lists phrases that say or do something like it |
 | `def-phrase index [PROGRAM]` | a page with every phrase of every library |
 | `def-phrase read PROGRAM` | shows how each line is grouped |
 | `def-phrase check PROGRAM` | says what could be cleaner in the program's own words |

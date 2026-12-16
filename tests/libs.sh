@@ -107,6 +107,16 @@ check find-blank "write books to file PATH" "$compiler" find "save the books to 
 check find-moved-not-value "lines of file PATH" "$compiler" find "read the lines of the file" finder
 # a command the kernel does not know goes to the language that reads the program's lines
 check language-command "lines of file PATH" "$compiler" find "the lines of a file" finder
+# find reads what a word does too: its comment, and words that mean the same
+check find-meaning "largest of NUMBERS" "$compiler" find "biggest number in a list" finder
+check find-how-many "length of TEXT" "$compiler" find "how many letters" finder
+check find-synonym "TEXT in upper case" "$compiler" find "make text uppercase" finder
+# for an editor or a program: find and problems as JSON
+check find-json "ok" sh -c '"$0" find --json "biggest number in a list" finder | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if any(p[\"phrase\"] == \"largest of NUMBERS\" for part in d[\"parts\"] for p in part[\"phrases\"]) else d)"' "$compiler"
+check find-json-none '"parts": []' "$compiler" find --json "zzzz qqqq" finder
+printf 'use lib/languages/def\nuse lib/console\nuse lib/math\n\nsay larjest of [1, 2]\n' > finder/wrong.def
+check problems-json "ok" sh -c '"$0" problems --json finder/wrong.def | python3 -c "import json, sys; d = json.load(sys.stdin)[0]; print(\"ok\" if (d[\"line\"], d[\"column\"], d[\"letters\"]) == (5, 5, 7) else d)"' "$compiler"
+check problems-json-none "[]" "$compiler" problems --json finder/main.def
 check no-command "there is no command \`def-phrase hello\`: the language def reads this program with has none" "$compiler" hello finder
 echo "$total package checks, $failed failed"
 [ $failed = 0 ]

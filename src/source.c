@@ -15,8 +15,20 @@
 static const char *after; /* set by `note` */
 void note(const char *text) { after = text; }
 const char *noted(void) { return after; }
-static bool structured; /* `def-phrase problems`: the error is a record for a tool, not words for a person */
-void report_problems(bool on) { structured = on; }
+static bool structured, as_json; /* `def-phrase problems`: the error is a record for a tool, not words for a person */
+void report_problems(bool on, bool json) { structured = on, as_json = json; }
+/* TEXT in quotes, as JSON writes a string */
+static void json_text(const char *text) {
+    putchar('"');
+    for (const unsigned char *s = (const unsigned char *)text; *s; s++) {
+        if (*s == '"' || *s == '\\') printf("\\%c", *s);
+        else if (*s == '\n') fputs("\\n", stdout);
+        else if (*s == '\t') fputs("\\t", stdout);
+        else if (*s < 0x20) printf("\\u%04x", *s);
+        else putchar(*s);
+    }
+    putchar('"');
+}
 
 /* a record, tab between its fields: file, line, message, and the `use` lines that would fix it, apart by |.
  * The fix is what a message that says it cannot read the line without `use X` names. */
@@ -34,6 +46,33 @@ static void problem(const Line *line, const char *message) {
             if (!strncmp(s + 1, "use ", 4)) add(&fixes, "%s%.*s", fixes.length ? "|" : "", (int)(end - s - 1), s + 1);
             s = end + 1;
         }
+    if (as_json) { /* [{"file", "line", "text", "message", "uses", "column", "letters", "note"}]: the line is 0 when the error is in no line */
+        fputs("[{\"file\": ", stdout), json_text(line ? line->file : "");
+        printf(", \"line\": %d, \"text\": ", line ? line->number : 0), json_text(line ? line->text : "");
+        fputs(", \"message\": ", stdout), json_text(message);
+        fputs(", \"uses\": [", stdout);
+        for (const char *s = fixes.length ? fixes.at : "", *end; *s; s = *end ? end + 1 : end) {
+            end = strchr(s, '|');
+            if (!end) end = s + strlen(s);
+            printf("%s", s > fixes.at ? ", " : ""), json_text(form("%.*s", (int)(end - s), s));
+        }
+        /* a note that starts with a line of carets under the line says where in it: a letter from 1, and how many */
+        const char *rest = after;
+        int column = 0, letters = 0;
+        if (rest && !strncmp(rest, "    ", 4)) {
+            const char *s = rest + 4;
+            while (*s == ' ') s++;
+            while (s[letters] == '^') letters++;
+            if (letters && (!s[letters] || s[letters] == '\n')) column = (int)(s - rest) - 3, rest = s[letters] ? s + letters + 1 : NULL;
+            else letters = 0;
+        }
+        if (column) printf("], \"column\": %d, \"letters\": %d, \"note\": ", column, letters);
+        else fputs("], \"column\": null, \"letters\": null, \"note\": ", stdout);
+        if (rest) json_text(rest);
+        else fputs("null", stdout);
+        fputs("}]\n", stdout);
+        return;
+    }
     printf("%s\t%d\t", line ? line->file : "", line ? line->number : 0);
     for (const char *s = message; *s; s++) putchar(*s == '\t' || *s == '\n' ? ' ' : *s);
     printf("\t%s\n", fixes.length ? fixes.at : "");

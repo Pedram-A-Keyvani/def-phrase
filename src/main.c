@@ -141,13 +141,15 @@ static const char *kept_app(const char *c, const char *flags) {
 #endif
 
 int main(int count, char **arguments) {
+    bool json = count >= 3 && !strcmp(arguments[1], "problems") && !strcmp(arguments[2], "--json");
+    if (json) arguments[2] = arguments[1], arguments++, count--; /* `problems --json PROGRAM` is `problems PROGRAM`, as JSON */
     if (count == 2 && (!strcmp(arguments[1], "--version") || !strcmp(arguments[1], "version")))
         return printf("def-phrase %s\n", DEF_PHRASE_VERSION) < 0;
     /* arguments: how many words the command takes with its name; `optional` means PROGRAM may be left out,
      * and then it is the package in the current folder */
     static const struct { const char *name; int arguments; bool optional; const char *usage; } commands[] = {
         {"run", 3, true, "run [PROGRAM]"}, {"build", 4, false, "build PROGRAM OUTPUT"}, {"c", 3, true, "c [PROGRAM]"}, {"kinds", 3, true, "kinds [PROGRAM]"},
-        {"words", 3, true, "words [PROGRAM]"}, {"problems", 3, true, "problems [PROGRAM]"}, {"new", 3, false, "new FOLDER"}, {"add", 4, false, "add PROGRAM PACKAGE[@VERSION] [--as NAME]"},
+        {"words", 3, true, "words [PROGRAM]"}, {"problems", 3, true, "problems [--json] [PROGRAM]"}, {"new", 3, false, "new FOLDER"}, {"add", 4, false, "add PROGRAM PACKAGE[@VERSION] [--as NAME]"},
         {"remove", 4, false, "remove PROGRAM PACKAGE"}, {"install", 3, true, "install [PROGRAM]"}, {"list", 3, true, "list [PROGRAM]"}};
     size_t chosen = sizeof commands / sizeof *commands;
     for (size_t i = 0; count > 1 && i < chosen; i++)
@@ -160,7 +162,7 @@ int main(int count, char **arguments) {
         bool given = count >= 3 && !stat(arguments[count - 1], &at);
         const char *app = given ? arguments[count - 1] : ".", *path = app;
         reading_only = true;
-        report_problems(false);
+        report_problems(false, false);
         if (!given || S_ISDIR(at.st_mode)) {
             const char *start = start_of(app);
             if (!start) fail(NULL, "%s/package.txt has no `start FILE` line: add one, or say which file to use", app);
@@ -191,7 +193,7 @@ int main(int count, char **arguments) {
     const char *command = arguments[1];
     static const char *const READING[] = {"problems", "words"};
     for (size_t i = 0; i < sizeof READING / sizeof *READING; i++) reading_only |= !strcmp(command, READING[i]);
-    report_problems(!strcmp(command, "problems"));
+    report_problems(!strcmp(command, "problems"), json);
     if (package && strcmp(command, "new") && strcmp(command, "add") && strcmp(command, "remove") && strcmp(command, "install") && strcmp(command, "list")) {
         const char *start = start_of(app);
         if (!start) fail(NULL, "%s/package.txt has no `start FILE` line: add one, or say which file to use", app);
@@ -216,6 +218,7 @@ int main(int count, char **arguments) {
     }
     if (!strcmp(arguments[1], "problems")) {
         work_out(program); /* reads every line and works out its kinds: an error is printed as a record */
+        if (json) fputs("[]\n", stdout); /* none */
         return fflush(stdout) != 0;
     }
     if (!strcmp(arguments[1], "kinds")) return fputs(report(work_out(program)), stdout) < 0;
