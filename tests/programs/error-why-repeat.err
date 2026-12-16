@@ -1,2 +1,2 @@
-error-why-repeat.def, line 8: `repeat COUNT times` runs the lines under it: indent them below this line
+error-why-repeat.def, line 9: `repeat COUNT times` runs the lines under it: indent them below this line
     repeat 3 times

@@ -3,7 +3,8 @@ use lib/console
 use lib/math
 use lib/lists
 
-// a program declares its own words for the pieces of a definition
+a program declares its own words for the pieces of a definition
+───────────────────────────────────────────────────────────────
 language describe
     hook define
         self->word->does = TREE;

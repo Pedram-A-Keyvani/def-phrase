@@ -1,5 +1,0 @@
-// a comment at the end of a `use` line is a comment, as on any other line
-use lib/languages/def    // def-phrase itself
-use lib/console          // say
-use lib/math//+
-say 1 + 2 // three

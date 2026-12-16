@@ -10,8 +10,9 @@ use lib/logic
 use lib/formats
 use lib/joined
 
-// `words of` gives a stream: `for each` takes the words as they are made, with no list between.
-// Anywhere else the stream is a list of them all.
+`words of` gives a stream: `for each` takes the words as they are made, with no list between.
+Anywhere else the stream is a list of them all.
+─────────────────────────────────────────────────────────────────────────────────────────────
 for each word in words of "a b  c a"
     say word
 for each word in words of ""
@@ -19,7 +20,8 @@ for each word in words of ""
 for each word in words of 3.5
     say word
 
-// Kept, put, given or shown, it is a list.
+Kept, put, given or shown, it is a list.
+────────────────────────────────────────
 found is words of "x y x"
 say found
 say count of words of "one two three"
@@ -30,12 +32,14 @@ say table
 say (words of "p q") is a list
 say (words of "say back\slash") as json
 
-// Setting the word changes nothing outside the loop, as there is no list.
+Setting the word changes nothing outside the loop, as there is no list.
+───────────────────────────────────────────────────────────────────────
 for each word in words of "m n"
     word is word "!"
     say word
 
-// A loop may end the word it is in before the stream does.
+A loop may end the word it is in before the stream does.
+────────────────────────────────────────────────────────
 def stop word of TEXT
     for each word in words of TEXT
         finish with word when word = "stop"
@@ -43,7 +47,8 @@ def stop word of TEXT
 say stop word of "go on stop here"
 say stop word of "go"
 
-// Loops inside loops.
+Loops inside loops.
+───────────────────
 for each outer in words of "1 2"
     for each inner in words of "a b"
         say outer "" inner

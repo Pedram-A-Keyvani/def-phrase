@@ -8,8 +8,9 @@ use lib/tables
 use lib/logic
 use lib/kernel as self
 
-// a language of the program's own, with its hook in def-phrase. Setting facts the kernel does
-// itself; reading `self` runs while compiling, like a modifier in def-phrase.
+a language of the program's own, with its hook in def-phrase. Setting facts the kernel does
+itself; reading `self` runs while compiling, like a modifier in def-phrase.
+───────────────────────────────────────────────────────────────────────────────────────────
 language describe
     hook define WORD
         WORD["reads"] is "def"
@@ -28,7 +29,9 @@ flag shouted
 
 describe naming NAME named
     NAME
-// names what it gives, as the word before it does
+
+names what it gives, as the word before it does
+───────────────────────────────────────────────
 describe alongside NAME shouted
     NAME "!"
 describe[shouted LOUDLY] NUMBER LOUDLY

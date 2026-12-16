@@ -6,7 +6,8 @@ use lib/logic
 use lib/math
 use lib/text
 
-// counts that go up or down by one: C's + and - with no check
+counts that go up or down by one: C's + and - with no check
+───────────────────────────────────────────────────────────
 def letters in TEXT
     count is 0
     place is 1

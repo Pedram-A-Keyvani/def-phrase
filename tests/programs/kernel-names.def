@@ -1,4 +1,5 @@
-// Each file names the kernel as it likes; a library keeps working under its own name.
+Each file names the kernel as it likes; a library keeps working under its own name.
+═══════════════════════════════════════════════════════════════════════════════════
 use lib/languages/def
 use views/named
 use lib/kernel

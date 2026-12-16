@@ -2,7 +2,8 @@ use lib/languages/def
 use lib/console
 use lib/math
 
-// a language read by def's reader, with its own check once the body is read: one line only
+a language read by def's reader, with its own check once the body is read: one line only
+────────────────────────────────────────────────────────────────────────────────────────
 language rule of thumb
     hook define WORD
         WORD["reads"] is "def"

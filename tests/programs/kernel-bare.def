@@ -1,4 +1,5 @@
-// `use kernel` alone calls it kernel.
+`use kernel` alone calls it kernel.
+═══════════════════════════════════
 use lib/kernel
 use lib/console
 use lib/forms

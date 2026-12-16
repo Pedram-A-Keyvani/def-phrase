@@ -1,4 +1,5 @@
-// A shared name is taken by asking for it; without that a name is local.
+A shared name is taken by asking for it; without that a name is local.
+══════════════════════════════════════════════════════════════════════
 use lib/languages/def
 use taking/b
 use taking/c

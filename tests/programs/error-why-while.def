@@ -1,4 +1,5 @@
-// a loop written with `while` alone
+a loop written with `while` alone
+═════════════════════════════════
 use lib/languages/def
 use lib/forms
 use lib/console

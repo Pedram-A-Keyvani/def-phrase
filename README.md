@@ -9,11 +9,16 @@ use lib/languages/def
 use lib/console
 use lib/math
 
+Two times NUMBER.
+─────────────────
 def double NUMBER
     NUMBER * 2
 
-say double 21          // 42
+say double 21
 ```
+
+It says 42. A comment is plain lines with a line drawn under them: `───` under what a word does,
+`═══` under what the file is.
 
 ## Install
 
@@ -99,10 +104,9 @@ def-phrase has these; start a program with `plan`:
 ## Packages
 
 A package is a folder with a `package.txt`, in a git repository. A version is a git tag, like
-`v1.2.0`.
+`v1.2.0`. `my-app/package.txt`:
 
 ```
-// my-app/package.txt
 start my-app.def
 needs github.com/Pedram-A-Keyvani/def-phrase-lib v0.11.0 as lib
 ```
@@ -128,8 +132,8 @@ needs github.com/Pedram-A-Keyvani/def-phrase-lib v0.11.0 as lib
 | `runtime/` | what every app carries: values, memory, errors |
 | `tests/` | programs with the output they must give |
 
-- `make check` runs every test program, the package checks, and every `// Example:` line in
-  def-phrase-lib. It also fails if an app leaves memory unfreed.
+- `make check` runs every test program, the package checks, and every `Example:` in the comments
+  of def-phrase-lib. It also fails if an app leaves memory unfreed.
 - Run it with clang too: `make clean`, then `CC=clang make check`.
 - To run under the memory checkers:
   `DEF_PHRASE_CFLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all" make check`.

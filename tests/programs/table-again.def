@@ -1,4 +1,5 @@
-// A name read and then set again and again, between other names, as the table grows.
+A name read and then set again and again, between other names, as the table grows.
+══════════════════════════════════════════════════════════════════════════════════
 use lib/languages/def
 use lib/forms
 use lib/console

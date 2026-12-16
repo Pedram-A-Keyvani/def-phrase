@@ -1,2 +1,2 @@
-error-reach.def, line 7: cannot read this line without `use lib/math`
+error-reach.def, line 8: cannot read this line without `use lib/math`
     say 2 * 3

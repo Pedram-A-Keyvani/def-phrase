@@ -129,8 +129,10 @@ check plan-otherwise "if bmi > 25" "$compiler" plan "ask for bmi. if the bmi is 
 check help-plan "plan [--json] \"PLAN\" [PROGRAM]" "$compiler" help finder
 check new-next "def-phrase help" "$compiler" new helped
 check plan-hint "\`def-phrase plan \"...\"\` writes it as phrases" sh -c 'printf "use lib/languages/def\nuse lib/console\nuse lib/forms\nx is 3 4 5 6\n" > finder/hint.def; "$0" run finder/hint.def' "$compiler"
-check plan-quiet "no comment" sh -c '"$0" plan "set total to 0. say the total" finder | grep -q "//" && echo commented || echo "no comment"' "$compiler"
-check plan-none "// no phrase says this yet" "$compiler" plan "ask for a list of numbers. keep the numbers that are odd" finder
+check plan-quiet "no comment" sh -c '"$0" plan "set total to 0. say the total" finder | grep -q "───" && echo commented || echo "no comment"' "$compiler"
+check plan-none "no phrase says this yet" "$compiler" plan "ask for a list of numbers. keep the numbers that are odd" finder
+# what no phrase says is left as a comment, so the draft still runs
+check plan-reads "number? 4" sh -c '{ printf "use lib/languages/def\nuse lib/console\n"; "$0" plan "ask for a number. keep the numbers that are odd. say the number" finder; } > finder/drafted.def && echo 4 | "$0" run finder/drafted.def' "$compiler"
 check plan-json "ok" sh -c '"$0" plan --json "set total to 0. say the total" finder | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if [l[\"line\"] for s in d[\"steps\"] for l in s[\"lines\"]] == [\"total is 0\", \"say total\"] else d)"' "$compiler"
 check plan-reads "reads" sh -c '{ printf "use lib/languages/def\nuse lib/console\n"; "$0" plan "ask for the height and the weight. the bmi is the weight divided by the height squared. say the bmi rounded to 1 place. if the bmi is more than 25, say too heavy. otherwise say fine" finder; } > finder/planned.def && "$0" problems finder/planned.def && echo reads' "$compiler"
 check no-command "there is no command \`def-phrase hello\`: the language def reads this program with has none" "$compiler" hello finder

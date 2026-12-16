@@ -1,4 +1,5 @@
-// a word spelled wrong
+a word spelled wrong
+════════════════════
 use lib/languages/def
 use lib/forms
 use lib/console

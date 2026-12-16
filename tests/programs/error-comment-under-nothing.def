@@ -1,0 +1,5 @@
+use lib/languages/def
+use lib/console
+
+───
+say 1

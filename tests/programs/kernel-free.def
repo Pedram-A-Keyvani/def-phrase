@@ -1,4 +1,5 @@
-// Without `use kernel`, a library word still works, and the names are free.
+Without `use kernel`, a library word still works, and the names are free.
+═════════════════════════════════════════════════════════════════════════
 use views/named
 use lib/console
 use lib/forms

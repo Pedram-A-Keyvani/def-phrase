@@ -1,4 +1,4 @@
-error-why-while.def, line 9: a loop that runs while a question is true starts with `repeat`: `repeat while x < 3`
+error-why-while.def, line 10: a loop that runs while a question is true starts with `repeat`: `repeat while x < 3`
     while x < 3
     ^^^^^
     did you mean:

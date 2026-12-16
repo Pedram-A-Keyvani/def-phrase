@@ -1,4 +1,5 @@
-// a value alone with `when` does nothing: the word ends with `finish with`
+a value alone with `when` does nothing: the word ends with `finish with`
+════════════════════════════════════════════════════════════════════════
 use lib/languages/def
 use lib/forms
 use lib/console

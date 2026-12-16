@@ -1,4 +1,5 @@
-// A line that reads a value two used files set differently has no answer.
+A line that reads a value two used files set differently has no answer.
+═══════════════════════════════════════════════════════════════════════
 use lib/languages/def
 use views/rate5
 use views/rate9

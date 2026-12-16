@@ -7,7 +7,8 @@ use lib/tables
 use lib/formats
 use lib/files
 
-// a file kept from one run to the next: written, added to, read back as lines and as JSON
+a file kept from one run to the next: written, added to, read back as lines and as JSON
+───────────────────────────────────────────────────────────────────────────────────────
 path is "/tmp/def-phrase-files-test.json"
 book is a new table
 put "Dune" in book at "title"

@@ -1,0 +1,6 @@
+use lib/languages/def
+use lib/console
+
+what the file is
+═══
+say 1

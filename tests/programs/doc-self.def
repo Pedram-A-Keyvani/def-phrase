@@ -6,7 +6,8 @@ use lib/modifiers
 use lib/joined
 use lib/kernel as self
 
-// a def that names a value if the word before it does
+a def that names a value if the word before it does
+───────────────────────────────────────────────────
 language def alike
     hook define WORD
         WORD["reads"] is "def"

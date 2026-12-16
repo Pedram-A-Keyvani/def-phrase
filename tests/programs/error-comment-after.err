@@ -1,0 +1,2 @@
+error-comment-after.def, line 2: a comment is not written after a line: write it over the line, with ─── under it
+    use lib/console // say

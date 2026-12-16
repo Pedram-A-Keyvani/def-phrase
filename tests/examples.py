@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """examples.py [DIR]: run the examples written above the words of a package.
 
-An example is a comment over a word:
+An example is in the comment over a word:
 
-    // Example: sum of [1, 2, 3]
-    //          → 6
+    Example: sum of [1, 2, 3]
+             → 6
+    ───
 
 The result after → is checked when it is one value: a number, True or False, nothing, a text in
 "double quotes" (as JSON writes it), a text in 'single quotes' (as it is, letter for letter), a list
@@ -48,10 +49,10 @@ for root, _, names in os.walk(package):
         files.append(os.path.relpath(path, package)[:-4])
         lines = open(path, encoding='utf-8').read().split('\n')
         for n, line in enumerate(lines):
-            found = re.match(r'// Example: (.*)$', line)
+            found = re.match(r'\s*Example: (.*)$', line)
             if not found or n + 1 >= len(lines):
                 continue
-            result = re.match(r'//\s+→ (.*)$', lines[n + 1])
+            result = re.match(r'\s+→ (.*)$', lines[n + 1])
             if not result:
                 continue
             said = result.group(1)

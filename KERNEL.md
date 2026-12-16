@@ -21,6 +21,25 @@ The examples use a library called `lib` for everyday words such as `say`, `+` an
 The last five are **entries**. What an entry does is said by its **hooks**, and most hooks only
 set **facts**: `WORD["FACT"] is VALUE`.
 
+## Comments
+
+A comment is plain lines with a line drawn under them: `═══` under what the file is, at its top,
+and `───` under any other comment. Three marks are enough; more are up to the writer. The lines of
+a comment are the ones just above its drawn line, back to an empty line or a line less indented
+than it.
+
+```
+Prices in a shop, and what they come to.
+════════════════════════════════════════
+
+What a price comes to, with the tax.
+────────────────────────────────────
+```
+
+The kernel leaves comments out of the lines it gives a language, so no language reads them. A
+tool's C gets the comment over a line with `comment_over(path, number)`. There is no comment at
+the end of a line: `//` there, or at the start of a line, is an error that says how to write it.
+
 ## Guidelines
 
 1. **Write a hook with facts first.** `WORD["naming"] is true` is done by the kernel itself, with
@@ -655,8 +674,8 @@ A file with `use lib/kernel as self` can read the language as a table while comp
 - `"c"` and `"nothing"` as values of `WORD["reads"]`
 - `kernel` as a package name, and `A0` to `A7` as place names
 - `( ) [ ] ,` are never part of a phrase
-- `//` starts a comment, to the end of the line, on every line but inside a text; so it is never
-  part of a phrase either
+- a line of three or more `═` or `─`, and nothing else, ends a comment; `//` outside a text is an
+  error; so neither is part of a phrase
 - in the C of a word that holds lines: `GIVE`, `END`, `SET`, `SETS` and `where`
 
 `def`, `machine`, `is` and `say` are not reserved. Neither is the language `def`.

@@ -1,4 +1,5 @@
-// A line wants a word that no file here has used.
+A line wants a word that no file here has used.
+═══════════════════════════════════════════════
 use lib/languages/def
 use lib/console
 

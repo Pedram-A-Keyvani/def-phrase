@@ -8,10 +8,12 @@ use lib/tables
 use lib/comparison
 use lib/logic
 
-// A list or table a name keeps is its own. Where a name is read for the last time, what keeps the
-// value takes it without a copy; everywhere else it is copied, as before.
+A list or table a name keeps is its own. Where a name is read for the last time, what keeps the
+value takes it without a copy; everywhere else it is copied, as before.
+───────────────────────────────────────────────────────────────────────────────────────────────
 
-// row is set again before each read: each add takes it
+row is set again before each read: each add takes it
+────────────────────────────────────────────────────
 def rows of COUNT
     rows is []
     for each n in numbers from 1 to COUNT
@@ -22,7 +24,8 @@ def rows of COUNT
 
 say rows of 3
 
-// row is read after the add: the add keeps a copy
+row is read after the add: the add keeps a copy
+───────────────────────────────────────────────
 def changed after
     rows is []
     row is a new table
@@ -34,7 +37,8 @@ def changed after
 
 say changed after
 
-// read again in the next turn, with nothing setting it first: copied each time
+read again in the next turn, with nothing setting it first: copied each time
+────────────────────────────────────────────────────────────────────────────
 def grows
     rows is []
     row is [0]
@@ -45,7 +49,8 @@ def grows
 
 say grows
 
-// asked before each turn: never taken
+asked before each turn: never taken
+───────────────────────────────────
 def asked
     rows is []
     row is []
@@ -56,7 +61,8 @@ def asked
 
 say asked
 
-// the item of `for each` is read by `for each` after its lines
+the item of `for each` is read by `for each` after its lines
+────────────────────────────────────────────────────────────
 def items of LIST
     all is []
     for each item in LIST
@@ -65,7 +71,8 @@ def items of LIST
 
 say items of [[1], [2]]
 
-// a word's places are its caller's
+a word's places are its caller's
+────────────────────────────────
 def wrapped VALUE
     all is []
     add VALUE to all
@@ -76,7 +83,8 @@ say wrapped inner
 add 2 to inner
 say inner
 
-// one name to another: the last read hands it over, an earlier one copies
+one name to another: the last read hands it over, an earlier one copies
+───────────────────────────────────────────────────────────────────────
 def handed
     first is [1]
     second is first
@@ -89,7 +97,8 @@ def handed
 
 say handed
 
-// read in one branch, and after the if
+read in one branch, and after the if
+────────────────────────────────────
 def branches QUESTION
     rows is []
     row is [1]
@@ -104,7 +113,8 @@ def branches QUESTION
 say branches true
 say branches false
 
-// in a list written as items, and as what a word gives
+in a list written as items, and as what a word gives
+────────────────────────────────────────────────────
 def written
     row is [1]
     all is [row, row]
@@ -115,7 +125,8 @@ def written
 
 say written
 
-// a later line in the loop reads it, after the add: copied
+a later line in the loop reads it, after the add: copied
+────────────────────────────────────────────────────────
 def read later
     rows is []
     for each n in numbers from 1 to 2
@@ -127,7 +138,8 @@ def read later
 
 say read later
 
-// what a word gives is the name's last read
+what a word gives is the name's last read
+─────────────────────────────────────────
 def given back
     row is [1]
     finish with row when count of row > 0
@@ -135,13 +147,15 @@ def given back
 
 say given back
 
-// the program's own names
+the program's own names
+───────────────────────
 top is [7]
 tops is []
 add top to tops
 say tops
 
-// nested turns: the outer turn reads it before the inner one sets it, so it is copied
+nested turns: the outer turn reads it before the inner one sets it, so it is copied
+───────────────────────────────────────────────────────────────────────────────────
 def nested
     rows is []
     row is [0]

@@ -1,5 +1,6 @@
-// a loop holds what it goes through: a rule inside it ends the word and lets go of it, and
-// setting the name the items came from does not take them away
+a loop holds what it goes through: a rule inside it ends the word and lets go of it, and
+setting the name the items came from does not take them away
+════════════════════════════════════════════════════════════════════════════════════════
 use lib/languages/def
 use lib/forms
 use lib/console

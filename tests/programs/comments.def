@@ -1,0 +1,26 @@
+A comment is plain lines with a line drawn under them: ═══ under what the file is, ─── under any
+other. Three marks are enough.
+═══
+
+use lib/languages/def
+use lib/console
+use lib/math
+use lib/forms
+
+Two times N.
+Example: twice 3
+         → 6
+───
+def twice N
+    N * 2
+
+say twice 3
+
+the lines just over the drawn line, back to an empty line, are the comment
+─────────────────────────────────────────────────────────────────────────
+say twice 4
+for each n in [1, 2]
+
+    in a block too, as long as an empty line or a line less indented is over it
+    ───────────────────────────────────────────────────────────────────────────
+    say n
