@@ -135,6 +135,21 @@ check plan-none "no phrase says this yet" "$compiler" plan "ask for a list of nu
 check plan-reads "number? 4" sh -c '{ printf "use lib/languages/def\nuse lib/console\n"; "$0" plan "ask for a number. keep the numbers that are odd. say the number" finder; } > finder/drafted.def && echo 4 | "$0" run finder/drafted.def' "$compiler"
 check plan-json "ok" sh -c '"$0" plan --json "set total to 0. say the total" finder | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if [l[\"line\"] for s in d[\"steps\"] for l in s[\"lines\"]] == [\"total is 0\", \"say total\"] else d)"' "$compiler"
 check plan-reads "reads" sh -c '{ printf "use lib/languages/def\nuse lib/console\n"; "$0" plan "ask for the height and the weight. the bmi is the weight divided by the height squared. say the bmi rounded to 1 place. if the bmi is more than 25, say too heavy. otherwise say fine" finder; } > finder/planned.def && "$0" problems finder/planned.def && echo reads' "$compiler"
+# a request said as one says it: its clauses are steps, the values it gives are asked for, a remark
+# stays a comment, and a step no phrase says gets a new word, its places the names so far
+check plan-request "ask for height
+ask for weight" "$compiler" plan "i give two inputs, one is the height and the other one is the weight, and i want you to calculate the BMI and the numbers are in SI" finder
+check plan-new-word "    def the bmi of HEIGHT and WEIGHT
+    bmi is the bmi of height and weight" "$compiler" plan "i give two inputs, one is the height and the other one is the weight, and i want you to calculate the BMI" finder
+check plan-remark "the numbers are in SI
+this says how the values are: it stays a comment" "$compiler" plan "ask for a number. the numbers are in SI" finder
+check plan-as "bmi is weight / height squared
+say bmi" "$compiler" plan "the user enters the height and the weight, then calculate the bmi as the weight divided by the height squared and say it" finder
+check plan-list "say the sum, the count, and the largest of them" "$compiler" plan "ask for a list of numbers. say the sum, the count, and the largest of them" finder
+# a plan under a def's line is its body: its places are the def's, and its last value is what it gives
+check plan-def "def the bmi of HEIGHT and WEIGHT
+    WEIGHT / HEIGHT squared" "$compiler" plan "def the bmi of HEIGHT and WEIGHT
+    the weight divided by the height squared" finder
 # `def-phrase describe LINE`: a draft of the comment over a def, a line for each of its lines; a sign is
 # said as its comment says it, the lines under one indented under it, and the last says what it gives
 printf 'use lib/languages/def\nuse lib/forms\nuse lib/console\nuse lib/math\nuse lib/comparison\n\ndef twice N\n    N * 2\n\ndef the size of N\n    if N > 9\n        say "big"\n    otherwise\n        say "small"\n    N - 1\n\nsay twice (the size of 3)\n' > finder/described.def
