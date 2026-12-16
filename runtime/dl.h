@@ -28,8 +28,9 @@ typedef __typeof__(((dl_value *)0)->as) dl_payload;
  * each piece. Something that borrows an item turns it into a list of texts first. */
 struct dl_list_object { size_t count, length, room; uint64_t kind; union { dl_payload *same; dl_value *mixed; void *any; } items; dl_text whole; };
 enum { DL_INLINE = 4 }; /* a table of up to this many names has no slots: it finds them by reading them all */
-/* `keys` and then `values` are one block, of `room` names */
-struct dl_table_object { size_t count, length, room, slot_count; dl_text *keys; dl_value *values; uint32_t *slots; size_t last; /* the place of the name found last */ };
+/* A table's first name and value are kept in it; from the second on, `keys` and then `values` are
+ * one block. `last` is the place of the name found last. */
+struct dl_table_object { size_t count; uint32_t length, slot_count; size_t last; dl_text *keys; dl_value *values; uint32_t *slots; dl_text one_key; dl_value one_value; };
 struct dl_span_object { size_t count; int64_t first, last; };
 /* A stream makes its texts one at a time, from `whole`: `for each` takes each as it comes, and
  * anything else gets them all at once, as a list. The library that makes one says how, and what
