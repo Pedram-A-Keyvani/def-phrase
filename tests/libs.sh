@@ -149,6 +149,13 @@ gives N minus 1
 check describe-json "ok" sh -c '"$0" describe --json 10 finder/described.def | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if d[\"phrase\"] == \"the size of N\" and [(s[\"depth\"], s[\"line\"]) for s in d[\"steps\"]] == [(0, 11), (1, 12), (0, 11), (1, 14), (0, 15)] else d)"' "$compiler"
 check describe-none "no word is defined at line 1 of" "$compiler" describe 1 finder/described.def
 check describe-c "is not written in def-phrase: say what it does yourself" "$compiler" describe "$(grep -n '^machine A / B' "$lib/math.def" | cut -d: -f1)" "$lib/math.def"
+# a def that gives one of a few values says them, in the order its place reaches them, with an example
+printf 'use lib/languages/def\nuse lib/forms\nuse lib/console\nuse lib/comparison\n\ndef verdict for BMI\n    finish with "underweight" when BMI < 18.5\n    finish with "overweight" when 25 <= BMI\n    "healthy"\n\nsay verdict for 22\n' > finder/verdict.def
+check describe-gives '"underweight", "healthy" or "overweight" for a BMI.
+Example: verdict for 22
+         → "healthy"
+---------------------------------------------------' "$compiler" describe 6 finder/verdict.def
+check describe-gives-runs "healthy" "$compiler" run finder/verdict.def
 check help-describe "describe [--json] LINE [PROGRAM]" "$compiler" help finder
 check no-command "there is no command \`def-phrase hello\`: the language def reads this program with has none" "$compiler" hello finder
 echo "$total package checks, $failed failed"
