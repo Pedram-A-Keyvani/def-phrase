@@ -1,3 +1,6 @@
+a hook line written the old way
+===============================
+
 use lib/languages/def
 
 statement shout

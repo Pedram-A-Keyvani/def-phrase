@@ -1,5 +1,5 @@
 `from NAME` takes the lines under it, with or without a colon.
-══════════════════════════════════════════════════════════════
+==============================================================
 use lib/console
 use lib/languages/def
 use lib/joined

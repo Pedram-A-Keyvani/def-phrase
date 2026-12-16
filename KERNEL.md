@@ -23,17 +23,16 @@ set **facts**: `WORD["FACT"] is VALUE`.
 
 ## Comments
 
-A comment is plain lines with a line drawn under them: `═══` under what the file is, at its top,
-and `───` under any other comment. Three marks are enough; more are up to the writer. The lines of
-a comment are the ones just above its drawn line, back to an empty line or a line less indented
-than it.
+A comment is plain lines with a line of `---` under them, or `===` under what the file is, at its
+top. Three marks are enough; more are up to the writer. The lines of a comment are the ones just
+above that line, back to an empty line or a line less indented than it.
 
 ```
 Prices in a shop, and what they come to.
-════════════════════════════════════════
+========================================
 
 What a price comes to, with the tax.
-────────────────────────────────────
+------------------------------------
 ```
 
 The kernel leaves comments out of the lines it gives a language, so no language reads them. A
@@ -674,7 +673,7 @@ A file with `use lib/kernel as self` can read the language as a table while comp
 - `"c"` and `"nothing"` as values of `WORD["reads"]`
 - `kernel` as a package name, and `A0` to `A7` as place names
 - `( ) [ ] ,` are never part of a phrase
-- a line of three or more `═` or `─`, and nothing else, ends a comment; `//` outside a text is an
+- a line of three or more `=` or of three or more `-`, and nothing else, ends a comment; `//` outside a text is an
   error; so neither is part of a phrase
 - in the C of a word that holds lines: `GIVE`, `END`, `SET`, `SETS` and `where`
 

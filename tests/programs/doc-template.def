@@ -1,3 +1,6 @@
+KERNEL.md: a word in the language `template`, whose body is text
+================================================================
+
 use lib/languages/def
 use lib/console
 use lib/template

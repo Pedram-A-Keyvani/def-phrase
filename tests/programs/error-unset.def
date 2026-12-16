@@ -1,3 +1,6 @@
+a name read before it is set
+============================
+
 use lib/languages/def
 use lib/forms
 use lib/console

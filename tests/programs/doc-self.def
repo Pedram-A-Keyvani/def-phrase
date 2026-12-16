@@ -1,3 +1,6 @@
+KERNEL.md: a hook that reads `self` while compiling
+===================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console
@@ -7,7 +10,7 @@ use lib/joined
 use lib/kernel as self
 
 a def that names a value if the word before it does
-───────────────────────────────────────────────────
+---------------------------------------------------
 language def alike
     hook define WORD
         WORD["reads"] is "def"

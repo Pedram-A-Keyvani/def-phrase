@@ -1,3 +1,6 @@
+a word given values of several kinds, each with C of its own
+============================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console

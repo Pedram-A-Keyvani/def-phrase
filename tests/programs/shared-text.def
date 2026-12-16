@@ -1,3 +1,6 @@
+a shared name that holds a text
+===============================
+
 use lib/languages/def
 use lib/statements
 use lib/forms

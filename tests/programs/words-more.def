@@ -1,3 +1,6 @@
+more words of the library: first, last, smallest, average, items by place, and texts
+====================================================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console

@@ -1,3 +1,6 @@
+a library of units in self, and a word that uses them while compiling
+=====================================================================
+
 use lib/languages/def
 use lib/kernel as self
 use lib/forms

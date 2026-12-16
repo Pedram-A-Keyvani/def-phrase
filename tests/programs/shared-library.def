@@ -1,5 +1,5 @@
 A library's shared name: its words and the files that use it have the same one.
-═══════════════════════════════════════════════════════════════════════════════
+===============================================================================
 use views/counter
 use visits from views/counter
 use lib/forms

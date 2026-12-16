@@ -1,5 +1,5 @@
 a bracket closed and never opened
-═════════════════════════════════
+=================================
 use lib/languages/def
 use lib/forms
 use lib/console

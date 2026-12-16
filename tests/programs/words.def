@@ -1,3 +1,6 @@
+the words of a text, and how long they are
+==========================================
+
 use lib/languages/def
 use lib/forms
 use lib/console

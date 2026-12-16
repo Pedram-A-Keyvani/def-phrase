@@ -1,2 +1,2 @@
-error-comment-under-nothing.def, line 4: a line drawn under nothing: write what it says on the lines over it
-    ───
+error-comment-under-nothing.def, line 7: --- under nothing: write the comment on the lines over it
+    ---

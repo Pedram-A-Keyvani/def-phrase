@@ -1,3 +1,6 @@
+lists: a list a name keeps is its own, and what is added to a copy is not in the first
+======================================================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console

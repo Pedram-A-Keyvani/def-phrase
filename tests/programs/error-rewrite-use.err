@@ -1,4 +1,4 @@
-error-rewrite-use.def, line 6: joined is not set before this line, and no word this file uses has it: set it on a line before (`joined is ...`), or for `ITEMS joined with BETWEEN`, `use lib/lists`
+error-rewrite-use.def, line 9: joined is not set before this line, and no word this file uses has it: set it on a line before (`joined is ...`), or for `ITEMS joined with BETWEEN`, `use lib/lists`
     say the names joined with a comma
                   ^^^^^^
     did you mean:

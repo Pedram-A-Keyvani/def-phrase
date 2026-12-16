@@ -1,2 +1,2 @@
-error-indent.def, line 4: `say 1` takes no lines under it, but the lines below are indented under it: indent them as far as this line, or put a loop or a question (`...?`) over them
+error-indent.def, line 7: `say 1` takes no lines under it, but the lines below are indented under it: indent them as far as this line, or put a loop or a question (`...?`) over them
     say 1

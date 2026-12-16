@@ -1,5 +1,5 @@
 What a used file borrowed is not passed on.
-═══════════════════════════════════════════
+===========================================
 use lib/languages/def
 use views/trip
 use views/units

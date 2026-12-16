@@ -1,3 +1,6 @@
+KERNEL.md: a statement whose hook writes lines in its place
+===========================================================
+
 use lib/languages/def
 use lib/console
 

@@ -1,3 +1,6 @@
+a name set in the middle of a line
+==================================
+
 use lib/languages/def
 use lib/forms
 use lib/console

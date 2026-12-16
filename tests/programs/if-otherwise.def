@@ -1,5 +1,5 @@
 a phrase with blocks in its middle: each block is the lines below one of its lines
-══════════════════════════════════════════════════════════════════════════════════
+==================================================================================
 use lib/languages/def
 use lib/forms
 use lib/console

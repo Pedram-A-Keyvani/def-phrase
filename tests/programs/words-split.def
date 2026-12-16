@@ -1,5 +1,5 @@
 Words of many lengths, past eight bytes, with letters and spaces beyond ASCII.
-══════════════════════════════════════════════════════════════════════════════
+==============================================================================
 use lib/languages/def
 use lib/forms
 use lib/console

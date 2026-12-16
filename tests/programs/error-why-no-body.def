@@ -1,5 +1,5 @@
 a def line with nothing under it
-════════════════════════════════
+================================
 use lib/languages/def
 use lib/forms
 use lib/console

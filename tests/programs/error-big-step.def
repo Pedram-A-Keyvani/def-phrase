@@ -1,10 +1,11 @@
+a count that starts too big: the check stays
+============================================
+
 use lib/languages/def
 use lib/forms
 use lib/console
 use lib/math
 
-starts too big to be a count: the check stays
-─────────────────────────────────────────────
 n is 9223372036854775806
 n is n + 1
 n is n + 1

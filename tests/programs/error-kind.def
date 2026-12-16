@@ -1,3 +1,6 @@
+a word given a kind of value it does not take
+=============================================
+
 use lib/languages/def
 use lib/console
 use lib/text

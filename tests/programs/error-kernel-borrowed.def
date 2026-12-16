@@ -1,5 +1,5 @@
 A used library does not hand on its name for the kernel.
-════════════════════════════════════════════════════════
+========================================================
 use lib/languages/def
 use views/named
 use lib/console

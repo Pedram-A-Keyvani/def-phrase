@@ -1,3 +1,6 @@
+one of two files with a word written alike: `VALUE shouted` with an exclamation mark
+====================================================================================
+
 use lib/languages/def
 use lib/joined
 

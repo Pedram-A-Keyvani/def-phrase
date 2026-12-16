@@ -1,3 +1,6 @@
+`finish with` and `when`: what ends a word, and what is worked out only when it does
+====================================================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console
@@ -10,7 +13,7 @@ use lib/tables
 use lib/joined
 
 finish with: the first that runs gives the word's value, and the word ends there
-────────────────────────────────────────────────────────────────────────────────
+--------------------------------------------------------------------------------
 def size of N
     finish with "none" when N = 0
     finish with "one" when N = 1
@@ -18,7 +21,7 @@ def size of N
     "many"
 
 what finishes is worked out only when the question is true
-──────────────────────────────────────────────────────────
+----------------------------------------------------------
 def noisy NAME
     say "ran " NAME
     NAME
@@ -27,14 +30,14 @@ def pick N
     noisy "big"
 
 in a loop: the list the loop holds is let go
-────────────────────────────────────────────
+--------------------------------------------
 def first above 7 in NUMBERS
     for each n in NUMBERS
         finish with n when n > 7
     -1
 
 under a question, and a whole number held as a C one
-────────────────────────────────────────────────────
+----------------------------------------------------
 def clamped N
     N > 100 ?
         finish with 100 when true
@@ -42,13 +45,13 @@ def clamped N
     N
 
 the question is the rest of the line
-────────────────────────────────────
+------------------------------------
 def has error TABLE
     finish with "error" when TABLE has "error"
     "fine"
 
 a step and then the end, under a question: the word gives nothing
-─────────────────────────────────────────────────────────────────
+-----------------------------------------------------------------
 def checked TEXT
     length of TEXT > 3 ?
         say "too long"
@@ -56,7 +59,7 @@ def checked TEXT
     TEXT
 
 a table made before the word finishes is let go
-───────────────────────────────────────────────
+-----------------------------------------------
 def counted WORDS
     seen is a new table
     put 1 in seen at "x"

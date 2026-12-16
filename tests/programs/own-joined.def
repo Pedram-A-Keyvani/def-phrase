@@ -1,3 +1,6 @@
+text and values next to each other join into one text
+=====================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console

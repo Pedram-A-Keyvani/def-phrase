@@ -1,3 +1,6 @@
+`fail with` stops the program with its message
+==============================================
+
 use lib/languages/def
 use lib/errors
 use lib/joined

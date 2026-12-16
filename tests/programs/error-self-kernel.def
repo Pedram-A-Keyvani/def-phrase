@@ -1,3 +1,6 @@
+`self` in a file with no `use kernel as NAME`
+=============================================
+
 use lib/languages/def
 use lib/console
 

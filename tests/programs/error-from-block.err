@@ -1,2 +1,2 @@
-error-from-block.def, line 6: this line chooses for the lines under it: indent them below it
+error-from-block.def, line 9: this line chooses for the lines under it: indent them below it
     from lib/math:

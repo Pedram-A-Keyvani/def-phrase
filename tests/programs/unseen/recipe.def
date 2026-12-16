@@ -1,3 +1,6 @@
+a language in a library: `recipe`
+=================================
+
 use lib/console
 
 language recipe

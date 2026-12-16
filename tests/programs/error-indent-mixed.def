@@ -1,3 +1,6 @@
+the lines of a block indented with tabs and with spaces
+=======================================================
+
 use lib/languages/def
 use lib/console
 

@@ -1,3 +1,6 @@
+a statement's hook in def-phrase that does more than set facts
+==============================================================
+
 use lib/languages/def
 use lib/console
 

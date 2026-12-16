@@ -5,7 +5,7 @@ An example is in the comment over a word:
 
     Example: sum of [1, 2, 3]
              → 6
-    ───
+    ---
 
 The result after → is checked when it is one value: a number, True or False, nothing, a text in
 "double quotes" (as JSON writes it), a text in 'single quotes' (as it is, letter for letter), a list

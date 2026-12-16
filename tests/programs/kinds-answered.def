@@ -1,3 +1,6 @@
+the questions are answered while compiling when the kinds are known
+===================================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console
@@ -6,8 +9,6 @@ use lib/logic
 use lib/math
 use lib/kinds
 
-the questions are answered while compiling when the kinds are known
-───────────────────────────────────────────────────────────────────
 def double A0
     A0 * 2 if A0 is a number otherwise "twice " A0
 

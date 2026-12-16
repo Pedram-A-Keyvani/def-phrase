@@ -1,3 +1,6 @@
+KERNEL.md: a word in the language `machine`, whose body is C
+============================================================
+
 use lib/languages/def
 use lib/languages/machine
 use lib/console

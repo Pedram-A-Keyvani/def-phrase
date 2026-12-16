@@ -1,2 +1,2 @@
-error-rule-outside.def, line 7: `finish with VALUE` ends the word it is in, and gives that word's value, so it goes in a word
+error-rule-outside.def, line 10: `finish with VALUE` ends the word it is in, and gives that word's value, so it goes in a word
     finish with "one" when x = 1

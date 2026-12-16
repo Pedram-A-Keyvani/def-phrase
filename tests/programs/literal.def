@@ -1,3 +1,6 @@
+`[literal ...]`: words in capitals that are part of the phrase
+==============================================================
+
 use lib/flags
 use lib/languages/def
 use lib/console

@@ -1,3 +1,6 @@
+the lines indented under a loop, minus signs, brackets, letters past ASCII and the words of a text
+==================================================================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console

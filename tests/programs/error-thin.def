@@ -1,3 +1,6 @@
+a word given a value it does not take, found while the program runs
+===================================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console

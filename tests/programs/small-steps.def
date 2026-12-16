@@ -1,3 +1,6 @@
+counts that go up or down by one: C's + and - with no check
+===========================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console
@@ -6,8 +9,6 @@ use lib/logic
 use lib/math
 use lib/text
 
-counts that go up or down by one: C's + and - with no check
-───────────────────────────────────────────────────────────
 def letters in TEXT
     count is 0
     place is 1

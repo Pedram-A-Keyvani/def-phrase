@@ -1,3 +1,6 @@
+a modifier written in def-phrase
+================================
+
 use lib/languages/def
 use lib/modifiers
 use lib/forms
@@ -7,7 +10,7 @@ use lib/joined
 use lib/kernel as self
 
 a modifier written in def-phrase: it changes what is being made, while compiling
-────────────────────────────────────────────────────────────────────────────────
+--------------------------------------------------------------------------------
 def alongside (A0 as written)
     A0["naming"] is self["last word"]["naming"]
 
@@ -15,7 +18,7 @@ naming def NAME named
     NAME
 
 names what it gives, as the word before it does; without alongside the last line is not a step
-──────────────────────────────────────────────────────────────────────────────────────────────
+----------------------------------------------------------------------------------------------
 alongside def NAME shouted
     NAME "!"
 

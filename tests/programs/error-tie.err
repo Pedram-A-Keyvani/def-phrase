@@ -1,10 +1,10 @@
-error-tie.def, line 6: `VALUE shouted` is two words here
+error-tie.def, line 9: `VALUE shouted` is two words here
     say 1 shouted
 Two words are written `VALUE shouted`, and this line could mean either:
-  ties/one's, at ./ties/one.def:3:
+  ties/one's, at ./ties/one.def:6:
       def VALUE shouted
           VALUE
-  ties/two's, at ./ties/two.def:3:
+  ties/two's, at ./ties/two.def:6:
       def VALUE shouted
           VALUE
 To fix it, choose one:

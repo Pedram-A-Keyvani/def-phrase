@@ -1,2 +1,2 @@
-error-reads-unknown.def, line 7: there is no language `python` that reads a body: one with `hook read`
+error-reads-unknown.def, line 10: there is no language `python` that reads a body: one with `hook read`
     snake double NUMBER

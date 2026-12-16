@@ -112,22 +112,16 @@ List read_text(const char *path, const char *text) {
     if (!file) fail(NULL, "cannot read the lines made for %s", path);
     return read_stream(path, file);
 }
-/* A comment is plain lines with a line drawn under them, of three marks or more: ═══ under what the
- * file is, ─── under any other. Its lines are the ones just above the drawn line, back to an empty
- * line or a line less indented than it. */
-static char drawn(const char *text) {
-    static const char *marks[][2] = {{"\u2550", "="}, {"\u2500", "-"}};
-    for (int m = 0; m < 2; m++) {
-        size_t size = strlen(marks[m][0]), count = 0;
-        const char *s = text;
-        while (!strncmp(s, marks[m][0], size)) s += size, count++;
-        if (count >= 3 && !*s) return marks[m][1][0];
-    }
-    return 0;
+/* A comment is plain lines with a line of three marks or more under them: === under what the file
+ * is, --- under any other. Its lines are the ones just above that line, back to an empty line or a
+ * line less indented than it. */
+static char marks_line(const char *text) {
+    size_t count = strspn(text, text[0] == '=' ? "=" : "-");
+    return count >= 3 && !text[count] ? text[0] : 0;
 }
 
 typedef struct { const char *text; int indent; bool comment; } Raw;
-/* the lines of a file, each marked when it is a line of a comment or the line drawn under one */
+/* the lines of a file, each marked when it is a line of a comment or the marks under one */
 static Raw *raw_lines(const char *path, FILE *file, int *count) {
     Raw *raw = NULL;
     int length = 0, room = 0;
@@ -141,15 +135,15 @@ static Raw *raw_lines(const char *path, FILE *file, int *count) {
         int indent = 0;
         while (indent < got && (buffer[indent] == ' ' || buffer[indent] == '\t')) indent++;
         raw[length] = (Raw){copy(buffer, got), indent, false};
-        char mark = indent < got ? drawn(raw[length].text + indent) : 0;
+        char mark = indent < got ? marks_line(raw[length].text + indent) : 0;
         if (mark) {
             Line at = {path, raw[length].text + indent, length + 1, indent, {0}, NULL, false, NULL, NULL};
             int top = length;
             while (top && raw[top - 1].text[raw[top - 1].indent] && !raw[top - 1].comment && raw[top - 1].indent >= indent) raw[--top].comment = true;
-            if (top == length) fail(&at, "a line drawn under nothing: write what it says on the lines over it");
+            if (top == length) fail(&at, "--- under nothing: write the comment on the lines over it");
             for (int i = 0; mark == '=' && i < top; i++)
                 if (raw[i].text[raw[i].indent] && !raw[i].comment)
-                    fail(&at, "═══ is under what the file is, at its top: write ─── under any other comment");
+                    fail(&at, "=== is under what the file is, at its top: write --- under any other comment");
             raw[length].comment = true;
         }
         length++;
@@ -177,7 +171,7 @@ static List read_stream(const char *path, FILE *file) {
         *line = (Line){path, text + indent, n + 1, indent, {0}, NULL, false, NULL, NULL};
         const char *mine = copy(text, indent);
         while (depth && !(strlen(margin[depth - 1]) < (size_t)indent && starts_with(mine, margin[depth - 1]))) depth--;
-        if (!depth && !strncmp(line->text, "//", 2)) fail(line, "a comment is plain lines with a line drawn under them: ═══ under what the file is, ─── under any other");
+        if (!depth && !strncmp(line->text, "//", 2)) fail(line, "a comment is plain lines with --- under them, or === under what the file is");
         if (depth == DEEPEST) fail(line, "indented too deeply");
         const char *theirs = first[depth] ? margin[depth] : "";
         if (strcmp(mine, theirs) && (first[depth] || !depth)) {
@@ -211,9 +205,9 @@ List comment_over(const char *path, int number) {
     }
     List comment = {0};
     int mark = number - 2;
-    if (mark < 0 || mark >= count || !raw[mark].comment || !drawn(raw[mark].text + raw[mark].indent)) return comment;
+    if (mark < 0 || mark >= count || !raw[mark].comment || !marks_line(raw[mark].text + raw[mark].indent)) return comment;
     int top = mark;
-    while (top && raw[top - 1].comment && !drawn(raw[top - 1].text + raw[top - 1].indent)) top--;
+    while (top && raw[top - 1].comment && !marks_line(raw[top - 1].text + raw[top - 1].indent)) top--;
     for (int i = top; i < mark; i++) push(&comment, (void *)(raw[i].text + raw[mark].indent));
     return comment;
 }
@@ -226,8 +220,8 @@ Tokens tokens_of(const Line *line, const char *text) {
     for (const char *s = text; *s;) {
         if (*s == ' ' || *s == '\t') { s++; continue; }
         if (!strncmp(s, "//", 2))
-            fail(line, s == text ? "a comment is plain lines with a line drawn under them: ═══ under what the file is, ─── under any other"
-                                 : "a comment is not written after a line: write it over the line, with ─── under it");
+            fail(line, s == text ? "a comment is plain lines with --- under them, or === under what the file is"
+                                 : "a comment is not written after a line: write it over the line, with --- under it");
         const char *start = s;
         Kind kind = MARK;
         Token *last = tokens.length ? &tokens.at[tokens.length - 1] : NULL;
@@ -281,7 +275,7 @@ const char *more_uses(const char *file, int number, const char *said) {
     const char *trial = slash ? form("%.*s.%s-uses-%d.def", (int)(slash - file + 1), file, slash + 1, (int)getpid())
                               : form(".%s-uses-%d.def", file, (int)getpid());
     for (int round = 0; round < 16; round++) {
-        /* the file with the `use` lines found, after its last `use` (else after what the file is, over ═══) */
+        /* the file with the `use` lines found, after its last `use` (else after what the file is, over ===) */
         List lines = {0};
         for (const char *s = text; *s;) { /* every line, the empty ones too */
             const char *end = strchr(s, '\n');
@@ -296,7 +290,7 @@ const char *more_uses(const char *file, int number, const char *said) {
         if (any) at = last;
         else
             for (size_t i = 0; i < lines.length; i++)
-                if (drawn(lines.at[i]) == '=') at = i + 1;
+                if (marks_line(lines.at[i]) == '=') at = i + 1;
         FILE *out = fopen(trial, "w");
         if (!out) return "";
         for (size_t i = 0; i < lines.length; i++) {

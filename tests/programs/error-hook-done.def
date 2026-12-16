@@ -1,3 +1,6 @@
+a language's own check, once its body is read
+=============================================
+
 use lib/languages/def
 use lib/console
 use lib/math

@@ -1,3 +1,6 @@
+words that call words, and a word that calls itself
+===================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console

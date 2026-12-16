@@ -1,3 +1,6 @@
+arithmetic: `* /` before `+ -`, from the left; squared, half, percent and rounding
+==================================================================================
+
 use lib/languages/def
 use lib/console
 use lib/math

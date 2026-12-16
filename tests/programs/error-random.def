@@ -1,3 +1,6 @@
+a random number between two with none between them
+==================================================
+
 use lib/languages/def
 use lib/console
 use lib/random

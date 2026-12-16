@@ -1,3 +1,6 @@
+`finish with` outside a word
+============================
+
 use lib/languages/def
 use lib/forms
 use lib/console

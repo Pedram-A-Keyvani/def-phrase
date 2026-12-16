@@ -1,5 +1,5 @@
 A value looked up in self reaches the app as the kind it is.
-════════════════════════════════════════════════════════════
+============================================================
 use lib/languages/def
 use lib/forms
 use lib/console

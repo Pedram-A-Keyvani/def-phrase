@@ -1,5 +1,5 @@
 A choice inside a word: it is read with the word's lines.
-═════════════════════════════════════════════════════════
+=========================================================
 use lib/languages/def
 use lib/console
 use lib/math

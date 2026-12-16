@@ -1,3 +1,6 @@
+a byte past the end of a text
+=============================
+
 use lib/languages/def
 use lib/forms
 use lib/console

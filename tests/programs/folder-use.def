@@ -1,3 +1,6 @@
+a use of a folder brings the words of every file in it
+======================================================
+
 use lib/languages/def
 use figures
 use lib/console

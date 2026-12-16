@@ -1,3 +1,6 @@
+KERNEL.md: a word in the language `def`
+=======================================
+
 use lib/languages/def
 use lib/console
 use lib/math

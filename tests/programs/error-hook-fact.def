@@ -1,3 +1,6 @@
+a hook that sets a fact no word has
+===================================
+
 use lib/languages/def
 
 language describe

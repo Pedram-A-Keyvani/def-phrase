@@ -1,3 +1,6 @@
+KERNEL.md: `[for NAME in [...]]`, one word for each item
+========================================================
+
 use lib/languages/def
 use lib/flags
 use lib/console

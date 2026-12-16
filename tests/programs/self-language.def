@@ -1,3 +1,6 @@
+`self` changes the language while compiling: its words, its entries and counts of its own
+=========================================================================================
+
 use lib/languages/def
 use lib/modifiers
 use lib/forms
@@ -17,14 +20,14 @@ def A0 minus A1
 say 1 plus 2 minus 3
 
 the entries are too: another name for a modifier of the library
-───────────────────────────────────────────────────────────────
+---------------------------------------------------------------
 self["modifiers"]["next to"] is self["modifiers"]["naming"]
 
 next to def A0 shouted
     A0 "!"
 
 a modifier in def-phrase that keeps its own count in self, from one use to the next
-───────────────────────────────────────────────────────────────────────────────────
+-----------------------------------------------------------------------------------
 self["counted"] is 0
 def counted (A0 as written)
     self["counted"] is self["counted"] + 1

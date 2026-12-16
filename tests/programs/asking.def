@@ -1,3 +1,6 @@
+`give NAME` asks for a value: a number typed is a number, anything else a text
+==============================================================================
+
 use lib/languages/def
 use lib/console
 use lib/joined

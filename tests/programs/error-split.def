@@ -1,3 +1,6 @@
+a text split by nothing
+=======================
+
 use lib/languages/def
 use lib/console
 use lib/text

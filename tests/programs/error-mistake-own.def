@@ -1,5 +1,5 @@
 a program declares how its own word is written wrong, and the compiler says it
-══════════════════════════════════════════════════════════════════════════════
+==============================================================================
 use lib/languages/def
 use lib/console
 use lib/math

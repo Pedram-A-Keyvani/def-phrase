@@ -1,2 +1,2 @@
-error-uses-all.def, line 6: cannot read this line without `use lib/lists`; the file also needs `use lib/comparison` and `use lib/text`
+error-uses-all.def, line 9: cannot read this line without `use lib/lists`; the file also needs `use lib/comparison` and `use lib/text`
     add "Dune" to books

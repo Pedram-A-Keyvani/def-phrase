@@ -1,3 +1,6 @@
+a library that makes `NAME named` name nothing
+==============================================
+
 use lib/languages/def
 use views/word
 use views/tight

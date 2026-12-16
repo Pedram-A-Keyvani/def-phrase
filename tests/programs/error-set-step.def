@@ -1,10 +1,11 @@
+a count set from a sum, not a number written as text: the check stays
+=====================================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console
 use lib/math
 
-set from a sum, not a number written as text: the check stays
-─────────────────────────────────────────────────────────────
 n is 9223372036854775000 + 806
 n is n + 1
 n is n + 1

@@ -1,3 +1,6 @@
+KERNEL.md: `[inside boxes]`, a word that goes inside another
+============================================================
+
 use lib/languages/def
 use lib/flags
 use lib/console

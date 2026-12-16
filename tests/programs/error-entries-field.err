@@ -1,2 +1,2 @@
-error-entries-field.def, line 2: an entry has `words` and hooks: `hook define`, `hook body` or `hook line`
+error-entries-field.def, line 5: an entry has `words` and hooks: `hook define`, `hook body` or `hook line`
     loudly yes

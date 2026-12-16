@@ -1,5 +1,5 @@
 A text keeps its backslashes, tabs and line breaks on the way to a record and back.
-═══════════════════════════════════════════════════════════════════════════════════
+===================================================================================
 use lib/languages/def
 use lib/kernel
 use lib/console

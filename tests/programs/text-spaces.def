@@ -1,3 +1,6 @@
+`trimmed`, and the spaces it takes off: ASCII, no-break and wide ones
+=====================================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console

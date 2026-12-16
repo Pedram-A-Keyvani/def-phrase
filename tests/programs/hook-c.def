@@ -1,9 +1,12 @@
+a statement whose hook in C writes a line in its place, with C that the file's hooks share
+==========================================================================================
+
 use lib/languages/def
 use lib/console
 use lib/statements
 
 C that the hooks of this file share
-───────────────────────────────────
+-----------------------------------
 c for hooks
     static const char *loudly(const char *text) { return form("say %s", text); }
 

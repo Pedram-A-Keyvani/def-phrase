@@ -1,3 +1,6 @@
+KERNEL.md: a language of the program's own
+==========================================
+
 use lib/languages/def
 use lib/console
 use lib/math

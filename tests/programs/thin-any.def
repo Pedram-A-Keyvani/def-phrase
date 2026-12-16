@@ -1,5 +1,5 @@
 A def-phrase word that calls no other is one function for any kinds it is given.
-════════════════════════════════════════════════════════════════════════════════
+================================================================================
 use lib/languages/def
 use lib/forms
 use lib/console

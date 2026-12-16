@@ -1,3 +1,6 @@
+the sign of a number, chosen by `if ... otherwise`
+==================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console

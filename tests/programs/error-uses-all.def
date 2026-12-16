@@ -1,3 +1,6 @@
+a file that needs three `use` lines: it says all of them
+========================================================
+
 use lib/languages/def
 use lib/console
 use lib/forms

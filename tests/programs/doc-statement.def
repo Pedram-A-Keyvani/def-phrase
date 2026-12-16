@@ -1,3 +1,6 @@
+KERNEL.md: a statement of the program's own, for C that words share
+===================================================================
+
 use lib/languages/def
 use lib/languages/machine
 use lib/console

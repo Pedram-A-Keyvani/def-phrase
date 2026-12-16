@@ -1,3 +1,6 @@
+KERNEL.md: a mistake, a line often written wrong, and what to write
+===================================================================
+
 use lib/languages/def
 use lib/console
 

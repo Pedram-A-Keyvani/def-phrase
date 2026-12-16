@@ -1,3 +1,6 @@
+a library that sets self["rate"] to 5
+=====================================
+
 use lib/languages/def
 use lib/kernel as self
 use lib/forms

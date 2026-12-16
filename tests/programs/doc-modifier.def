@@ -1,3 +1,6 @@
+KERNEL.md: a modifier of the program's own
+==========================================
+
 use lib/languages/def
 use lib/forms
 use lib/console

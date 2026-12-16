@@ -1,3 +1,6 @@
+`prefer` in a file with no `use lib/statements`
+===============================================
+
 use lib/languages/def
 use lib/console
 use lib/math

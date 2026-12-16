@@ -1,2 +1,2 @@
-error-random.def, line 5: no whole number lies between 6 and 1
+error-random.def, line 8: no whole number lies between 6 and 1
     say random number between 6 and 1

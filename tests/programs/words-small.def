@@ -1,3 +1,6 @@
+small words: the kinds of values, tables over tables, and texts
+===============================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console

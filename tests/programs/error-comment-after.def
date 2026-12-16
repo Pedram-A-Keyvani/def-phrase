@@ -1,3 +1,6 @@
+a comment after a line
+======================
+
 use lib/languages/def
 use lib/console // say
 say 1

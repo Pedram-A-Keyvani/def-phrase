@@ -1,3 +1,6 @@
+a word written alike in two files this file uses
+================================================
+
 use lib/languages/def
 use ties/one
 use ties/two

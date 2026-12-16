@@ -129,7 +129,7 @@ check plan-otherwise "if bmi > 25" "$compiler" plan "ask for bmi. if the bmi is 
 check help-plan "plan [--json] \"PLAN\" [PROGRAM]" "$compiler" help finder
 check new-next "def-phrase help" "$compiler" new helped
 check plan-hint "\`def-phrase plan \"...\"\` writes it as phrases" sh -c 'printf "use lib/languages/def\nuse lib/console\nuse lib/forms\nx is 3 4 5 6\n" > finder/hint.def; "$0" run finder/hint.def' "$compiler"
-check plan-quiet "no comment" sh -c '"$0" plan "set total to 0. say the total" finder | grep -q "───" && echo commented || echo "no comment"' "$compiler"
+check plan-quiet "no comment" sh -c '"$0" plan "set total to 0. say the total" finder | grep -q "---" && echo commented || echo "no comment"' "$compiler"
 check plan-none "no phrase says this yet" "$compiler" plan "ask for a list of numbers. keep the numbers that are odd" finder
 # what no phrase says is left as a comment, so the draft still runs
 check plan-reads "number? 4" sh -c '{ printf "use lib/languages/def\nuse lib/console\n"; "$0" plan "ask for a number. keep the numbers that are odd. say the number" finder; } > finder/drafted.def && echo 4 | "$0" run finder/drafted.def' "$compiler"

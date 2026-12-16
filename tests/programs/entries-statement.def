@@ -1,3 +1,6 @@
+a statement whose hook runs while compiling
+===========================================
+
 use lib/languages/def
 use lib/console
 statement shout

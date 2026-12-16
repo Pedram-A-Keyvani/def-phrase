@@ -1,3 +1,6 @@
+a hook that does more than set facts, in a file with no `use kernel`
+====================================================================
+
 use lib/languages/def
 
 language describe

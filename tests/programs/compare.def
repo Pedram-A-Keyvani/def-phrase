@@ -1,3 +1,6 @@
+comparisons: of numbers, of texts, of a text and a number, and `between`
+========================================================================
+
 use lib/languages/def
 use lib/console
 use lib/logic

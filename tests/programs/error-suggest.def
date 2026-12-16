@@ -1,3 +1,6 @@
+a word spelled wrong: it says the word meant
+============================================
+
 use lib/languages/def
 use lib/console
 use lib/lists

@@ -1,5 +1,5 @@
 a question written with `if`
-════════════════════════════
+============================
 use lib/languages/def
 use lib/forms
 use lib/console

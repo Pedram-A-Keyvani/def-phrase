@@ -1,3 +1,6 @@
+`repeat COUNT times` and `repeat while`
+=======================================
+
 use lib/languages/def
 use lib/forms
 use lib/console

@@ -1,3 +1,6 @@
+how a line groups: questions joined by `both`, and brackets
+===========================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console

@@ -1,3 +1,6 @@
+dividing by zero
+================
+
 use lib/languages/def
 use lib/console
 use lib/math

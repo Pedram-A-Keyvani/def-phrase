@@ -1,5 +1,5 @@
 A word the line calls replaces a shared value the line has already read.
-════════════════════════════════════════════════════════════════════════
+========================================================================
 use lib/languages/def
 use lib/statements
 use lib/forms

@@ -1,3 +1,6 @@
+KERNEL.md: `kept`, a value the word's C keeps
+=============================================
+
 use lib/languages/def
 use lib/languages/machine
 use lib/forms

@@ -10,15 +10,14 @@ use lib/console
 use lib/math
 
 Two times NUMBER.
-─────────────────
+-----------------
 def double NUMBER
     NUMBER * 2
 
 say double 21
 ```
 
-It says 42. A comment is plain lines with a line drawn under them: `───` under what a word does,
-`═══` under what the file is.
+It says 42. A comment is plain lines with `---` under them, or `===` under what the file is.
 
 ## Install
 

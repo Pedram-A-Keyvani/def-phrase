@@ -1,3 +1,7 @@
+A table of up to four names holds them in itself; with a fifth it finds them by their hash.
+Every size answers the same.
+===========================================================================================
+
 use lib/languages/def
 use lib/forms
 use lib/console
@@ -9,9 +13,6 @@ use lib/comparison
 use lib/formats
 use lib/joined
 
-A table of up to four names holds them in itself; with a fifth it finds them by their hash.
-Every size answers the same.
-───────────────────────────────────────────────────────────────────────────────────────────
 def filled COUNT
     table is a new table
     for each n in numbers from 1 to COUNT

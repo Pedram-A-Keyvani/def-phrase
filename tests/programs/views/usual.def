@@ -1,3 +1,6 @@
+a library with an ordinary word
+===============================
+
 use lib/languages/def
 use lib/math
 
