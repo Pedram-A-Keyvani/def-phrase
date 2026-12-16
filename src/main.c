@@ -161,7 +161,7 @@ int main(int count, char **arguments) {
         struct stat at;
         bool given = count >= 3 && !stat(arguments[count - 1], &at);
         const char *app = given ? arguments[count - 1] : ".", *path = app;
-        reading_only = true;
+        reading_only = bodies_to_write = true;
         report_problems(false, false);
         if (!given || S_ISDIR(at.st_mode)) {
             const char *start = start_of(app);

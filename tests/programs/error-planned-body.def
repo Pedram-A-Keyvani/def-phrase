@@ -1,0 +1,13 @@
+a def line with only a comment under it, its body still to write
+===============================================================
+use lib/languages/def
+use lib/console
+use lib/math
+
+def twice X
+    X and X again
+    -------------
+def half X
+    X / 2
+
+say half 4

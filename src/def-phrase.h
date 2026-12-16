@@ -246,6 +246,7 @@ typedef struct Package {
 } Package;
 const char *package_cache(void);
 void use_packages(const char *folder); /* reads package.txt and package.sum; fetches nothing */
+extern bool bodies_to_write; /* words.c: a language's command reads the program: a word with only a comment under it is left out */
 extern bool reading_only; /* get.c: a command that only reads a file: it may be in a package with no package.txt */
 const Package *app_package(void);
 List package_list(void);                  /* of Package: the app's own first */
@@ -265,5 +266,6 @@ unsigned long long hash_of(const char *text, unsigned long long hash); /* hooks.
 const char *cache_folder(void);
 char *contents(const char *path);
 List comment_over(const char *path, int number); /* source.c: the lines of the comment over a line of a file */
+bool comment_under(const char *path, int number); /* source.c: whether a comment is indented under a line of a file */
 const char *more_uses(const char *file, int number, const char *said); /* source.c: the other `use` lines a file needs */ /* hooks.c: a file's text, "" when it cannot be read */
 #endif

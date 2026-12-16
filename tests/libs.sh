@@ -155,6 +155,10 @@ check plan-list "say the sum, the count, and the largest of them" "$compiler" pl
 check plan-def "def the bmi of HEIGHT and WEIGHT
     WEIGHT / HEIGHT squared" "$compiler" plan "def the bmi of HEIGHT and WEIGHT
     the weight divided by the height squared" finder
+# a program with a def whose body is still a plan, only a comment, is read without it
+printf 'use lib/languages/def\nuse lib/console\n\ndef the bmi of HEIGHT and WEIGHT\n    the weight divided by the height squared\n    ---\n\nsay 1\n' > finder/planned.def
+check plan-planned-def "WEIGHT / HEIGHT squared" "$compiler" plan "def the bmi of HEIGHT and WEIGHT
+    the weight divided by the height squared" finder/planned.def
 # `def-phrase describe LINE`: a draft of the comment over a def, a line for each of its lines; a sign is
 # said as its comment says it, the lines under one indented under it, and the last says what it gives
 printf 'use lib/languages/def\nuse lib/forms\nuse lib/console\nuse lib/math\nuse lib/comparison\n\ndef twice N\n    N * 2\n\ndef the size of N\n    if N > 9\n        say "big"\n    otherwise\n        say "small"\n    N - 1\n\nsay twice (the size of 3)\n' > finder/described.def

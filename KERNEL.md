@@ -36,8 +36,13 @@ What a price comes to, with the tax.
 ```
 
 The kernel leaves comments out of the lines it gives a language, so no language reads them. A
-tool's C gets the comment over a line with `comment_over(path, number)`. There is no comment at
-the end of a line: `//` there, or at the start of a line, is an error that says how to write it.
+tool's C gets the comment over a line with `comment_over(path, number)`, and whether one is
+indented under a line with `comment_under(path, number)`. There is no comment at the end of a line:
+`//` there, or at the start of a line, is an error that says how to write it.
+
+A word with only a comment under it has its body still to write, as the comment says. Building the
+program says so; a language's own command reads the program without that word, so that a tool can
+work on its body.
 
 ## Guidelines
 

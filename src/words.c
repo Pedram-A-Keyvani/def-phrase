@@ -60,8 +60,14 @@ static const char *libraries_in(const char *folder) {
     for (size_t i = 0; i < names.length; i++) add(&out, "%s%s", i ? ", " : "", (char *)names.at[i]);
     return out.at;
 }
-/* a def line with nothing indented under it, and no def line after it to share a body with */
-_Noreturn static void no_body(const Word *word) {
+/* a def line with nothing indented under it, and no def line after it to share a body with. With only a
+ * comment under it, its body is still to write, as the comment says: a language's command reads the program
+ * without it. */
+bool bodies_to_write;
+static void no_body(const Word *word) {
+    bool planned = comment_under(word->line->file, word->line->number);
+    if (planned && bodies_to_write) return;
+    if (planned) fail(word->line, "`%s` has only a comment under it: its lines are still to write, under the comment that says what they do", word->line->text);
     fail(word->line, "`%s` has no lines under it: its body is indented below it (def lines in a row share the body of the last)", word->line->text);
 }
 static unsigned places_named(const Word *word, const List *names) {
@@ -1039,7 +1045,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
         const char *text = line->text, *rest;
         if (reaching(text, line->source->kernel) == text) { push(&waiting, line); continue; }
         if (waiting.length) run_self(loading, waiting.at[0], waiting, NULL), waiting = (List){0};
-        if (declared(loading, line)) { if (open) no_body(open); continue; }
+        if (declared(loading, line)) { if (open) no_body(open), open = NULL; continue; }
         List modifiers = {0}, in_words = {0};
         for (;;) {
             Entry *modifier = entry_of(loading, line, "modifier", text, &rest);
@@ -1064,7 +1070,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
         }
         Hook hook = {.program = program, .line = line, .before = loading->last, .in_program = is_program};
         if (!language) {
-            if (open) no_body(open);
+            if (open) no_body(open), open = NULL;
             if (modifiers.length || in_words.length) fail(line, "a word was expected here");
             Entry *statement = written_by(loading, line, "statement", line, &hook);
             if (!statement && !is_program) {
@@ -1091,6 +1097,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
             while (*end == ' ') end++;
             rest = end;
         }
+        if (open && comment_under(open->line->file, open->line->number)) no_body(open), open = NULL; /* a comment under it is its body, still to write */
         Word *word = open;
         if (open) {
             if (flags) fail(line, "flags go with the first phrase of a body");

@@ -193,16 +193,22 @@ static List read_stream(const char *path, FILE *file) {
 
 /* the lines of the comment just over line NUMBER of the file PATH, without their indentation: what
  * its writer says the line is; none when there is no comment there */
-List comment_over(const char *path, int number) {
+static Raw *raw_of(const char *path, int *count) {
     static const char *path_read;
     static Raw *raw;
-    static int count;
+    static int length;
     if (!path_read || strcmp(path_read, path)) {
         FILE *file = fopen(path, "rb");
-        if (!file) return (List){0};
+        if (!file) return *count = 0, NULL;
         free(raw);
-        raw = raw_lines(path, file, &count), path_read = copy(path, strlen(path));
+        raw = raw_lines(path, file, &length), path_read = copy(path, strlen(path));
     }
+    *count = length;
+    return raw;
+}
+List comment_over(const char *path, int number) {
+    int count;
+    Raw *raw = raw_of(path, &count);
     List comment = {0};
     int mark = number - 2;
     if (mark < 0 || mark >= count || !raw[mark].comment || !marks_line(raw[mark].text + raw[mark].indent)) return comment;
@@ -210,6 +216,13 @@ List comment_over(const char *path, int number) {
     while (top && raw[top - 1].comment && !marks_line(raw[top - 1].text + raw[top - 1].indent)) top--;
     for (int i = top; i < mark; i++) push(&comment, (void *)(raw[i].text + raw[mark].indent));
     return comment;
+}
+
+/* whether a comment is just under line NUMBER of the file PATH, indented under it */
+bool comment_under(const char *path, int number) {
+    int count;
+    Raw *raw = raw_of(path, &count);
+    return number > 0 && number < count && raw[number].comment && raw[number].indent > raw[number - 1].indent;
 }
 
 static bool in_word(unsigned char c) { return c == '_' || c >= 0x80 || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); }
