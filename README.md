@@ -90,6 +90,7 @@ Any other command belongs to the program's language. def-phrase has these:
 | Command | Does |
 |---|---|
 | `def-phrase find [--json] "WORDS" [PROGRAM]` | writes the lines for what WORDS ask, and lists phrases that say or do something like it |
+| `def-phrase plan [--json] "PLAN" [PROGRAM]` | drafts a program from a plan in plain words, a step to a sentence or a line, and leaves a step no phrase says as a comment with the closest phrases |
 | `def-phrase index [PROGRAM]` | a page with every phrase of every library |
 | `def-phrase read PROGRAM` | shows how each line is grouped |
 | `def-phrase check PROGRAM` | says what could be cleaner in the program's own words |

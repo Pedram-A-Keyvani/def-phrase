@@ -117,6 +117,16 @@ check find-json-none '"parts": []' "$compiler" find --json "zzzz qqqq" finder
 printf 'use lib/languages/def\nuse lib/console\nuse lib/math\n\nsay larjest of [1, 2]\n' > finder/wrong.def
 check problems-json "ok" sh -c '"$0" problems --json finder/wrong.def | python3 -c "import json, sys; d = json.load(sys.stdin)[0]; print(\"ok\" if (d[\"line\"], d[\"column\"], d[\"letters\"]) == (5, 5, 7) else d)"' "$compiler"
 check problems-json-none "[]" "$compiler" problems --json finder/main.def
+# `def-phrase plan` drafts a program from a plan: a step to a sentence or a line, `it` and `them` the last
+# value named, a line indented under another a part of it, and a step no phrase says left as a comment
+check plan-step "bmi is weight / height squared" "$compiler" plan "ask for the height and the weight. the bmi is the weight divided by the height squared" finder
+check plan-them "say largest of numbers" "$compiler" plan "ask for a list of numbers. say the largest of them" finder
+check plan-under "    say count * 2" "$compiler" plan "for each count in 1 to 10
+    say the count times 2" finder
+check plan-otherwise "if bmi > 25" "$compiler" plan "ask for bmi. if the bmi is more than 25, say too heavy. otherwise say fine" finder
+check plan-none "// no phrase says this yet" "$compiler" plan "ask for a list of numbers. keep the numbers that are odd" finder
+check plan-json "ok" sh -c '"$0" plan --json "set total to 0. say the total" finder | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if [l[\"line\"] for s in d[\"steps\"] for l in s[\"lines\"]] == [\"total is 0\", \"say total\"] else d)"' "$compiler"
+check plan-reads "reads" sh -c '{ printf "use lib/languages/def\nuse lib/console\n"; "$0" plan "ask for the height and the weight. the bmi is the weight divided by the height squared. say the bmi rounded to 1 place. if the bmi is more than 25, say too heavy. otherwise say fine" finder; } > finder/planned.def && "$0" problems finder/planned.def && echo reads' "$compiler"
 check no-command "there is no command \`def-phrase hello\`: the language def reads this program with has none" "$compiler" hello finder
 echo "$total package checks, $failed failed"
 [ $failed = 0 ]
