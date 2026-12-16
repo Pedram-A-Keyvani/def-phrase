@@ -96,6 +96,7 @@ def-phrase has these; start a program with `plan`:
 |---|---|
 | `def-phrase plan [--json] "PLAN" [PROGRAM]` | drafts a program from a plan in plain words, a step to a sentence or a line, and leaves a step no phrase says as a comment with the closest phrases |
 | `def-phrase find [--json] "WORDS" [PROGRAM]` | writes the lines for what WORDS ask, and lists phrases that say or do something like it |
+| `def-phrase describe [--json] LINE [PROGRAM]` | drafts the comment over the def at LINE: a line for each of its lines, a sign said in words, and what it gives |
 | `def-phrase index [PROGRAM]` | a page with every phrase of every library |
 | `def-phrase read PROGRAM` | shows how each line is grouped |
 | `def-phrase check PROGRAM` | says what could be cleaner in the program's own words |

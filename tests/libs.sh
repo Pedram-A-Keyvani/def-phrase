@@ -135,6 +135,21 @@ check plan-none "no phrase says this yet" "$compiler" plan "ask for a list of nu
 check plan-reads "number? 4" sh -c '{ printf "use lib/languages/def\nuse lib/console\n"; "$0" plan "ask for a number. keep the numbers that are odd. say the number" finder; } > finder/drafted.def && echo 4 | "$0" run finder/drafted.def' "$compiler"
 check plan-json "ok" sh -c '"$0" plan --json "set total to 0. say the total" finder | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if [l[\"line\"] for s in d[\"steps\"] for l in s[\"lines\"]] == [\"total is 0\", \"say total\"] else d)"' "$compiler"
 check plan-reads "reads" sh -c '{ printf "use lib/languages/def\nuse lib/console\n"; "$0" plan "ask for the height and the weight. the bmi is the weight divided by the height squared. say the bmi rounded to 1 place. if the bmi is more than 25, say too heavy. otherwise say fine" finder; } > finder/planned.def && "$0" problems finder/planned.def && echo reads' "$compiler"
+# `def-phrase describe LINE`: a draft of the comment over a def, a line for each of its lines; a sign is
+# said as its comment says it, the lines under one indented under it, and the last says what it gives
+printf 'use lib/languages/def\nuse lib/forms\nuse lib/console\nuse lib/math\nuse lib/comparison\n\ndef twice N\n    N * 2\n\ndef the size of N\n    if N > 9\n        say "big"\n    otherwise\n        say "small"\n    N - 1\n\nsay twice (the size of 3)\n' > finder/described.def
+check describe-sign "gives N times 2
+---------------" "$compiler" describe 7 finder/described.def
+check describe-blocks "if N > 9
+    say \"big\"
+otherwise
+    say \"small\"
+gives N minus 1
+---------------" "$compiler" describe 10 finder/described.def
+check describe-json "ok" sh -c '"$0" describe --json 10 finder/described.def | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if d[\"phrase\"] == \"the size of N\" and [(s[\"depth\"], s[\"line\"]) for s in d[\"steps\"]] == [(0, 11), (1, 12), (0, 11), (1, 14), (0, 15)] else d)"' "$compiler"
+check describe-none "no word is defined at line 1 of" "$compiler" describe 1 finder/described.def
+check describe-c "is not written in def-phrase: say what it does yourself" "$compiler" describe "$(grep -n '^machine A / B' "$lib/math.def" | cut -d: -f1)" "$lib/math.def"
+check help-describe "describe [--json] LINE [PROGRAM]" "$compiler" help finder
 check no-command "there is no command \`def-phrase hello\`: the language def reads this program with has none" "$compiler" hello finder
 echo "$total package checks, $failed failed"
 [ $failed = 0 ]
