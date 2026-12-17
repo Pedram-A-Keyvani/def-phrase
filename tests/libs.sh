@@ -107,6 +107,10 @@ check find-blank "write books to file PATH" "$compiler" find "save the books to 
 check find-moved-not-value "lines of file PATH" "$compiler" find "read the lines of the file" finder
 # a command the kernel does not know goes to the language that reads the program's lines
 check language-command "lines of file PATH" "$compiler" find "the lines of a file" finder
+# a plan's line that reads already is written as it is; a `.` in a text ends no sentence; a line whose brackets are not in pairs is none
+check plan-as-written "say (2 + 3) squared" "$compiler" plan "say (2 + 3) squared" finder
+check plan-quoted-dot 'say "the end."' "$compiler" plan 'say "the end."' finder
+check plan-unpaired "no unpaired line" sh -c '"$0" plan "say square root of ((9 minus 5) squared plus 9)" finder | grep -q "^say (square" && echo "unpaired line written" || echo "no unpaired line"' "$compiler"
 # a line that reads, said in words, is written as a formula too, with the `use` it needs
 check find-formula "say √(dx² + dy²)" "$compiler" find "say square root of (dx squared + dy squared)" finder
 check find-formula-use "use lib/formulas" "$compiler" find "total is (a + b) * c squared" finder
