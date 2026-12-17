@@ -1,2 +1,2 @@
-error-flag-name.def, line 7: there is no flag `area`: what is in brackets after `def` is a flag (`block NAMES`, `decides NAME`, `ends`, `for NAMES in ITEMS`, `inside NAMES`, `later NAMES`, `literal NAMES`), and the word's phrase comes after the brackets, its places in capitals: this line has no phrase
-    def[area]
+error-flag-name.def, line 7: `total` is no flag, and this line has no phrase: a line of a new word is `def` and its phrase, its places in capitals, as `def area of WIDTH by HEIGHT`; only a flag goes in brackets after `def` (`block NAMES`, `decides NAME`, `ends`, `for NAMES in ITEMS`, `inside NAMES`, `later NAMES`, `literal NAMES`)
+    def[total]

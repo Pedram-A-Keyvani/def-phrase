@@ -1131,9 +1131,14 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
                             const char *name = form("`%s`", entry->name);
                             if (!strcmp(entry->kind, "flag") && (!known.length || !strstr(known.at, name))) add(&known, "%s%s", known.length ? ", " : "", name);
                         }
-                        fail(line, "there is no flag `%s`: what is in brackets after `%.*s` is a flag%s%s%s, and the word's phrase comes after the "
-                                   "brackets, its places in capitals%s", one, (int)(opened - line->text), line->text, known.length ? " (" : "",
-                             known.length ? known.at : "", known.length ? ")" : "", *rest ? "" : ": this line has no phrase");
+                        const char *flags = known.length ? form(" (%s)", known.at) : "";
+                        int kind = (int)(opened - line->text); /* `def` */
+                        if (!*rest)
+                            fail(line, "`%s` is no flag, and this line has no phrase: a line of a new word is `%.*s` and its phrase, its places in "
+                                       "capitals, as `%.*s area of WIDTH by HEIGHT`; only a flag goes in brackets after `%.*s`%s",
+                                 one, kind, line->text, kind, line->text, kind, line->text, flags);
+                        fail(line, "there is no flag `%s`: only a flag goes in brackets after `%.*s`%s, and the word's phrase comes after the "
+                                   "brackets, its places in capitals", one, kind, line->text, flags);
                     }
                     /* the line without this flag, which a flag may repeat or change */
                     Line *without = take(sizeof *without);
