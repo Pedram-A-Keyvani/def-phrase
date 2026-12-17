@@ -107,6 +107,11 @@ check find-blank "write books to file PATH" "$compiler" find "save the books to 
 check find-moved-not-value "lines of file PATH" "$compiler" find "read the lines of the file" finder
 # a command the kernel does not know goes to the language that reads the program's lines
 check language-command "lines of file PATH" "$compiler" find "the lines of a file" finder
+# a line that reads, said in words, is written as a formula too, with the `use` it needs
+check find-formula "say √(dx² + dy²)" "$compiler" find "say square root of (dx squared + dy squared)" finder
+check find-formula-use "use lib/formulas" "$compiler" find "total is (a + b) * c squared" finder
+check find-formula-groups "(a + b) × c²" "$compiler" find "total is (a + b) * c squared" finder
+check find-formula-none "no write" sh -c '"$0" find "say a / b" finder | grep -q "^write:" && echo "write listed" || echo "no write"' "$compiler"
 # find reads what a word does too: its comment, and words that mean the same
 check find-meaning "largest of NUMBERS" "$compiler" find "biggest number in a list" finder
 check find-how-many "length of TEXT" "$compiler" find "how many letters" finder
