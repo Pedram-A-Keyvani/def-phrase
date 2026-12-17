@@ -130,6 +130,8 @@ check help-plan "plan [--json] \"PLAN\" [PROGRAM]" "$compiler" help finder
 # for a model: the kernel's page, how the language reads, then every phrase with the kinds it takes
 check index-kernel "# The kernel" "$compiler" index --models finder
 check index-models "# Writing def-phrase" "$compiler" index --models finder
+# each request the page for models answers is a program that runs
+check models-requests "0 failed" sh -c 'n=0 bad=0; for i in 1 2; do awk -v i="$i" "/^\\\`\\\`\\\`def\$/ { k++; on = (k == i); next } /^\\\`\\\`\\\`\$/ { on = 0 } on" "$1/languages/def/MODELS.md" > finder/request.def; n=$((n + 1)); [ -s finder/request.def ] && "$0" problems finder/request.def >/dev/null 2>&1 || bad=$((bad + 1)); done; echo "$n requests, $bad failed"' "$compiler" "$lib"
 check index-kinds "  given value, value, gives bool" "$compiler" index --models finder
 check new-next "def-phrase help" "$compiler" new helped
 check plan-hint "\`def-phrase plan \"...\"\` writes it as phrases" sh -c 'printf "use lib/languages/def\nuse lib/console\nuse lib/forms\nx is 3 4 5 6\n" > finder/hint.def; "$0" run finder/hint.def' "$compiler"
