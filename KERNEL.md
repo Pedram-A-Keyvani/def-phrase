@@ -676,6 +676,9 @@ A file with `use lib/kernel as self` can read the language as a table while comp
 - `"c"` and `"nothing"` as values of `WORD["reads"]`
 - `kernel` as a package name, and `A0` to `A7` as place names
 - `( ) [ ] ,` are never part of a phrase
+- the marks of mathematics `√ ∛ ² ³ × ÷ ≤ ≥ ≠` are each a word of their own, even next to another:
+  `N²` is `N` and `²`; the subscripts `₀` to `₉` belong to the word they are in, so `X₂` is a
+  name in capitals, a place
 - a line of three or more `=` or of three or more `-`, and nothing else, ends a comment; `//` outside a text, and `#`
   with a space or `#` after it at the start of a line, are errors; so none of them is part of a phrase
 - in the C of a word that holds lines: `GIVE`, `END`, `SET`, `SETS` and `where`

@@ -228,6 +228,13 @@ bool comment_under(const char *path, int number) {
     return number > 0 && number < count && raw[number].comment && raw[number].indent > raw[number - 1].indent;
 }
 
+/* how long the mark of mathematics at S is, a token of its own: `√` `∛` `²` `³` `×` `÷` `≤` `≥` `≠`; else 0 */
+static int math_mark(const char *s) {
+    static const char *const marks[] = {"√", "∛", "²", "³", "×", "÷", "≤", "≥", "≠"};
+    for (size_t i = 0; i < sizeof marks / sizeof *marks; i++)
+        if (!strncmp(s, marks[i], strlen(marks[i]))) return (int)strlen(marks[i]);
+    return 0;
+}
 static bool in_word(unsigned char c) { return c == '_' || c >= 0x80 || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); }
 static bool digit(char c) { return c >= '0' && c <= '9'; }
 
@@ -249,9 +256,11 @@ Tokens tokens_of(const Line *line, const char *text) {
         } else if (digit(*s) || (*s == '-' && digit(s[1]) && (!value_before || s[-1] == ' '))) {
             kind = NUMBER, s++;
             while (digit(*s) || (*s == '.' && digit(s[1]))) s++;
+        } else if (math_mark(s)) {
+            s += math_mark(s);
         } else if (in_word(*s)) {
             kind = WORD;
-            while (in_word(*s) || ((*s == '\'' || *s == '-') && in_word(s[1]) && !digit(s[1]))) s++;
+            while (!math_mark(s) && (in_word(*s) || ((*s == '\'' || *s == '-') && in_word(s[1]) && !digit(s[1])))) s++;
         } else if (strchr("<>=!+-*/%&|^~", *s)) {
             while (*s && strchr("<>=!+-*/%&|^~", *s) && strncmp(s, "//", 2)) s++;
         } else s++;

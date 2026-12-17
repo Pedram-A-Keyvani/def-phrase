@@ -40,8 +40,10 @@ static bool starts(const char *text, const char *word, const char **rest) {
 #define LONGEST_PHRASE 64
 static bool is_argument(Token token) {
     if ((token.kind != WORD && token.kind != STRING) || token.text[0] < 'A' || token.text[0] > 'Z') return false;
-    for (const char *c = token.text; *c; c++)
+    for (const char *c = token.text; *c; c++) {
+        if (!strncmp(c, "\xE2\x82", 2) && (unsigned char)c[2] >= 0x80 && (unsigned char)c[2] <= 0x89) { c += 2; continue; } /* `₀` to `₉`: X₂ */
         if (!(*c == '_' || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9'))) return false;
+    }
     return true;
 }
 /* the libraries of a package's folder, by name: its .def files, in order */
