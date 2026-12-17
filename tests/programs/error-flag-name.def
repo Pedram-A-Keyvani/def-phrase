@@ -1,0 +1,8 @@
+a word named in brackets, with no phrase after them
+===================================================
+
+use lib/languages/def
+use lib/flags
+
+def[area]
+    16

@@ -1125,7 +1125,15 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
                     if (!flag) {
                         Entry *hidden = written_by(loading, NULL, "flag", written, &hook);
                         if (hidden) unused(line, hidden);
-                        fail(line, "there is no flag `%s`", one);
+                        Text known = {0}; /* the flags there are, by name, each once */
+                        for (size_t d = 0; d < loading->program->declared.length; d++) {
+                            const Declared *entry = loading->program->declared.at[d];
+                            const char *name = form("`%s`", entry->name);
+                            if (!strcmp(entry->kind, "flag") && (!known.length || !strstr(known.at, name))) add(&known, "%s%s", known.length ? ", " : "", name);
+                        }
+                        fail(line, "there is no flag `%s`: what is in brackets after `%.*s` is a flag%s%s%s, and the word's phrase comes after the "
+                                   "brackets, its places in capitals%s", one, (int)(opened - line->text), line->text, known.length ? " (" : "",
+                             known.length ? known.at : "", known.length ? ")" : "", *rest ? "" : ": this line has no phrase");
                     }
                     /* the line without this flag, which a flag may repeat or change */
                     Line *without = take(sizeof *without);

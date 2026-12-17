@@ -1,0 +1,2 @@
+error-flag-name.def, line 7: there is no flag `area`: what is in brackets after `def` is a flag (`block NAMES`, `decides NAME`, `ends`, `for NAMES in ITEMS`, `inside NAMES`, `later NAMES`, `literal NAMES`), and the word's phrase comes after the brackets, its places in capitals: this line has no phrase
+    def[area]
