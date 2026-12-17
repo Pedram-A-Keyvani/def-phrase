@@ -173,7 +173,8 @@ static List read_stream(const char *path, FILE *file) {
         while (depth && !(strlen(margin[depth - 1]) < (size_t)indent && starts_with(mine, margin[depth - 1]))) depth--;
         bool hash = line->text[0] == '#' && strchr(" \t#", line->text[1]); /* `# ...`, a comment of another language */
         if (!depth && (!strncmp(line->text, "//", 2) || hash))
-            fail(line, "a comment is plain lines with --- under them, or === under what the file is, with no `%s`", hash ? "#" : "//");
+            fail(line, hash ? "a comment is plain lines with --- under them, or === under what the file is: take the `#` off each line, the `---` line too"
+                            : "a comment is plain lines with --- under them, or === under what the file is, with no `//`");
         if (depth == DEEPEST) fail(line, "indented too deeply");
         const char *theirs = first[depth] ? margin[depth] : "";
         if (strcmp(mine, theirs) && (first[depth] || !depth)) {

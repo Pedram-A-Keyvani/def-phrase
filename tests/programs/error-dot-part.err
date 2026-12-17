@@ -1,0 +1,5 @@
+error-dot-part.def, line 9: no value here has a part `.x`: keep each part as a name of its own (`x1`, `y1`), or put them in a table and take one with `TABLE at "x"` (`use lib/tables`)
+    say point.x
+              ^
+    did you mean:
+      say point No . x    after use lib/lists

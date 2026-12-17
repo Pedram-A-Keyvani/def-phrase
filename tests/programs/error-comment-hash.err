@@ -1,2 +1,2 @@
-error-comment-hash.def, line 7: a comment is plain lines with --- under them, or === under what the file is, with no `#`
+error-comment-hash.def, line 7: a comment is plain lines with --- under them, or === under what the file is: take the `#` off each line, the `---` line too
     # says one

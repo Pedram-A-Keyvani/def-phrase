@@ -1,0 +1,7 @@
+a table written with braces, as in another language
+===================================================
+
+use lib/languages/def
+use lib/console
+
+say {x: 1, y: 2}
