@@ -4,8 +4,8 @@ KERNEL.md: a mistake, a line often written wrong, and what to write
 use lib/languages/def
 use lib/console
 
-mistake print WORDS
+mistake echo WORDS
     write say WORDS
     because def-phrase shows a value with `say`
 
-print 5
+echo 5

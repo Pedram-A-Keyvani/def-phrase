@@ -230,27 +230,25 @@ line as it should be, with the places filled in:
 use lib/languages/def
 use lib/console
 
-mistake print WORDS
+mistake echo WORDS
     write say WORDS
     because def-phrase shows a value with `say`
 
-print 5
+echo 5
 ```
 
 The compiler stops with:
 
 ```
 doc-mistake.def, line 8: def-phrase shows a value with `say`: `say 5`
-    print 5
-    ^^^^^
-    did you mean:
-      say 5
+    echo 5
+    ^^^^
 ```
 
 ## What goes under an entry
 
 An entry's name is how it is written: `statement helpers` is written `helpers`, and
-`mistake print WORDS` is written `print` and then anything. The lines under it are these:
+`mistake echo WORDS` is written `echo` and then anything. The lines under it are these:
 
 | Line | In | Means |
 |---|---|---|
