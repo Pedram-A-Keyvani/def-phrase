@@ -121,7 +121,9 @@ static void add_pattern(Word *word, Line *line, const char *text) {
             word->names[n] = token->text;
             token->text = form("A%d", n);
         }
-        if (written[i]) word->written |= 1u << n;
+        bool listed = false;
+        for (size_t w = 0; w < word->as_written.length && !listed; w++) listed = !strcmp(word->as_written.at[w], word->names[n]);
+        if (written[i] || listed) word->written |= 1u << n;
     }
     bool fixed = false, seen[8] = {0};
     for (int i = 0; i < pattern->length; i++) {
@@ -867,6 +869,10 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
         if (!adding) hook->word->literal = (List){0};
         char *words = copy(value, strlen(value)), *rest;
         for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(&hook->word->literal, one);
+    } else if (!strcmp(fact, "as written")) { /* places that take the word written there, as a text */
+        if (!adding) hook->word->as_written = (List){0};
+        char *words = copy(value, strlen(value)), *rest;
+        for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(&hook->word->as_written, one);
     } else if (!strcmp(fact, "inside")) { /* words whose phrases this one goes inside */
         if (!adding) hook->word->inside = (List){0};
         char *words = copy(value, strlen(value)), *rest;

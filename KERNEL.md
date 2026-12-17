@@ -303,6 +303,7 @@ These are set in a `hook define WORD` of a language, a modifier or a flag.
 | [`WORD["naming"]`](#wordnaming) | `true` or `false` | the first place takes a variable's name |
 | [`WORD["literal"]`](#wordliteral) | words, added | words in capitals that are part of the phrase |
 | [`WORD["inside"]`](#wordinside) | words, added | the phrases this one is read inside |
+| [`WORD["as written"]`](#wordas-written) | place names, added | places that take the word written there, as a text |
 | [`WORD["one for each"]`](#wordone-for-each) | `"NAMES in [ITEM, ITEM]"` | the word is made once for each item |
 
 #### `WORD["reads"]`
@@ -443,6 +444,12 @@ A C word with `WORD["naming"]` sets the variable with `SET(NAME, VALUE)`, below.
 Words, added with `add "NAMES" to WORD["literal"]`. In a pattern, a word in capitals is a place
 and any other word is part of the phrase. A word listed here is part of the phrase, as written. See
 `keep` under [flag](#flag): `def[keep KM] AMOUNT KM in meters` is written `5 KM in meters`.
+
+#### `WORD["as written"]`
+
+Names of places, added with `add "NAMES" to WORD["as written"]`. Such a place takes one word, as it
+is written in the line, and the word gets it as a text: with `ITEM` added, `ITEM of TABLE` reads
+`x of point` with ITEM the text `"x"`. In a phrase, `(ITEM as written)` says the same of one place.
 
 #### `WORD["inside"]`
 

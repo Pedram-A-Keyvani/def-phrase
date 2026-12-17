@@ -75,6 +75,7 @@ typedef struct {
     const char *names[8]; /* what the arguments are called: A0, A1, ... or words in capitals */
     List literal;  /* of char: words in capitals that are part of the phrase, not arguments */
     List inside;   /* of char: words whose phrases this one goes inside, where kinds cannot tell (hundred inside thousand) */
+    List as_written; /* of char: places that take the word written there, as a text (`WORD["as written"]`) */
     /* Places that are not values worked out before the word runs (`WORD["block"]`, `["later"]`):
      * a block is the lines indented under the line, a later place is worked out where the word's C
      * uses it. Such a word's C is written where it is used. `decides`: the place whose answer, when
