@@ -1,2 +1,2 @@
-error-comment-slashes.def, line 7: a comment is plain lines with --- under them, or === under what the file is
+error-comment-slashes.def, line 7: a comment is plain lines with --- under them, or === under what the file is, with no `//`
     // says one
