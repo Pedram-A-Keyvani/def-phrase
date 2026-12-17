@@ -127,6 +127,9 @@ check plan-under "    say count * 2" "$compiler" plan "for each count in 1 to 10
 check plan-otherwise "if bmi > 25" "$compiler" plan "ask for bmi. if the bmi is more than 25, say too heavy. otherwise say fine" finder
 # what a program's language can do, and where to start
 check help-plan "plan [--json] \"PLAN\" [PROGRAM]" "$compiler" help finder
+# for a model: how the language reads, then every phrase with the kinds it takes
+check index-models "# Writing def-phrase" "$compiler" index --models finder
+check index-kinds "  given value, value, gives bool" "$compiler" index --models finder
 check new-next "def-phrase help" "$compiler" new helped
 check plan-hint "\`def-phrase plan \"...\"\` writes it as phrases" sh -c 'printf "use lib/languages/def\nuse lib/console\nuse lib/forms\nx is 3 4 5 6\n" > finder/hint.def; "$0" run finder/hint.def' "$compiler"
 check plan-quiet "no comment" sh -c '"$0" plan "set total to 0. say the total" finder | grep -q "---" && echo commented || echo "no comment"' "$compiler"
