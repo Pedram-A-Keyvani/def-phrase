@@ -130,22 +130,27 @@ check help-plan "plan [--json] \"PLAN\" [PROGRAM]" "$compiler" help finder
 check new-next "def-phrase help" "$compiler" new helped
 check plan-hint "\`def-phrase plan \"...\"\` writes it as phrases" sh -c 'printf "use lib/languages/def\nuse lib/console\nuse lib/forms\nx is 3 4 5 6\n" > finder/hint.def; "$0" run finder/hint.def' "$compiler"
 check plan-quiet "no comment" sh -c '"$0" plan "set total to 0. say the total" finder | grep -q "---" && echo commented || echo "no comment"' "$compiler"
-check plan-none "no phrase says this yet" "$compiler" plan "ask for a list of numbers. keep the numbers that are odd" finder
-# what no phrase says is left as a comment, so the draft still runs
-check plan-reads "number? 4" sh -c '{ printf "use lib/languages/def\nuse lib/console\n"; "$0" plan "ask for a number. keep the numbers that are odd. say the number" finder; } > finder/drafted.def && echo 4 | "$0" run finder/drafted.def' "$compiler"
+check plan-none "def keep NUMBERS that are odd
+    describe how you want to keep numbers that are odd" "$compiler" plan "ask for a list of numbers. keep the numbers that are odd" finder
+# what no phrase says is a new word, its body what is left to describe: the draft tells so until it is
+check plan-reads "has only a comment under it" sh -c '{ printf "use lib/languages/def\nuse lib/console\n"; "$0" plan "ask for a number. keep the numbers that are odd. say the number" finder; } > finder/drafted.def && echo 4 | "$0" run finder/drafted.def 2>&1' "$compiler"
 check plan-json "ok" sh -c '"$0" plan --json "set total to 0. say the total" finder | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if [l[\"line\"] for s in d[\"steps\"] for l in s[\"lines\"]] == [\"total is 0\", \"say total\"] else d)"' "$compiler"
 check plan-reads "reads" sh -c '{ printf "use lib/languages/def\nuse lib/console\n"; "$0" plan "ask for the height and the weight. the bmi is the weight divided by the height squared. say the bmi rounded to 1 place. if the bmi is more than 25, say too heavy. otherwise say fine" finder; } > finder/planned.def && "$0" problems finder/planned.def && echo reads' "$compiler"
 # a request said as one says it: its clauses are steps, the values it gives are asked for, a remark
-# stays a comment, and a step no phrase says gets a new word, its places the names so far
+# stays a comment, and a step no phrase says gets a new word, its places the names so far, written over
+# the program with what is left to describe as its body
 check plan-request "ask for height
 ask for weight" "$compiler" plan "i give two inputs, one is the height and the other one is the weight, and i want you to calculate the BMI and the numbers are in SI" finder
-check plan-new-word "    def the bmi of HEIGHT and WEIGHT
-    bmi is the bmi of height and weight" "$compiler" plan "i give two inputs, one is the height and the other one is the weight, and i want you to calculate the BMI" finder
-# a value worked out that no step after uses is said: calculating it is asking to see it
-check plan-says-result "    bmi is the bmi of height and weight
---------------------------------------------------------------------------------------------------------
+check plan-new-word "def[literal BMI] BMI of HEIGHT and WEIGHT
+    describe how you want to calculate BMI
+    --------------------------------------
 
-say bmi" "$compiler" plan "i give two inputs, one is the height and the other one is the weight, and i want you to calculate the BMI. the numbers are in SI" finder
+ask for height
+ask for weight
+bmi is BMI of height and weight" "$compiler" plan "i give two inputs, one is the height and the other one is the weight, and i want you to calculate the BMI" finder
+# a value worked out that no step after uses is said: calculating it is asking to see it
+check plan-says-result "bmi is BMI of height and weight
+say \"The BMI is: \" bmi" "$compiler" plan "i give two inputs, one is the height and the other one is the weight, and i want you to calculate the BMI. the numbers are in SI" finder
 check plan-remark "the numbers are in SI
 this says how the values are: it stays a comment" "$compiler" plan "ask for a number. the numbers are in SI" finder
 check plan-as "bmi is weight / height squared
