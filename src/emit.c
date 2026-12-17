@@ -6,6 +6,7 @@
 #include <string.h>
 #include <errno.h>
 #include <stdint.h>
+#include <ctype.h>
 
 typedef struct { Program *program; Types *types; Instance *instance; Text out, fixed, setup; Line *line; int next, site, texts; bool through; bool calls; /* the line being written calls a def-phrase word */
                  List open; /* the lists that the loops being written hold */ const Node *root; /* the line's */ bool ends; /* a rule ends the word */ } Writer;
@@ -724,6 +725,48 @@ static void define(Writer *w, Instance *instance) {
     w->through = false;
 }
 
+/* NAME as a name C takes: letters, digits and `_` stay, a digit first has `_` before it, and any other
+ * character is `_U` and its number: `X₂` is `X_U2082`, `1Δβ` is `_1_U0394_U03B2` */
+const char *c_name(const char *name) {
+    Text out = {0};
+    add(&out, "%s", *name >= '0' && *name <= '9' ? "_" : "");
+    for (const unsigned char *c = (const unsigned char *)name; *c;) {
+        if (*c == '_' || (*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9')) { add(&out, "%c", *c++); continue; }
+        unsigned code = *c, more = 0;
+        if (*c >= 0xF0) code = *c & 0x07, more = 3;
+        else if (*c >= 0xE0) code = *c & 0x0F, more = 2;
+        else if (*c >= 0xC0) code = *c & 0x1F, more = 1;
+        for (c++; more && (*c & 0xC0) == 0x80; more--) code = code << 6 | (*c++ & 0x3F);
+        add(&out, "_U%04X", code);
+    }
+    return out.at;
+}
+/* the lines of a C word, its places by their C names: a place that is no C name (`X₂`) is rewritten
+ * where the C says it, outside texts and characters */
+static void raw_named(Text *out, List *lines, const Word *word) {
+    for (size_t i = 0; i < lines->length; i++) {
+        Line *line = lines->at[i];
+        add(out, "%*s", line->indent, "");
+        for (const char *s = line->text; *s;) {
+            if (*s == '"' || *s == '\'') { /* a text or a character, as it is */
+                const char *end = s + 1;
+                while (*end && *end != *s) end += end[0] == '\\' && end[1] ? 2 : 1;
+                if (*end) end++;
+                add(out, "%.*s", (int)(end - s), s), s = end;
+                continue;
+            }
+            const char *end = s;
+            while (*end == '_' || isalnum((unsigned char)*end) || (unsigned char)*end >= 0x80) end++;
+            if (end == s) { add(out, "%c", *s++); continue; }
+            const char *said = copy(s, end - s);
+            for (int n = 0; n < word->takes; n++)
+                if (word->names[n] && !strcmp(word->names[n], said)) said = c_name(said);
+            add(out, "%s", said), s = end;
+        }
+        add(out, "\n");
+        raw_named(out, &line->below, word);
+    }
+}
 static void raw(Text *out, List *lines) { /* C as it was written */
     for (size_t i = 0; i < lines->length; i++) {
         Line *line = lines->at[i];
@@ -769,9 +812,9 @@ static void native(Writer *w, Word *word) {
         Version *v = word->versions.at[k];
         if (*written_out(v)) picker = written_out(v);
         add(&w->out, "static inline%s %s word%d_%zu(const dl_site *where", written_out(v), v->gives ? type(v->gives) : "void", word->number, k);
-        for (int n = 0; n < word->takes; n++) add(&w->out, ", %s %s", type(v->given[n]), word->names[n]);
+        for (int n = 0; n < word->takes; n++) add(&w->out, ", %s %s", type(v->given[n]), c_name(word->names[n]));
         add(&w->out, ") {\n(void)where;\n#line %d %s\n", v->line->number + 1, quoted(v->line->file));
-        raw(&w->out, &v->line->below);
+        raw_named(&w->out, &v->line->below, word);
         add(&w->out, "}\n");
     }
     add(&w->out, "static inline%s dl_value word%d(const dl_site *where", picker, word->number);
