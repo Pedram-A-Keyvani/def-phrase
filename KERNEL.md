@@ -630,6 +630,7 @@ Useful functions:
 | `form("%s!", text)` | makes a text, like `printf` |
 | `add(&text, "%s", more)` | adds to a growing `Text` |
 | `fail(self->line, "message")` | stops with an error at the line |
+| `rewrite(line, "text")` | before `fail`: the line written another way that fixes the error; `problems --json` lists each as `{"line", "text"}` in `rewrites` |
 | `node_numbered()` | the number for a node a reader makes |
 
 Rules:

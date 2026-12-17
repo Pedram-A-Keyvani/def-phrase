@@ -126,6 +126,10 @@ check find-json-none '"parts": []' "$compiler" find --json "zzzz qqqq" finder
 printf 'use lib/languages/def\nuse lib/console\nuse lib/math\n\nsay larjest of [1, 2]\n' > finder/wrong.def
 check problems-json "ok" sh -c '"$0" problems --json finder/wrong.def | python3 -c "import json, sys; d = json.load(sys.stdin)[0]; print(\"ok\" if (d[\"line\"], d[\"column\"], d[\"letters\"]) == (5, 5, 7) else d)"' "$compiler"
 check problems-json-none "[]" "$compiler" problems --json finder/main.def
+# a def whose places are in small letters: its line and body written with them in capitals, quoted text as it is
+printf 'use lib/languages/def\nuse lib/console\nuse lib/math\n\ndef gap between low and high\n    say "low is " low\n    high - low\n\nsay gap between 1 and 4\n' > finder/places.def
+check problems-rewrites "ok" sh -c '"$0" problems --json finder/places.def | python3 -c "import json, sys; d = json.load(sys.stdin)[0]; print(\"ok\" if [(r[\"line\"], r[\"text\"]) for r in d[\"rewrites\"]] == [(5, \"def gap between LOW and HIGH\"), (6, \"say \\\"low is \\\" LOW\"), (7, \"HIGH - LOW\")] else d)"' "$compiler"
+check problems-rewrites-none '"rewrites": []' "$compiler" problems --json finder/wrong.def
 # `def-phrase plan` drafts a program from a plan: a step to a sentence or a line, `it` and `them` the last
 # value named, a line indented under another a part of it; the lines say what they do, so only a step no
 # phrase says is left as a comment

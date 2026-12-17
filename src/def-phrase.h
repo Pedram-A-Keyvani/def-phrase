@@ -44,6 +44,7 @@ _Noreturn void fail(const Line *line, const char *format, ...) __attribute__((fo
 void report_problems(bool on, bool json); /* `def-phrase problems`: errors as records for a tool, or as JSON */
 const char *noted(void); /* what `note` set, or NULL */
 void note(const char *text); /* what `fail` says after the line, once: help for fixing it */
+void rewrite(const Line *line, const char *text); /* a line as written another way: what fixes the error `fail` says next */
 List read_file(const char *path); /* the lines of level 0 */
 List read_text(const char *path, const char *text); /* the same, of a text, as if it were the file at `path` */
 Tokens tokens_of(const Line *line, const char *text);

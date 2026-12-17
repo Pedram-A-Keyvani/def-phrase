@@ -81,7 +81,7 @@ current folder.
 | `def-phrase c PROGRAM` | shows the C it writes |
 | `def-phrase kinds PROGRAM` | shows the kinds of value it worked out |
 | `def-phrase words PROGRAM` | lists every phrase the program can use, and where it is |
-| `def-phrase problems [--json] PROGRAM` | the error that stops it, as one line for an editor, or as JSON with its column |
+| `def-phrase problems [--json] PROGRAM` | the error that stops it, as one line for an editor, or as JSON with its column and the lines written another way that fix it |
 | `def-phrase new FOLDER` | makes a new app |
 | `def-phrase add PROGRAM PACKAGE[@VERSION]` | adds a package |
 | `def-phrase remove PROGRAM PACKAGE` | removes a package |

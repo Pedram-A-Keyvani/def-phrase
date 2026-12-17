@@ -15,6 +15,13 @@
 static const char *after; /* set by `note` */
 void note(const char *text) { after = text; }
 const char *noted(void) { return after; }
+static List rewrites; /* of Rewrite, set by `rewrite` */
+typedef struct { const Line *line; const char *text; } Rewrite;
+void rewrite(const Line *line, const char *text) {
+    Rewrite *made = take(sizeof *made);
+    made->line = line, made->text = text;
+    push(&rewrites, made);
+}
 static bool structured, as_json; /* `def-phrase problems`: the error is a record for a tool, not words for a person */
 void report_problems(bool on, bool json) { structured = on, as_json = json; }
 /* TEXT in quotes, as JSON writes a string */
@@ -46,7 +53,7 @@ static void problem(const Line *line, const char *message) {
             if (!strncmp(s + 1, "use ", 4)) add(&fixes, "%s%.*s", fixes.length ? "|" : "", (int)(end - s - 1), s + 1);
             s = end + 1;
         }
-    if (as_json) { /* [{"file", "line", "text", "message", "uses", "column", "letters", "note"}]: the line is 0 when the error is in no line */
+    if (as_json) { /* [{"file", "line", "text", "message", "uses", "column", "letters", "note", "rewrites"}]: the line is 0 when the error is in no line */
         fputs("[{\"file\": ", stdout), json_text(line ? line->file : "");
         printf(", \"line\": %d, \"text\": ", line ? line->number : 0), json_text(line ? line->text : "");
         fputs(", \"message\": ", stdout), json_text(message);
@@ -70,7 +77,12 @@ static void problem(const Line *line, const char *message) {
         else fputs("], \"column\": null, \"letters\": null, \"note\": ", stdout);
         if (rest) json_text(rest);
         else fputs("null", stdout);
-        fputs("}]\n", stdout);
+        fputs(", \"rewrites\": [", stdout); /* lines written another way that fix it: [{"line", "text"}] */
+        for (size_t i = 0; i < rewrites.length; i++) {
+            const Rewrite *made = rewrites.at[i];
+            printf("%s{\"line\": %d, \"text\": ", i ? ", " : "", made->line->number), json_text(made->text), putchar('}');
+        }
+        fputs("]}]\n", stdout);
         return;
     }
     printf("%s\t%d\t", line ? line->file : "", line ? line->number : 0);
