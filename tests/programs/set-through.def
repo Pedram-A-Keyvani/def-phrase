@@ -10,7 +10,7 @@ use lib/flags
 
 The part of TABLE named ITEM, the word written there: `x of point`.
 ------------------------------------------------------------------
-def[name of ITEM] ITEM of TABLE
+def[ITEM as written] ITEM of TABLE
     TABLE[ITEM]
 
 The part of TABLE named KEY, a value.
