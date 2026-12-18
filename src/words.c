@@ -1006,9 +1006,20 @@ static void read_versions(Word *word) {
     }
     if (!word->versions.length) fail(word->line, "a C body needs a `given` line");
     word->set_from = -1;
+    word->sets_first = true;
     for (size_t v = 0; v < word->versions.length; v++) {
         Text code = {0};
         written_lines(&code, &((Version *)word->versions.at[v])->line->below);
+        const char *first = code.at ? code.at + strspn(code.at, " \t\n") : "";
+        word->sets_first &= !strncmp(first, "SET(", 4);
+        Version *version = word->versions.at[v];
+        for (const char *line = code.at, *before = NULL; line && *line; before = line, line = strchr(line, '\n') ? strchr(line, '\n') + 1 : NULL) {
+            size_t indent = strspn(line, " "), length = strcspn(line + indent, " \n");
+            if (!before || strspn(before, " ") != indent || strncmp(before + indent, "SET(", 4)) continue;
+            for (int p = 0; p < word->takes; p++) /* a block place's line, the block alone on it */
+                if (block_places(word) & 1u << p && strlen(word->names[p]) == length && !strncmp(line + indent, word->names[p], length) && line[indent + length] != ' ')
+                    version->set_before |= 1u << p;
+        }
         for (const char *at = code.at ? strstr(code.at, "SET(") : NULL; at; at = strstr(at + 1, "SET(")) {
             if (at > code.at && (isalnum((unsigned char)at[-1]) || at[-1] == '_')) continue;
             const char *comma = strchr(at, ','), *close = comma ? strchr(comma, ')') : NULL;

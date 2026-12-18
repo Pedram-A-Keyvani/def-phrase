@@ -1,0 +1,15 @@
+use lib/languages/def
+use lib/forms
+use lib/console
+use lib/comparison
+use lib/math
+
+def try N
+    N > 5 ?
+        x is 1
+    for each i in numbers from 1 to N
+        y is i
+    say y
+    say x
+
+try 0

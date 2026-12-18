@@ -9,7 +9,8 @@
 #include <ctype.h>
 
 typedef struct { Program *program; Types *types; Instance *instance; Text out, fixed, setup; Line *line; int next, site, texts; bool through; bool calls; /* the line being written calls a def-phrase word */
-                 List open; /* the lists that the loops being written hold */ const Node *root; /* the line's */ bool ends; /* a rule ends the word */ } Writer;
+                 List open; /* the lists that the loops being written hold */ const Node *root; /* the line's */ bool ends; /* a rule ends the word */
+                 bool *sure; /* by name: set by a line before this one, in this block or one around it */ } Writer;
 typedef struct { const char *name; bool owned; Kinds kinds; int moves; /* the name n + 1 read for the last time, or 0 */ } Value;
 
 static bool plain(Kinds kinds) { return kinds == INT || kinds == FLOAT || kinds == BOOL; }
@@ -566,7 +567,11 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
             size_t held = w->open.length; /* an END inside drops what the word holds */
             for (int p = 0; p < word->takes; p++)
                 if (!(later & 1u << p) && values[p].owned && !plain(values[p].kinds)) push(&w->open, (void *)values[p].name);
+            int named = word->sets_name ? node->at[word->sets_name - 1]->variable : -1;
+            bool was = named >= 0 && w->sure[named];
+            if (version->set_before & 1u << n && named >= 0) w->sure[named] = true;
             block(w, &node->at[n]->block, 0);
+            if (named >= 0) w->sure[named] = was;
             w->open.length = held;
             add(&done, "{\n%s}", restoring(w, saved));
         } else if (later & 1u << n && !strcmp(version->given[n], "nothing")) { /* a step */
@@ -596,7 +601,7 @@ static Value emit(Writer *w, Node *node, bool ranges) {
     case VARIABLE: {
         int n = node->variable;
         Kinds held_as = variable_kinds(w, n);
-        if (n >= w->instance->body->scope.parameters) {
+        if (n >= w->instance->body->scope.parameters && !w->sure[n]) {
             if (plain(held_as)) add(&w->out, "if (!has%d) dl_error(%s, \"%%s is not set yet\", %s);\n", n, site(w), quoted(node->text));
             else add(&w->out, "dl_need(v%d, %s, %s);\n", n, site(w), quoted(node->text));
         }
@@ -653,7 +658,19 @@ static Value emit(Writer *w, Node *node, bool ranges) {
 }
 
 /* A body's value is that of the last line that has one; `result` is how it is held. */
+/* A name is surely set after a line whose word sets it: the kernel writes what the word gives into
+ * it, or the word's C starts with SET(NAME, as `NAME is VALUE` does, so nothing in the C can skip
+ * it. Lines below a word may not run, so what they set is not sure after them; nor is a name that
+ * C sets later on. A shared name is never moved, so once set it stays set. */
+static void surely_set(Writer *w, const Statement *s) {
+    const Node *node = s->node;
+    if (s->question || !node || node->what != CALL || !node->naming || (node->word->sets_name && !node->word->sets_first)) return;
+    w->sure[node->at[node->naming - 1]->variable] = true;
+}
 static void block(Writer *w, List *statements, Kinds result) {
+    size_t names = w->instance->body->scope.names.length;
+    bool *before = take(names ? names : 1);
+    memcpy(before, w->sure, names);
     for (size_t i = 0; i < statements->length; i++) {
         Statement *s = statements->at[i];
         w->line = s->line, w->root = s->node;
@@ -674,7 +691,9 @@ static void block(Writer *w, List *statements, Kinds result) {
             release(w, value);
         }
         add(&w->out, "}\n");
+        surely_set(w, s);
     }
+    memcpy(w->sure, before, names);
 }
 
 static void declare(Writer *w) {
@@ -716,6 +735,7 @@ static void define(Writer *w, Instance *instance) {
             if (node_sets(s->node, n) || sets(&s->block, n)) fail(s->line, "a word cannot set what it was given: %s", instance->word->names[n]);
         }
     w->instance = instance, w->next = 0, w->through = through(w, instance), w->ends = false;
+    w->sure = take(instance->body->scope.names.length + 1);
     Kinds result = instance->result ? instance->result : NOTHING;
     add(&w->out, "%s {\n%s result = %s;\n", signature(w, instance), held(result), empty(result));
     declare(w);
@@ -893,6 +913,7 @@ char *translate(Program *program) {
     for (size_t i = 1; i < found; i++) define(&w, w.types->instances.at[i]);
     if (w.types->instances.length != found) fail(NULL, "the compiler found a call it had not worked out");
     w.instance = w.types->instances.at[0], w.next = 0;
+    w.sure = take(w.instance->body->scope.names.length + 1);
     add(&w.out, "static void program(void) {\n");
     for (size_t i = 0; i < program->globals.length; i++) {
         Global *global = program->globals.at[i];
@@ -905,6 +926,7 @@ char *translate(Program *program) {
         List one = {0};
         push(&one, body->at[i]);
         block(&w, &one, ANY);
+        surely_set(&w, body->at[i]); /* the program's lines run one after another, as a block's do */
         add(&w.out, "dl_result(result);\ndl_drop(result);\n}\n");
     }
     drop_all(&w);

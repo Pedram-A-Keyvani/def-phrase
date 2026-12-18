@@ -59,8 +59,10 @@ typedef enum { BODY_NONE, BODY_WORDS, BODY_VERSIONS } BodyKind; /* how a word's 
 /* what the compiler knows about a question without running it */
 typedef enum { ASKS_NOTHING, ASKS_KIND, ASKS_AND, ASKS_OR, ASKS_NOT } Answers;
 /* among: the kinds a value is one of; gives_places: `gives VALUE or OTHER`, the places whose value
- * it gives (a word written in place). A block place has no `given` kind: given[n] is NULL. */
-typedef struct { const char *given[8]; const char *gives; List among; Line *line; unsigned gives_places; } Version;
+ * it gives (a word written in place). A block place has no `given` kind: given[n] is NULL. When a
+ * block's line follows SET(NAME, ...) at the same indent, the name is surely set in its lines. */
+typedef struct { const char *given[8]; const char *gives; List among; Line *line; unsigned gives_places;
+                 unsigned set_before; /* the block places whose line in the C comes right after SET(NAME, ...) */ } Version;
 typedef struct {
     Does does;
     BodyKind reads;
@@ -91,6 +93,7 @@ typedef struct {
     bool ends;
     int sets_name;  /* 1 + the place its C writes SET(NAME, x) to, the place that has its name: the word sets the name itself; or 0 */
     int set_from;   /* SET(NAME, PLACE): the place whose value the name gets, or -1 */
+    bool sets_first; /* each version's C starts with SET(NAME: a line that calls it surely sets the name */
     bool reads_name; /* its C reads the name it sets outside SET and SETS, as `for each` does after its lines */
     unsigned keeps;  /* `given KIND kept`: the places whose value its C takes over, as `add` does */
     List versions; /* of Version, for CCODE */
