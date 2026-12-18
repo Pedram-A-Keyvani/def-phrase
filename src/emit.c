@@ -121,8 +121,7 @@ static bool sets(List *statements, int number) {
 }
 static const char *truth(Value v) { return plain(v.kinds) ? form("(%s != 0)", v.name) : form("dl_truth(%s)", v.name); }
 
-/* A library word that calls no def-phrase word cannot call itself, so its calls need no
- * count of depth, and it is handed the place that uses it: no cost while running. */
+/* whether a line calls a def-phrase word, or has lines below it */
 static bool calls_def(const Node *node) {
     if (!node) return false;
     if (node->what == CALL && node->word->does == TREE) return true;
@@ -132,9 +131,11 @@ static bool calls_def(const Node *node) {
         if (calls_def(((Statement *)node->block.at[i])->node) || ((Statement *)node->block.at[i])->block.length) return true;
     return false;
 }
+/* A library word that calls no def-phrase word, or only thin ones, cannot call itself, so its
+ * calls need no count of depth, and it is handed the place that uses it: no cost while running. */
 static bool through(Writer *w, const Instance *instance) {
     if (!in_library(w, instance->word->line->file)) return false;
-    return !reaches_def(&instance->body->lines);
+    return !reaches_def(w->program, &instance->body->lines);
 }
 
 /* Moves. A name's list or table is copied when another name, a list or a table keeps it: each
@@ -807,12 +808,16 @@ static const char *boxed(const char *kind, const char *call) {
  * gives a range or stream is written out where it is used, so the loop that goes through what it
  * makes sees how that is made. */
 static const char *written_out(const Version *v) { return v->gives && takes(v->gives) & AS_READ ? " __attribute__((always_inline))" : ""; }
+/* The versions of a word with a C name are helpers that other C calls: the C compiler alone picks
+ * where they are written out, as for any C function, since each one written into a loop that calls
+ * it would make the loop too big to run fast. The function that picks stays written in. */
+static const char *inlined(const Word *word) { return word->c_name ? "static" : "static inline"; }
 static void native(Writer *w, Word *word) {
     const char *picker = "";
     for (size_t k = 0; k < word->versions.length; k++) {
         Version *v = word->versions.at[k];
         if (*written_out(v)) picker = written_out(v);
-        add(&w->out, "static inline%s %s word%d_%zu(const dl_site *where", written_out(v), v->gives ? type(v->gives) : "void", word->number, k);
+        add(&w->out, "%s%s %s word%d_%zu(const dl_site *where", inlined(word), written_out(v), v->gives ? type(v->gives) : "void", word->number, k);
         for (int n = 0; n < word->takes; n++) add(&w->out, ", %s %s", type(v->given[n]), c_name(word->names[n]));
         add(&w->out, ") {\n(void)where;\n#line %d %s\n", v->line->number + 1, quoted(v->line->file));
         raw_named(&w->out, &v->line->below, word);
@@ -853,7 +858,7 @@ static void c_named(Text *out, const Word *word) {
     if (!word->c_name) return;
     if (word->does != CCODE || in_place_word(word)) fail(word->line, "a word with a C name is a C function: no block, later or naming places, and no END");
     const Version *v = word->versions.length == 1 ? word->versions.at[0] : NULL;
-    if (v) add(out, "static inline %s word%d_0(const dl_site *where", v->gives ? type(v->gives) : "void", word->number);
+    if (v) add(out, "static %s word%d_0(const dl_site *where", v->gives ? type(v->gives) : "void", word->number);
     else add(out, "static inline dl_value word%d(const dl_site *where", word->number);
     for (int n = 0; n < word->takes; n++) add(out, ", %s", v ? type(v->given[n]) : "dl_value");
     add(out, ");\n#define %s(", word->c_name);

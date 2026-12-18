@@ -162,27 +162,31 @@ static Kinds given_back(const Word *word, const Kinds *given) {
     return result;
 }
 
-static bool node_reaches_def(const Node *node) {
+static bool node_reaches_def(Program *program, const Node *node) {
     if (!node) return false;
-    if (node->what == CALL && node->word->does == TREE) return true;
+    if (node->what == CALL && node->word->does == TREE && !thin(program, node->word)) return true;
     for (int i = 0; i < node->length; i++)
-        if (node_reaches_def(node->at[i])) return true;
-    return reaches_def(&node->block);
+        if (node_reaches_def(program, node->at[i])) return true;
+    return reaches_def(program, &node->block);
 }
-bool reaches_def(const List *statements) {
+bool reaches_def(Program *program, const List *statements) {
     for (size_t i = 0; i < statements->length; i++) {
         const Statement *s = statements->at[i];
-        if (node_reaches_def(s->node) || reaches_def(&s->block)) return true;
+        if (node_reaches_def(program, s->node) || reaches_def(program, &s->block)) return true;
     }
     return false;
 }
 /* Such a word cannot call itself, and its C words pick a version as they run, as a C word that
  * takes any value does: one function for all the kinds it is given costs no more than one for
- * each, and saves the caller a choice by the tags. */
+ * each, and saves the caller a choice by the tags. A word it calls may be one too: a word that is
+ * still being worked out is not, so words that call each other are not. */
 bool thin(Program *program, Word *word) {
-    if (word->does != TREE) return false;
+    if (word->does != TREE || word->thinness == 1 || word->thinness == 3) return false;
+    if (word->thinness == 2) return true;
     if (!word->body) read_one(program, word, word->body = take(sizeof(Body)));
-    return !reaches_def(&word->body->lines);
+    word->thinness = 1;
+    word->thinness = reaches_def(program, &word->body->lines) ? 3 : 2;
+    return word->thinness == 2;
 }
 
 int combinations(const Kinds *given, int count) {

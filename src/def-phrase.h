@@ -70,6 +70,7 @@ typedef struct {
     int naming;    /* 1 + the place that has its name: a variable's name, which gets what the word gives; 0 when none */
     const char *has_its_name; /* `WORD["has its name"]`: that place, by its name, until the phrase is read */
     const char *c_name; /* `WORD["c name"]`: what C elsewhere calls a C word by, its places and then `where` */
+    char thinness;      /* for `thin`: 0 not yet known, 1 being worked out, 2 thin, 3 not */
     unsigned written; /* a bit for each place whose value is the name written there (`WORD["is its name"]`) */
     const char *values; /* a made word: what was written */
     const char *language; /* the one it was defined in */
@@ -220,8 +221,8 @@ Body *read_all(Program *program); /* reads every body; gives the program's own *
 void count_uses(const Program *program, const struct Body *main, int *uses); /* how often each word is used, by its number */
 bool is_template(const Word *word); /* takes words as written and speaks of self: read for each use */
 Kinds kinds_of(const Instance *instance, const Node *node);
-bool reaches_def(const List *statements); /* whether the lines, or those below them, call a def-phrase word */
-bool thin(Program *program, Word *word);  /* a def-phrase word that calls no other: one function for any kinds */
+bool reaches_def(Program *program, const List *statements); /* whether the lines, or those below them, call a def-phrase word that is not thin */
+bool thin(Program *program, Word *word);  /* a def-phrase word that calls none but thin ones: one function for any kinds */
 /* a question about kinds: yes, no, only the app knows, nothing reaches it yet, or not such a question */
 typedef enum { NO, YES, AT_RUN, NOT_YET, NOT_ASKED } Answer;
 Answer answered(const Instance *instance, const Node *node);

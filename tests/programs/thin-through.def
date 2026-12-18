@@ -1,0 +1,13 @@
+use lib/languages/def
+use lib/console
+use lib/text
+use lib/joined
+
+def size of TEXT
+    length of TEXT
+
+def shown size of VALUE
+    "size " size of ("" VALUE)
+
+say shown size of 12345
+say shown size of "hello"
