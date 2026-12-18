@@ -1,0 +1,2 @@
+error-c-name.def, line 6: a word with a C name is a C function: no block, later or naming places, and no END
+    machine[c not_a_function, later STEP] STEP twice

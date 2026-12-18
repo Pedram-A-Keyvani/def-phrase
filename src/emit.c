@@ -846,10 +846,28 @@ static void native(Writer *w, Word *word) {
     add(&w->out, "}\n");
 }
 
+/* A C word with a C name: C anywhere calls it by that name, with its places and then `where`.
+ * With one version it is that version, taking and giving its kinds; with more, the one that
+ * picks, taking and giving values. */
+static void c_named(Text *out, const Word *word) {
+    if (!word->c_name) return;
+    if (word->does != CCODE || in_place_word(word)) fail(word->line, "a word with a C name is a C function: no block, later or naming places, and no END");
+    const Version *v = word->versions.length == 1 ? word->versions.at[0] : NULL;
+    if (v) add(out, "static inline %s word%d_0(const dl_site *where", v->gives ? type(v->gives) : "void", word->number);
+    else add(out, "static inline dl_value word%d(const dl_site *where", word->number);
+    for (int n = 0; n < word->takes; n++) add(out, ", %s", v ? type(v->given[n]) : "dl_value");
+    add(out, ");\n#define %s(", word->c_name);
+    for (int n = 0; n < word->takes; n++) add(out, "a%d, ", n);
+    add(out, "where) word%d%s(where", word->number, v ? "_0" : "");
+    for (int n = 0; n < word->takes; n++) add(out, ", a%d", n);
+    add(out, ")\n");
+}
+
 char *translate(Program *program) {
     Writer w = {.program = program, .types = work_out(program)};
     Text head = {0};
     add(&head, "#include \"dl.h\"\n");
+    for (size_t i = 0; i < program->words.length; i++) c_named(&head, program->words.at[i]);
     for (size_t i = 0; i < program->shared.length; i++) raw(&head, &((Line *)program->shared.at[i])->below);
     for (size_t i = 0; i < program->words.length; i++)
         if (((Word *)program->words.at[i])->does == CCODE && !in_place_word(program->words.at[i])) native(&w, program->words.at[i]);

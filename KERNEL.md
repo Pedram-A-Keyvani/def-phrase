@@ -305,6 +305,7 @@ These are set in a `hook define WORD` of a language, a modifier or a flag.
 | [`WORD["inside"]`](#wordinside) | words, added | the phrases this one is read inside |
 | [`WORD["is its name"]`](#wordis-its-name) | place names, added | the value of the place is the name written there, as a text |
 | [`WORD["one for each"]`](#wordone-for-each) | `"NAMES in [ITEM, ITEM]"` | the word is made once for each item |
+| [`WORD["c name"]`](#wordc-name) | a C name | what other C calls the word by |
 
 #### `WORD["reads"]`
 
@@ -495,6 +496,35 @@ say 250 cm in meters
 ```
 
 Output: `5000`, then `2.5`. The flag `for` sets `WORD["one for each"]` to `"UNIT SIZE in [km 1000, cm 0.01]"`.
+
+#### `WORD["c name"]`
+
+A name C can have, like `"dl_letters"`, for a word whose body is C. Any C in the program, in
+shared C or in another word's body, calls the word by that name, with its places in order
+and then `where`: `dl_letters(TEXT, where)`. The call goes to the same function the word itself
+runs, so it costs nothing more. A word with one `given` line takes and gives its kinds in C, like
+`int64_t`; a word with several takes and gives values, `dl_value`, and picks its version as it does
+in a program. The word is a C function, with no block, later or naming places and no `END`. The
+library's flag `[c NAME]` sets it:
+
+```
+use lib/languages/def
+use lib/languages/machine
+use lib/flags
+use lib/console
+
+machine[c twice] twice NUMBER
+    given int, gives int
+        return NUMBER * 2;
+
+machine four times NUMBER
+    given int, gives int
+        return twice(twice(NUMBER, where), where);
+
+say four times 5
+```
+
+Output: `20`.
 
 ### A statement line's facts
 

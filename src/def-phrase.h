@@ -69,6 +69,7 @@ typedef struct {
     int takes;     /* A0, A1, ... */
     int naming;    /* 1 + the place that has its name: a variable's name, which gets what the word gives; 0 when none */
     const char *has_its_name; /* `WORD["has its name"]`: that place, by its name, until the phrase is read */
+    const char *c_name; /* `WORD["c name"]`: what C elsewhere calls a C word by, its places and then `where` */
     unsigned written; /* a bit for each place whose value is the name written there (`WORD["is its name"]`) */
     const char *values; /* a made word: what was written */
     const char *language; /* the one it was defined in */

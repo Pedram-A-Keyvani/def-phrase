@@ -694,6 +694,12 @@ static int place_called(const Word *word, const char *name) {
 /* sets a fact of the word being made; false when there is no such fact or it cannot be so */
 static bool set_fact(Word *word, const char *field, const char *value) {
     if (!strcmp(field, "has its name")) word->has_its_name = *value ? copy(value, strlen(value)) : NULL, word->naming = place_called(word, value);
+    else if (!strcmp(field, "c name")) {
+        if (!*value || (!isalpha((unsigned char)*value) && *value != '_')) return false;
+        for (const char *at = value; *at; at++)
+            if (!isalnum((unsigned char)*at) && *at != '_') return false;
+        word->c_name = copy(value, strlen(value));
+    }
     else if (!strcmp(field, "reads") && !strcmp(value, "nothing")) word->reads = BODY_NONE;
     else if (!strcmp(field, "reads") && !strcmp(value, "c")) word->does = CCODE, word->reads = BODY_VERSIONS; /* the kernel reads its `given` lines */
     else if (!strcmp(field, "reads") && *value) word->does = TREE, word->reads = BODY_WORDS, word->reader = value; /* a language reads it */
