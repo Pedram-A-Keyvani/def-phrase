@@ -8,6 +8,7 @@ use lib/tables
 use lib/math
 use lib/formats
 use lib/kernel as self
+use lib/flags
 
 self["r"] is a new table
 self["r"]["many"] is 1000
@@ -19,10 +20,10 @@ self["r"]["unit"] is "km"
 self["r"]["digits"] is "007"
 self["r"]["none"] is ""
 
-def rate (NAME as written)
+def[NAME is its name] rate NAME
     self["r"][NAME]
 
-def AMOUNT times rate (NAME as written)
+def[NAME is its name] AMOUNT times rate NAME
     AMOUNT * self["r"][NAME]
 
 say 3 times rate many

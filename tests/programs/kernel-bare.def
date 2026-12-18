@@ -5,10 +5,11 @@ use lib/console
 use lib/forms
 use lib/tables
 use lib/languages/def
+use lib/flags
 
 kernel["rate"] is 5
 
-def current (NAME as written)
+def[NAME is its name] current NAME
     kernel[NAME]
 
 say current rate

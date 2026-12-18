@@ -11,7 +11,7 @@ use lib/kernel as self
 
 a modifier written in def-phrase: it changes what is being made, while compiling
 --------------------------------------------------------------------------------
-def alongside (A0 as written)
+def[A0 is its name] alongside A0
     A0["has its name"] is self["last word"]["has its name"]
 
 def[NAME has its name] NAME named

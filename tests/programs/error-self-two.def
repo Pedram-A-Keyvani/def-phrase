@@ -7,8 +7,9 @@ use lib/console
 use lib/forms
 use lib/tables
 use lib/languages/def
+use lib/flags
 
-def current (NAME as written)
+def[NAME is its name] current NAME
     self[NAME]
 
 say current rate

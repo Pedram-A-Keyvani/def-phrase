@@ -94,18 +94,7 @@ static bool is_literal(const Word *word, const char *text) {
 static void add_pattern(Word *word, Line *line, const char *text) {
     Tokens *pattern = take(sizeof *pattern);
     *pattern = tokens_of(line, text);
-    /* `( X as written )` is the slot X, taken as written */
-    bool written[LONGEST_PHRASE] = {0};
-    int kept = 0;
-    for (int i = 0; i < pattern->length; i++) {
-        Token *at = &pattern->at[i];
-        bool as_written = i + 4 < pattern->length && !strcmp(at[0].text, "(") && is_argument(at[1]) && !strcmp(at[2].text, "as") && !strcmp(at[3].text, "written") && !strcmp(at[4].text, ")");
-        if (kept == LONGEST_PHRASE) fail(line, "the phrase is too long");
-        written[kept] = as_written;
-        if (as_written) i += 4;
-        pattern->at[kept++] = at[as_written];
-    }
-    pattern->length = kept;
+    if (pattern->length > LONGEST_PHRASE) fail(line, "the phrase is too long");
     /* Arguments are written in capitals. Where all are A0, A1, ..., the number says which is
      * which; with other names, they count from the left. */
     bool named = false;
@@ -123,7 +112,7 @@ static void add_pattern(Word *word, Line *line, const char *text) {
         }
         bool listed = false;
         for (size_t w = 0; w < word->its_name.length && !listed; w++) listed = !strcmp(word->its_name.at[w], word->names[n]);
-        if (written[i] || listed) word->written |= 1u << n;
+        if (listed) word->written |= 1u << n;
         if (word->has_its_name && !strcmp(word->has_its_name, word->names[n])) word->naming = n + 1;
     }
     bool fixed = false, seen[8] = {0};
@@ -597,7 +586,7 @@ static List spliced(List lines, size_t at, List with) {
     return out;
 }
 
-/* A def-phrase word `W... (A0 as written)` that speaks of `self` is a modifier: in front of a
+/* A def-phrase word `def[A0 is its name] W... A0` that speaks of `self` is a modifier: in front of a
  * definition, it runs while compiling, with A0 the table of what is being made. */
 static Word *modifier_word(Program *program, const Line *line, const char *text, const char **rest) {
     for (size_t i = 0; i < program->words.length; i++) {

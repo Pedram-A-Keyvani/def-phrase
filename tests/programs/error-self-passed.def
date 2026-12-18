@@ -7,8 +7,9 @@ use lib/forms
 use lib/tables
 use lib/languages/def
 use lib/math
+use lib/flags
 
-def (UNIT as written) long
+def[UNIT is its name] UNIT long
     self["units"][UNIT]
 
 say mile long

@@ -451,8 +451,7 @@ and any other word is part of the phrase. A word listed here is part of the phra
 
 Names of places, added with `add "NAMES" to WORD["is its name"]`. Such a place takes one word, as
 it is written in the line, and the word gets it as a text: with `ITEM` added, `ITEM of TABLE` reads
-`x of point` with ITEM the text `"x"`. In a phrase, `(ITEM as written)` says the same of one place.
-The library's flag `[ITEM is its name]` sets it.
+`x of point` with ITEM the text `"x"`. The library's flag `[ITEM is its name]` sets it.
 
 #### `WORD["inside"]`
 

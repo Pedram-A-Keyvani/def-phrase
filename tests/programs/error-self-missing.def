@@ -7,7 +7,8 @@ use lib/console
 use lib/tables
 use lib/formats
 use lib/kernel as self
+use lib/flags
 self["units"] is a new table
-def A0 (A1 as written) in meters
+def[A1 is its name] A0 A1 in meters
     A0 * self["units"][A1]
 say 5 yard in meters

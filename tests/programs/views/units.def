@@ -6,11 +6,12 @@ use lib/kernel as self
 use lib/forms
 use lib/tables
 use lib/math
+use lib/flags
 
 self["units"] is a new table
 self["units"]["km"] is 1000
 
-def AMOUNT (UNIT as written) in meters
+def[UNIT is its name] AMOUNT UNIT in meters
     AMOUNT * self["units"][UNIT]
 
 def a kilometer

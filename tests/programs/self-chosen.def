@@ -7,10 +7,11 @@ use lib/console
 use lib/forms
 use lib/tables
 use lib/languages/def
+use lib/flags
 
 self["rate"] is 7
 
-def current (NAME as written)
+def[NAME is its name] current NAME
     self[NAME]
 
 say current rate
