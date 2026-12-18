@@ -1,0 +1,2 @@
+./views/taker.def, line 5: sharer and this file use each other, and sharer is read only up to its line 6, `use taker`, which reads this file: share `count` above that line, or use this file below it
+    use count from sharer

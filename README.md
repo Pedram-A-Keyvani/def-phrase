@@ -60,6 +60,8 @@ Step 2 is what makes the app fast, and it is the same for every language.
    not what those files use in turn. That goes for languages too: a program written in def-phrase
    says `use lib/languages/def`, even when its other libraries use it already. Name the one
    language file you write with: `lib/languages/def`, `lib/languages/machine`, not the whole folder.
+   Two files may use each other, and each sees all the other's words; a name one shares
+   (`use NAME from FILE`) is there only from its line on, and a file does not use itself.
 2. **Every word comes from a library.** `def`, `say`, `is` and `+` are all library words.
 3. **The kernel knows six words:** `use`, and the five entries that libraries are written with:
    `language`, `modifier`, `statement`, `flag` and `mistake` ([KERNEL.md](KERNEL.md)).

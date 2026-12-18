@@ -1,0 +1,8 @@
+a file that uses itself
+=======================
+
+use lib/languages/def
+use lib/console
+use error-use-itself
+
+say 1

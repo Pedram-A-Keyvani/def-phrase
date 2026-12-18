@@ -490,6 +490,8 @@ static List named(const Line *line, const char *name) {
         has_folder(&search, *rest ? form("%s/%s", package->folder, rest) : package->folder);
         if (!search.files.length) fail(line, "%s has no library %s; its libraries are %s", package->path, rest, libraries_in(package->folder));
     }
+    const char *itself = search.files.length ? NULL : realpath(form("%s/%s.def", here, name), NULL);
+    if (itself && search.self && !strcmp(itself, search.self)) fail(line, "a file does not use itself: %s is this file", name);
     if (!search.files.length) fail(line, strchr(name, '/') ? "there is no library %s: is its package in package.txt? (`def-phrase add`)" : "there is no library %s", name);
     return search.files;
 }
@@ -515,6 +517,12 @@ static void use(Loading *loading, Line *line, const char *name) {
                 }
                 if (global->home == line->source && !strcmp(global->name, as)) fail(line, "this file shares a `%s` already: write `use %s as OTHER from %s`", as, wanted, file);
             }
+        }
+        for (size_t f = 0; !found && f < files.length; f++) { /* a file that uses this one back, read only up to its `use` */
+            const Source *source = load_file(loading, files.at[f], false);
+            if (!source->read && source->using)
+                fail(line, "%s and this file use each other, and %s is read only up to its line %d, `%s`, which reads this file: share `%s` above that line, or use this file below it",
+                     file, file, source->using->number, source->using->text, wanted);
         }
         if (!found) fail(line, "%s shares no `%s`", file, wanted);
         for (size_t t = 0; t < line->source->takes.length; t++) {
@@ -1094,7 +1102,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
             if (statement && !hook.declined) {
                 for (size_t made = 0; made < hook.replace.length; made++) ((Line *)hook.replace.at[made])->also = statement->home;
                 if (hook.replace.length) { lines = spliced(lines, i, hook.replace), i--; }
-            } else if (starts(text, "use", &rest)) use(loading, line, rest);
+            } else if (starts(text, "use", &rest)) source->using = line, use(loading, line, rest), source->using = NULL;
             else if (is_program) push(&program->main, line);
             else if (!strncmp(text, "self[", 5) || !strncmp(text, "kernel[", 7)) fail(line, "to reach the kernel, write `use kernel as NAME` first");
             else fail(line, "a library holds words only");
@@ -1216,6 +1224,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
     }
     if (waiting.length) run_self(loading, waiting.at[0], waiting, NULL);
     if (open) no_body(open);
+    source->read = true;
     return source;
 }
 

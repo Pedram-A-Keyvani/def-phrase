@@ -1,0 +1,10 @@
+a library that takes a shared name of the file that uses it
+===========================================================
+
+use lib/languages/def
+use count from sharer
+
+the count shared by sharer
+--------------------------
+def the count
+    count

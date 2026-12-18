@@ -36,6 +36,8 @@ typedef struct Source {
     List takes;        /* of Take: the shared names it took, `use NAME from FILE` */
     List changes;      /* of Change: what its own lines changed about words */
     List hook_c;       /* of Line: C its hooks share, the lines under each (`hook c`) */
+    const Line *using; /* while its lines are read: the `use` line being read, which a file using it back reaches only so far */
+    bool read;         /* all its lines are read */
 } Source;
 typedef enum { WORD, NUMBER, STRING, MARK } Kind;
 typedef struct { Kind kind; const char *text; int at, length; } Token; /* at: where it starts in the line */
