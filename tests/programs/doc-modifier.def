@@ -7,7 +7,7 @@ use lib/console
 
 modifier changes
     hook define WORD
-        WORD["naming"] is true
+        WORD["has its name"] is "NAME"
 
 changes def NAME becomes its name
     NAME

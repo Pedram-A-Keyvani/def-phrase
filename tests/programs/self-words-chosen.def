@@ -10,7 +10,7 @@ use lib/tables
 use lib/logic
 use lib/console
 
-self["words"]["NAME named"]["naming"] is true
+self["words"]["NAME named"]["has its name"] is "NAME"
 
 x is 1
 x named

@@ -2,7 +2,6 @@
 =========================================================================================
 
 use lib/languages/def
-use lib/modifiers
 use lib/forms
 use lib/console
 use lib/joined
@@ -19,8 +18,14 @@ def A0 minus A1
 
 say 1 plus 2 minus 3
 
-the entries are too: another name for a modifier of the library
----------------------------------------------------------------
+a modifier of the program's own: the first place has its name
+-------------------------------------------------------------
+modifier naming
+    hook define WORD
+        WORD["has its name"] is "A0"
+
+the entries are too: another name for a modifier
+------------------------------------------------
 self["modifiers"]["next to"] is self["modifiers"]["naming"]
 
 next to def A0 shouted

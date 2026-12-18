@@ -24,7 +24,7 @@ int version_for(const Word *word, const Kinds *given, bool *certain) {
         const Version *version = word->versions.at[k];
         bool can = true, sure = true;
         for (int n = 0; n < word->takes; n++) {
-            if (later_places(word) & 1u << n || (word->sets_name && !n)) continue; /* worked out where the C uses it, or a name it sets */
+            if (later_places(word) & 1u << n || n == word->sets_name - 1) continue; /* worked out where the C uses it, or a name it sets */
             Kinds accepted = n == decides_place(word) ? ~(Kinds)0 : accepts(version->given[n]); /* a question takes any value's truth */
             can &= (given[n] & accepted) != 0;
             sure &= (given[n] & ~accepted) == 0;
@@ -41,7 +41,7 @@ int sure_version(const Word *word, const Kinds *given) {
         const Version *version = word->versions.at[k];
         bool sure = true;
         for (int n = 0; n < word->takes; n++) {
-            if (later_places(word) & 1u << n || (word->sets_name && !n) || n == decides_place(word)) continue;
+            if (later_places(word) & 1u << n || n == word->sets_name - 1 || n == decides_place(word)) continue;
             sure &= (given[n] & ~accepts(version->given[n])) == 0;
         }
         if (sure) return k;
@@ -148,7 +148,7 @@ static Kinds given_back(const Word *word, const Kinds *given) {
         const Version *version = word->versions.at[k];
         bool can = true, sure = true;
         for (int n = 0; n < word->takes; n++) {
-            if (later_places(word) & 1u << n || (word->sets_name && !n)) continue;
+            if (later_places(word) & 1u << n || n == word->sets_name - 1) continue;
             Kinds accepted = n == decides_place(word) ? ~(Kinds)0 : accepts(version->given[n]); /* a question takes any value's truth */
             can &= (given[n] & accepted) != 0;
             sure &= (given[n] & ~accepted) == 0;
@@ -269,7 +269,7 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
         unsigned later = later_places(word);
         for (int n = 0; n < word->takes; n++) {
             if (later & 1u << n) continue; /* below, once what the others give is known */
-            given[n] = node->naming && !n ? TEXT : expression(types, instance, node->at[n], takes_as_read(word, n));
+            given[n] = n == node->naming - 1 ? TEXT : expression(types, instance, node->at[n], takes_as_read(word, n));
             reached &= given[n] != 0;
         }
         unsigned skipped = unchosen_places(instance, node); /* asked once the question's kinds are known */
@@ -277,7 +277,7 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
             if (later & 1u << n) given[n] = skipped & 1u << n ? 0 : expression(types, instance, node->at[n], false);
         if (!reached) break;
         if (word->sets_name && node->naming) { /* its C sets the name: to a place's value, or as its version says */
-            more(types, variable(instance, node->at[0]->variable), word->set_from > 0 ? given[word->set_from] : set_kinds(word, given));
+            more(types, variable(instance, node->at[node->naming - 1]->variable), word->set_from >= 0 ? given[word->set_from] : set_kinds(word, given));
             kinds = NOTHING;
             break;
         }
@@ -301,7 +301,7 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
         }
         if (!ranges) kinds = listed(kinds);
         if (node->naming) {
-            more(types, variable(instance, node->at[0]->variable), listed(kinds));
+            more(types, variable(instance, node->at[node->naming - 1]->variable), listed(kinds));
             kinds = NOTHING;
         }
         break;

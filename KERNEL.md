@@ -13,7 +13,7 @@ The examples use a library called `lib` for everyday words such as `say`, `+` an
 |---|---|
 | `use` | the files whose words and entries this file can use |
 | `language` | a way to start a word, like `def` or `machine` |
-| `modifier` | a word written before a language, like `naming` in `naming def` |
+| `modifier` | a word written before a language, like `changes` in `changes def` (see [modifier](#modifier)) |
 | `flag` | something written in `[...]` after a language, like `def[inside ...]` |
 | `statement` | a line of its own kind, which is not a call of a word |
 | `mistake` | a line that is often written wrong, and the message for it |
@@ -46,7 +46,7 @@ work on its body.
 
 ## Guidelines
 
-1. **Write a hook with facts first.** `WORD["naming"] is true` is done by the kernel itself, with
+1. **Write a hook with facts first.** `WORD["has its name"] is "NAME"` is done by the kernel itself, with
    nothing run or compiled.
 2. **Use def-phrase for more**, when a hook must decide something. It runs while compiling.
 3. **Use C only when you must**, for example to make new lines or to write a reader.
@@ -149,7 +149,7 @@ Output: `3`, then `["a", "b", "c"]`: `say` is given a list.
 ### modifier
 
 A modifier is written before a language and changes the word that follows it. Here `changes`
-sets `WORD["naming"]`, so the word's first place is a variable that gets what the word gives:
+sets `WORD["has its name"]`, so the word's place NAME is a variable that gets what the word gives:
 
 ```
 use lib/languages/def
@@ -158,7 +158,7 @@ use lib/console
 
 modifier changes
     hook define WORD
-        WORD["naming"] is true
+        WORD["has its name"] is "NAME"
 
 changes def NAME becomes its name
     NAME
@@ -300,10 +300,10 @@ These are set in a `hook define WORD` of a language, a modifier or a flag.
 | [`WORD["later"]`](#wordlater) | place names, added | places worked out where the word's C uses them |
 | [`WORD["decides"]`](#worddecides) | a place name | the question that picks which later place runs |
 | [`WORD["ends"]`](#wordends) | `true` or `false` | the word may end the word it is in |
-| [`WORD["naming"]`](#wordnaming) | `true` or `false` | the first place takes a variable's name |
+| [`WORD["has its name"]`](#wordhas-its-name) | a place name, or `""` | the place is a variable's name, which gets what the word gives |
 | [`WORD["literal"]`](#wordliteral) | words, added | words in capitals that are part of the phrase |
 | [`WORD["inside"]`](#wordinside) | words, added | the phrases this one is read inside |
-| [`WORD["as written"]`](#wordas-written) | place names, added | places that take the word written there, as a text |
+| [`WORD["is its name"]`](#wordis-its-name) | place names, added | the value of the place is the name written there, as a text |
 | [`WORD["one for each"]`](#wordone-for-each) | `"NAMES in [ITEM, ITEM]"` | the word is made once for each item |
 
 #### `WORD["reads"]`
@@ -432,12 +432,14 @@ Output: `none`, `one`, then `many`. The kinds of `VALUE` are kinds that `size of
 is used only in a word, and only as a step: a line of its own, or a place given `nothing`, like
 `STEP` in `STEP when QUESTION`. The `ends` flag sets it.
 
-#### `WORD["naming"]`
+#### `WORD["has its name"]`
 
-`true` or `false`. A place is normally given a value. With `true`, the word's first place takes a
+A place name, or `""` for none. A place is normally given a value. The place named here takes a
 variable's name instead, and the variable gets what the word gives. See `changes` under
-[modifier](#modifier): `x becomes its name` sets `x` to `"x"`. `NAME is VALUE` works the same way.
-A C word with `WORD["naming"]` sets the variable with `SET(NAME, VALUE)`, below.
+[modifier](#modifier): `x becomes its name` sets `x` to `"x"`. `NAME is VALUE` works the same way,
+and so does a place that is not the first: `put twice VALUE into NAME`. A C word gets the name as a
+text, or sets the variable itself with `SET(NAME, VALUE)`, below. The library's flag
+`[NAME has its name]` sets it.
 
 #### `WORD["literal"]`
 
@@ -445,11 +447,12 @@ Words, added with `add "NAMES" to WORD["literal"]`. In a pattern, a word in capi
 and any other word is part of the phrase. A word listed here is part of the phrase, as written. See
 `keep` under [flag](#flag): `def[keep KM] AMOUNT KM in meters` is written `5 KM in meters`.
 
-#### `WORD["as written"]`
+#### `WORD["is its name"]`
 
-Names of places, added with `add "NAMES" to WORD["as written"]`. Such a place takes one word, as it
-is written in the line, and the word gets it as a text: with `ITEM` added, `ITEM of TABLE` reads
+Names of places, added with `add "NAMES" to WORD["is its name"]`. Such a place takes one word, as
+it is written in the line, and the word gets it as a text: with `ITEM` added, `ITEM of TABLE` reads
 `x of point` with ITEM the text `"x"`. In a phrase, `(ITEM as written)` says the same of one place.
+The library's flag `[ITEM is its name]` sets it.
 
 #### `WORD["inside"]`
 
@@ -533,7 +536,7 @@ value, a block place is its lines, and a later place is as its `given` line says
 | `GIVE(PLACE)` | the word gives the value of the later place PLACE |
 | `END(PLACE)` | the word it is used in ends, and gives the value of PLACE. Needs `WORD["ends"]` |
 | `END()` | the word it is used in ends, and gives what it has so far. Needs `WORD["ends"]` |
-| `SET(NAME, VALUE)` | the variable named in place NAME gets VALUE. Needs `WORD["naming"]` |
+| `SET(NAME, VALUE)` | the variable named in place NAME gets VALUE. Needs `WORD["has its name"]` to be NAME |
 | `SETS(NAME)` | `1` when the lines of the word's blocks set the variable named in NAME, else `0` |
 | `where` | the place in the program, for errors |
 

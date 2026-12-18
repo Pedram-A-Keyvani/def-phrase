@@ -1,0 +1,27 @@
+a place other than the first has its name
+=========================================
+
+use lib/languages/def
+use lib/languages/machine
+use lib/flags
+use lib/forms
+use lib/console
+use lib/math
+
+the variable named in NAME gets VALUE doubled
+---------------------------------------------
+def[NAME has its name] put twice VALUE into NAME
+    VALUE * 2
+
+the variable named in NAME gets VALUE, set by the C itself
+----------------------------------------------------------
+machine[NAME has its name] keep VALUE in NAME
+    given value, value
+        SET(NAME, VALUE);
+
+put twice 21 into answer
+say answer
+keep "kept" in note
+say note
+keep answer + 1 in answer
+say answer

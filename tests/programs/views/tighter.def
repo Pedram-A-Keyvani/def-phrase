@@ -9,4 +9,4 @@ use lib/forms
 use lib/tables
 use lib/logic
 
-self["words"]["NAME named"]["naming"] is false
+self["words"]["NAME named"]["has its name"] is ""

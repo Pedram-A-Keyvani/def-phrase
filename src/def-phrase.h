@@ -65,7 +65,8 @@ typedef struct {
     List patterns; /* of Tokens */
     Line *line;    /* its header: the body is below it */
     int takes;     /* A0, A1, ... */
-    bool naming;   /* A0 is the name of a variable, which gets what the word gives */
+    int naming;    /* 1 + the place that has its name: a variable's name, which gets what the word gives; 0 when none */
+    const char *has_its_name; /* `WORD["has its name"]`: that place, by its name, until the phrase is read */
     unsigned written; /* a bit for each argument taken as written: (A1 as written) */
     const char *values; /* a made word: what was written */
     const char *language; /* the one it was defined in */
@@ -75,7 +76,7 @@ typedef struct {
     const char *names[8]; /* what the arguments are called: A0, A1, ... or words in capitals */
     List literal;  /* of char: words in capitals that are part of the phrase, not arguments */
     List inside;   /* of char: words whose phrases this one goes inside, where kinds cannot tell (hundred inside thousand) */
-    List as_written; /* of char: places that take the word written there, as a text (`WORD["as written"]`) */
+    List its_name; /* of char: places whose value is the name written there, as a text (`WORD["is its name"]`) */
     /* Places that are not values worked out before the word runs (`WORD["block"]`, `["later"]`):
      * a block is the lines indented under the line, a later place is worked out where the word's C
      * uses it. Such a word's C is written where it is used. `decides`: the place whose answer, when
@@ -84,7 +85,7 @@ typedef struct {
     List block, later; /* of char: place names */
     const char *decides;
     bool ends;
-    bool sets_name; /* its C writes SET(NAME, x): a word that names sets the name itself */
+    int sets_name;  /* 1 + the place its C writes SET(NAME, x) to, the place that has its name: the word sets the name itself; or 0 */
     int set_from;   /* SET(NAME, PLACE): the place whose value the name gets, or -1 */
     bool reads_name; /* its C reads the name it sets outside SET and SETS, as `for each` does after its lines */
     unsigned keeps;  /* `given KIND kept`: the places whose value its C takes over, as `add` does */
@@ -169,7 +170,7 @@ const char *reaching(const char *text, const char *name);
 bool sees(const Line *line, const Word *word); /* whether the word reads the line */
 
 /* views.c: `self` as a file has it, over `under`'s (the file of a word the lines come from) */
-typedef enum { FACT_NAMING, FACTS } Fact;
+typedef enum { FACT_HAS_ITS_NAME, FACTS } Fact;
 typedef struct { Word *word; Fact fact; int value; } Change;
 Word as_seen(const Source *source, const Word *word, const char **clash);
 int fact_of(const Word *word, Fact fact);
@@ -190,7 +191,7 @@ struct Node {
     const char *text; /* a literal as written */
     int variable;
     Word *word;
-    bool naming; /* a call that names, as the file of the line has the word */
+    int naming; /* a call that names, as the file of the line has the word: 1 + the place that has its name, or 0 */
     Node **at; /* arguments */
     int length;
     int id;

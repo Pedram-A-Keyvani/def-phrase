@@ -122,8 +122,9 @@ static void add_pattern(Word *word, Line *line, const char *text) {
             token->text = form("A%d", n);
         }
         bool listed = false;
-        for (size_t w = 0; w < word->as_written.length && !listed; w++) listed = !strcmp(word->as_written.at[w], word->names[n]);
+        for (size_t w = 0; w < word->its_name.length && !listed; w++) listed = !strcmp(word->its_name.at[w], word->names[n]);
         if (written[i] || listed) word->written |= 1u << n;
+        if (word->has_its_name && !strcmp(word->has_its_name, word->names[n])) word->naming = n + 1;
     }
     bool fixed = false, seen[8] = {0};
     for (int i = 0; i < pattern->length; i++) {
@@ -583,7 +584,7 @@ static bool mentioned(const List *lines, const char *name) {
 static void all_used(const Word *word) {
     for (int n = 0, number; n < word->takes; n++) {
         const char *name = word->names[n];
-        if (is_slot(name, &number) || word->written & 1u << n || mentioned(&word->line->below, name)) continue;
+        if (is_slot(name, &number) || word->written & 1u << n || n == word->naming - 1 || mentioned(&word->line->below, name)) continue; /* a name that gets what it gives */
         fail(word->line, "%s is an argument, but the body never uses it. If it is part of the phrase, write [literal %s]", name, name);
     }
 }
@@ -650,7 +651,7 @@ static void body_text(Text *out, const List *lines, int margin) {
 static void facts(Text *out, int depth, const Source *source, const Word *original, bool made) {
     const char *clash;
     Word as = as_seen(source, original, &clash), *word = &as;
-    add(out, "%d\tnaming\tb\t%d\n%d\tlanguage\ts\t%s\n", depth, word->naming, depth, word->language);
+    add(out, "%d\thas its name\ts\t%s\n%d\tlanguage\ts\t%s\n", depth, word->naming ? escaped(word->names[word->naming - 1]) : word->has_its_name ? escaped(word->has_its_name) : "", depth, word->language);
     if (!made) return; /* the word being made: what a hook may set */
     const char *reads = word->reads == BODY_NONE ? "nothing" : word->reads == BODY_VERSIONS ? "c" : word->reader ? word->reader : "";
     add(out, "%d\treads\ts\t%s\n%d\tliteral\tl\t\n", depth, reads, depth);
@@ -687,9 +688,15 @@ static const char *state_of(Loading *loading, const Source *source, const Word *
     if (definition) { add(&out, "0\tdefinition\tt\t\n"); facts(&out, 1, source, definition, true); }
     return out.at;
 }
+/* 1 + the place of the word called NAME, or 0 */
+static int place_called(const Word *word, const char *name) {
+    for (int n = 0; n < word->takes; n++)
+        if (word->names[n] && !strcmp(word->names[n], name)) return n + 1;
+    return 0;
+}
 /* sets a fact of the word being made; false when there is no such fact or it cannot be so */
 static bool set_fact(Word *word, const char *field, const char *value) {
-    if (!strcmp(field, "naming")) word->naming = *value == '1';
+    if (!strcmp(field, "has its name")) word->has_its_name = *value ? copy(value, strlen(value)) : NULL, word->naming = place_called(word, value);
     else if (!strcmp(field, "reads") && !strcmp(value, "nothing")) word->reads = BODY_NONE;
     else if (!strcmp(field, "reads") && !strcmp(value, "c")) word->does = CCODE, word->reads = BODY_VERSIONS; /* the kernel reads its `given` lines */
     else if (!strcmp(field, "reads") && *value) word->does = TREE, word->reads = BODY_WORDS, word->reader = value; /* a language reads it */
@@ -700,11 +707,11 @@ static bool set_fact(Word *word, const char *field, const char *value) {
 }
 /* the line's file changed a fact of a word: kept with the file, for its lines and its users' */
 static void change(Program *program, Source *source, Word *word, const char *field, const char *value) {
-    static const char *names[] = {"naming"};
+    static const char *names[] = {"has its name"};
     for (int f = 0; f < FACTS; f++) {
         const char *clash;
         Word as = as_seen(source, word, &clash);
-        int said = atoi(value);
+        int said = place_called(word, value);
         if (strcmp(field, names[f]) || (said == fact_of(&as, f) && !clash)) continue;
         Change *made = take(sizeof *made);
         *made = (Change){word, f, said};
@@ -762,7 +769,10 @@ static void take_back(Loading *loading, const Line *where, const char *given, Wo
             for (size_t i = 0; i < program->words.length; i++) {
                 Word *word = program->words.at[i];
                 for (size_t k = 0; k < word->patterns.length; k++)
-                    if (!strcmp(phrase_of(word, word->patterns.at[k]), name)) change(program, where->source, word, key, value), found = true;
+                    if (!strcmp(phrase_of(word, word->patterns.at[k]), name)) {
+                        if (!strcmp(key, "has its name") && *value && !place_called(word, value)) fail(where, "`%s` has no place %s", name, value);
+                        change(program, where->source, word, key, value), found = true;
+                    }
             }
             if (!found) fail(where, "there is no word `%s`", name);
         }
@@ -869,10 +879,10 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
         if (!adding) hook->word->literal = (List){0};
         char *words = copy(value, strlen(value)), *rest;
         for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(&hook->word->literal, one);
-    } else if (!strcmp(fact, "as written")) { /* places that take the word written there, as a text */
-        if (!adding) hook->word->as_written = (List){0};
+    } else if (!strcmp(fact, "is its name")) { /* places whose value is the name written there, as a text */
+        if (!adding) hook->word->its_name = (List){0};
         char *words = copy(value, strlen(value)), *rest;
-        for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(&hook->word->as_written, one);
+        for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(&hook->word->its_name, one);
     } else if (!strcmp(fact, "inside")) { /* words whose phrases this one goes inside */
         if (!adding) hook->word->inside = (List){0};
         char *words = copy(value, strlen(value)), *rest;
@@ -998,17 +1008,23 @@ static void read_versions(Word *word) {
         written_lines(&code, &((Version *)word->versions.at[v])->line->below);
         for (const char *at = code.at ? strstr(code.at, "SET(") : NULL; at; at = strstr(at + 1, "SET(")) {
             if (at > code.at && (isalnum((unsigned char)at[-1]) || at[-1] == '_')) continue;
-            word->sets_name = true;
             const char *comma = strchr(at, ','), *close = comma ? strchr(comma, ')') : NULL;
             if (!close) continue;
+            const char *name = at + 4;
+            while (*name == ' ') name++;
+            size_t long_as = strcspn(name, " ,");
+            for (int p = 0; p < word->takes; p++) /* SET(NAME, ...): the place that has its name */
+                if (strlen(word->names[p]) == long_as && !strncmp(name, word->names[p], long_as)) word->sets_name = p + 1;
             const char *from = comma + 1;
             while (*from == ' ') from++;
-            for (int p = 1; p < word->takes; p++) /* SET(NAME, PLACE): the name gets what the place has */
-                if (strlen(word->names[p]) == (size_t)(close - from) && !strncmp(from, word->names[p], close - from)) word->set_from = p;
+            for (int p = 0; p < word->takes; p++) /* SET(NAME, PLACE): the name gets what the place has */
+                if (p != word->sets_name - 1 && strlen(word->names[p]) == (size_t)(close - from) && !strncmp(from, word->names[p], close - from)) word->set_from = p;
         }
+        if (!word->sets_name) continue;
         /* the name, written as a whole word but not as SET(NAME or SETS(NAME */
-        size_t length = word->takes ? strlen(word->names[0]) : 0;
-        for (const char *at = length && code.at ? strstr(code.at, word->names[0]) : NULL; at; at = strstr(at + 1, word->names[0])) {
+        const char *named = word->names[word->sets_name - 1];
+        size_t length = strlen(named);
+        for (const char *at = code.at ? strstr(code.at, named) : NULL; at; at = strstr(at + 1, named)) {
             if ((at > code.at && (isalnum((unsigned char)at[-1]) || at[-1] == '_')) || isalnum((unsigned char)at[length]) || at[length] == '_') continue;
             const char *before = at;
             while (before > code.at && before[-1] == ' ') before--;

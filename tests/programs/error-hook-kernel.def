@@ -5,7 +5,7 @@ use lib/languages/def
 
 language describe
     hook define WORD
-        WORD["naming"] is self["last word"]["naming"]
+        WORD["has its name"] is self["last word"]["has its name"]
 
 describe NUMBER twice
     NUMBER
