@@ -1,0 +1,10 @@
+An unknown unspaced spelling is not split into arithmetic
+=========================================================
+use lib/languages/def
+use lib/forms
+use lib/console
+use lib/math
+
+a is 7
+b is 4
+say a+b

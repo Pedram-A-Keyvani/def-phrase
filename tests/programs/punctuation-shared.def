@@ -1,0 +1,11 @@
+A shared variable name may contain punctuation
+===============================================
+use lib/languages/def
+use lib/statements
+use lib/forms
+use lib/console
+use lib/math
+
+shared a+b is 10
+a+b is a+b + 1
+say a+b
