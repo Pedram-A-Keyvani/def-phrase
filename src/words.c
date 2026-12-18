@@ -972,7 +972,12 @@ static void read_versions(Word *word) {
             const char *kind = tokens.at[t++].text;
             if (!strcmp(kind, ",")) continue;
             if (!strcmp(kind, "nothing") && !word->takes) continue;
-            bool known = false;
+            if (!strcmp(kind, "list") && t + 1 < tokens.length && !strcmp(tokens.at[t].text, "of")) { /* a list of one kind, left as one */
+                const char *item = tokens.at[t + 1].text;
+                if (strcmp(item, "int") && strcmp(item, "float") && strcmp(item, "text") && strcmp(item, "bool")) fail(line, "a list is of int, float, text or bool");
+                kind = form("list of %s", item), t += 2;
+            }
+            bool known = !strncmp(kind, "list of ", 8);
             for (int k = 0; k < 8; k++) known |= !strcmp(kind, kinds[k]); /* value, int, float, text, list, table, range, stream */
             known |= taken < word->takes && (later_places(word) & 1u << taken || decides_place(word) == taken) && !strcmp(kind, "bool"); /* a question */
             known |= taken < word->takes && later_places(word) & 1u << taken && !strcmp(kind, "nothing"); /* a step, run where the C puts it */

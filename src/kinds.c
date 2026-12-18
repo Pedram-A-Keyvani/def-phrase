@@ -5,7 +5,8 @@
 #include <string.h>
 
 Kinds takes(const char *kind) {
-    static const struct { const char *name; Kinds kinds; } known[] = {{"value", ANY}, {"int", INT}, {"float", FLOAT}, {"bool", BOOL}, {"text", TEXT}, {"list", LIST}, {"table", TABLE}, {"range", RANGE}, {"stream", STREAM}};
+    static const struct { const char *name; Kinds kinds; } known[] = {{"value", ANY}, {"int", INT}, {"float", FLOAT}, {"bool", BOOL}, {"text", TEXT}, {"list", LIST}, {"table", TABLE}, {"range", RANGE}, {"stream", STREAM},
+                                                                      {"list of int", INTS}, {"list of float", FLOATS}, {"list of text", TEXTS}, {"list of bool", BOOLS}};
     for (size_t i = 0; i < sizeof known / sizeof *known; i++)
         if (!strcmp(kind, known[i].name)) return known[i].kinds;
     return NOTHING;
@@ -18,7 +19,11 @@ Kinds gives(const Version *version) {
 }
 
 /* what a version's place takes: `value` takes a range or stream too, where one is kept as it is */
-static Kinds accepts(const char *given) { return takes(given) | (strcmp(given, "value") ? 0 : AS_READ); }
+static Kinds accepts(const char *given) {
+    Kinds kinds = takes(given) | (strcmp(given, "value") ? 0 : AS_READ);
+    return kinds & LIST ? kinds | ONE_KIND : kinds; /* `list` and `value` take a list of one kind too */
+}
+Kinds held_list(Kinds kinds) { return kinds & ONE_KIND ? (kinds & ~ONE_KIND) | LIST : kinds; }
 int version_for(const Word *word, const Kinds *given, bool *certain) {
     for (size_t k = 0; k < word->versions.length; k++) {
         const Version *version = word->versions.at[k];
@@ -189,6 +194,32 @@ bool thin(Program *program, Word *word) {
     return word->thinness == 2;
 }
 
+/* A def is made once for each kind its places can be. A place given lists alone is made once
+ * more for each kind of item a list can be all of, unless the def can change a list of that kind.
+ * A thin def, which is one function for any kinds, is split by those lists alone: `each` holds
+ * the kinds a place is split by, one function for each, and one more for the rest it is given. */
+int choices(Program *program, Word *word, Kinds *given, Kinds *each) {
+    bool one = thin(program, word);
+    int total = 1;
+    for (int n = 0; n < word->takes; n++) {
+        Kinds wide = given[n] & LIST && !(given[n] & ~LISTS) ? given[n] | ONE_KIND : given[n]; /* given lists alone: a list of no known kind can be of any one kind */
+        given[n] = (wide & ~word->changes[n]) | (wide & word->changes[n] ? LIST : 0); /* one the def can change is a list of any */
+        each[n] = one ? given[n] & ONE_KIND : given[n];
+        if (total <= MOST) total *= __builtin_popcount(each[n]) + (given[n] & ~each[n] ? 1 : 0);
+    }
+    return total;
+}
+void choice(const Kinds *given, const Kinds *each, int count, int n, Kinds *one) {
+    for (int a = 0; a < count; a++) {
+        Kinds rest = given[a] & ~each[a];
+        int split = __builtin_popcount(each[a]), choices = split + (rest ? 1 : 0), pick = n % choices;
+        n /= choices;
+        if (pick == split) { one[a] = rest; continue; }
+        Kinds left = each[a];
+        while (pick--) left &= left - 1;
+        one[a] = left & -left;
+    }
+}
 int combinations(const Kinds *given, int count) {
     int total = 1;
     for (int n = 0; n < count && total <= MOST; n++) total *= __builtin_popcount(given[n]);
@@ -252,6 +283,49 @@ Answer answered(const Instance *instance, const Node *node) {
     return a == AT_RUN || b == AT_RUN ? AT_RUN : a;
 }
 
+/* The item kind a list of one kind holds */
+static Kinds item_of(Kinds list) { return list == INTS ? INT : list == FLOATS ? FLOAT : list == TEXTS ? TEXT : BOOL; }
+/* Whether a call can change the list it is given in place N. A copy is not that list: a name set
+ * to it or a value kept are copies. A def changes it as its own place says, and one whose result
+ * can be a list may give it back. A C word given it as `list of KIND` leaves a list of that kind,
+ * unless it puts back a name set to something else; any other C word given a list may change it. */
+static bool can_change(Types *types, Instance *instance, Node *node, int n, const Kinds *given) {
+    Word *word = node->word;
+    if (word->does == TREE) {
+        Kinds copy[8], each[8];
+        memcpy(copy, given, word->takes * sizeof *copy);
+        if (word->changes[n] & given[n] || choices(types->program, word, copy, each) > MOST) return true;
+        Kinds result = 0;
+        for (size_t i = 1; i < types->instances.length; i++)
+            if (((Instance *)types->instances.at[i])->word == word) result |= ((Instance *)types->instances.at[i])->result;
+        return (result & LISTS) != 0;
+    }
+    if (later_places(word) & 1u << n) return true; /* worked out where the C uses it */
+    if (word->keeps & 1u << n || n == word->set_from || n == node->naming - 1) return false;
+    bool certain = false;
+    int v = version_for(word, given, &certain);
+    if (v < 0) return false; /* never called */
+    const Version *version = word->versions.at[v];
+    if (!certain || strncmp(version->given[n], "list of ", 8)) return (accepts(version->given[n]) & LISTS) != 0;
+    if (word->sets_name && node->naming) /* the name may be put back in the list */
+        return (*variable(instance, node->at[node->naming - 1]->variable) & ~item_of(takes(version->given[n]))) != 0;
+    return false;
+}
+/* A def made for a list of one kind holds only while nothing in it can change that list: once
+ * something can, the place is a list of any kinds, and the kinds are worked out again. */
+static void watch_lists(Types *types, Instance *instance, Node *node, const Kinds *given) {
+    Word *self = instance->word;
+    if (!self) return;
+    for (int n = 0; n < node->word->takes; n++) {
+        const Node *arg = node->at[n];
+        if (arg->what != VARIABLE || arg->variable >= self->takes || !(instance->given[arg->variable] & ONE_KIND)) continue;
+        Kinds kind = instance->given[arg->variable] & ONE_KIND;
+        if (self->changes[arg->variable] & kind || !can_change(types, instance, node, n, given)) continue;
+        self->changes[arg->variable] |= kind;
+        types->again = true;
+    }
+}
+
 static Kinds expression(Types *types, Instance *instance, Node *node, bool ranges) {
     Kinds kinds = 0, given[8];
     switch (node->what) {
@@ -280,32 +354,36 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
         for (int n = 0; n < word->takes; n++) /* a place the deciding answer leaves out is never worked out */
             if (later & 1u << n) given[n] = skipped & 1u << n ? 0 : expression(types, instance, node->at[n], false);
         if (!reached) break;
+        watch_lists(types, instance, node, given);
         if (word->sets_name && node->naming) { /* its C sets the name: to a place's value, or as its version says */
-            more(types, variable(instance, node->at[node->naming - 1]->variable), word->set_from >= 0 ? given[word->set_from] : set_kinds(word, given));
+            more(types, variable(instance, node->at[node->naming - 1]->variable), held_list(word->set_from >= 0 ? given[word->set_from] : set_kinds(word, given)));
             kinds = NOTHING;
             break;
         }
         if (word->ends) { /* what its later places give is what the word it ends gives */
             for (int n = 0; n < word->takes; n++)
-                if (later & 1u << n && given[n] && instance != types->instances.at[0]) more(types, &instance->result, listed(given[n]));
+                if (later & 1u << n && given[n] && instance != types->instances.at[0]) more(types, &instance->result, held_list(listed(given[n])));
             kinds = NOTHING;
             break;
         }
         if (word->does == CCODE) kinds = given_back(word, given);
-        else if (thin(types->program, word)) kinds = instance_for(types, word, given)->result;
-        else if (combinations(given, word->takes) <= MOST)
-            for (int c = 0, all = combinations(given, word->takes); c < all; c++) {
-                Kinds one[8];
-                combination(given, word->takes, c, one);
-                kinds |= instance_for(types, word, one)->result;
-            }
         else {
-            for (int n = 0; n < word->takes; n++) given[n] = ANY;
-            kinds = instance_for(types, word, given)->result;
+            Kinds each[8];
+            int all = choices(types->program, word, given, each);
+            if (all <= MOST)
+                for (int c = 0; c < all; c++) {
+                    Kinds one[8];
+                    choice(given, each, word->takes, c, one);
+                    kinds |= instance_for(types, word, one)->result;
+                }
+            else {
+                for (int n = 0; n < word->takes; n++) given[n] = ANY;
+                kinds = instance_for(types, word, given)->result;
+            }
         }
         if (!ranges) kinds = listed(kinds);
         if (node->naming) {
-            more(types, variable(instance, node->at[node->naming - 1]->variable), listed(kinds));
+            more(types, variable(instance, node->at[node->naming - 1]->variable), held_list(listed(kinds)));
             kinds = NOTHING;
         }
         break;
@@ -350,7 +428,9 @@ Body *read_all(Program *program) {
     return main;
 }
 Types *work_out(Program *program) {
-    Types *types = take(sizeof *types);
+    Types *types;
+    do { /* again while a def is found to change a list it is given */
+    types = take(sizeof *types);
     types->program = program;
     Instance *main = take(sizeof *main);
     main->body = read_all(program);
@@ -362,18 +442,19 @@ Types *work_out(Program *program) {
         for (size_t i = 0; i < types->instances.length; i++) { /* it grows as calls are found */
             Instance *instance = types->instances.at[i];
             Kinds result = statements(types, instance, &instance->body->lines, i ? NOTHING : 0);
-            if (i) more(types, &instance->result, result);
+            if (i) more(types, &instance->result, held_list(result));
         }
     } while (types->changed);
+    } while (types->again);
     return types;
 }
 
 static const char *named(Kinds kinds) {
-    static const char *names[] = {"nothing", "bool", "int", "float", "text", "list", "table", "range", "stream"};
+    static const char *names[] = {"nothing", "bool", "int", "float", "text", "list", "table", "range", "stream", "list of int", "list of float", "list of text", "list of bool"};
     Text out = {0};
     if (!kinds) return "never reached";
     if (kinds == ANY) return "any value";
-    for (int k = 0; k < 9; k++)
+    for (int k = 0; k < 13; k++)
         if (kinds & (NOTHING << k)) add(&out, "%s%s", out.length ? " or " : "", names[k]);
     return out.at;
 }

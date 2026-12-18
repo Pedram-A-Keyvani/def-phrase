@@ -18,9 +18,13 @@ static const char *held(Kinds kinds) { return kinds == INT ? "int64_t" : kinds =
 static const char *empty(Kinds kinds) { return plain(kinds) ? "0" : "dl_nothing()"; }
 static const char *tag_of(Kinds kind) {
     static const char *tags[] = {"DL_UNSET", "DL_NOTHING", "DL_BOOL", "DL_INT", "DL_FLOAT", "DL_TEXT", "DL_LIST", "DL_TABLE", "DL_RANGE", "DL_STREAM"};
-    return tags[__builtin_ctz(kind)];
+    return kind & ONE_KIND ? "DL_LIST" : tags[__builtin_ctz(kind)];
 }
-static const char *field(Kinds kind) { return kind == FLOAT ? "f" : kind == TEXT ? "text" : kind == LIST ? "list" : kind == TABLE ? "table" : "i"; }
+static const char *field(Kinds kind) { return kind == FLOAT ? "f" : kind == TEXT ? "text" : kind & LISTS ? "list" : kind == TABLE ? "table" : "i"; }
+/* a list of one kind is a list: no check of the tag between them */
+static bool same_tag(Kinds have, Kinds want) { return have == want || (have && !(have & ~LISTS) && !(want & ~LISTS)); }
+/* the item kind dl_items tells for a list of one kind */
+static const char *items_tag(Kinds kind) { return kind == INTS ? "DL_INT" : kind == FLOATS ? "DL_FLOAT" : kind == TEXTS ? "DL_TEXT" : "DL_BOOL"; }
 static const char *box(const char *name, Kinds kinds) { return plain(kinds) ? form("dl_%s(%s)", kinds == INT ? "int" : kinds == FLOAT ? "float" : "bool", name) : name; }
 /* `value` as a name of kinds `to` holds it; a kind worked out wrongly stops the program */
 static const char *as(Value value, Kinds to) {
@@ -246,30 +250,40 @@ static void find_last_reads(Body *body) {
 }
 
 /* a def-phrase word: straight to the function for the kinds, or a choice by the tags */
+/* what is checked, as the program runs, to call the function for kinds `one` of a place given
+ * `given`: a list of one kind by its items; the rest by the tag, and a list among them by not
+ * being of a kind that has a function of its own */
+static const char *test_for(const char *name, Kinds one, Kinds given) {
+    if (one & ONE_KIND && !(one & ~ONE_KIND)) return form("dl_items(%s) == %s", name, items_tag(one));
+    Text test = {0};
+    if (__builtin_popcount(one) == 1) add(&test, "%s.tag == %s", name, tag_of(one));
+    Kinds split = given & ONE_KIND;
+    if (one & LIST && split == ONE_KIND) add(&test, "%s!dl_items(%s)", test.length ? " && " : "", name);
+    else if (one & LIST)
+        for (Kinds k = split; k; k &= k - 1) add(&test, "%sdl_items(%s) != %s", test.length ? " && " : "", name, items_tag(k & -k));
+    return test.length ? test.at : "1";
+}
 static Value call(Writer *w, Node *node, Value *values, Kinds result) {
     Word *word = node->word;
-    Kinds given[8];
+    Kinds given[8], each[8];
     for (int n = 0; n < word->takes; n++) given[n] = values[n].kinds;
-    int all = thin(w->program, word) ? 1 : combinations(given, word->takes);
-    bool one_for_all = all == 1 && combinations(given, word->takes) > 1;
+    int all = choices(w->program, word, given, each);
     const char *where = site(w);
     Value out = fresh(w, result, empty(result));
     Kinds any[8];
     for (int n = 0; n < word->takes; n++) any[n] = all <= MOST ? 0 : ANY;
-    if (one_for_all) memcpy(any, given, sizeof any);
-    else if (all <= MOST) combination(given, word->takes, 0, any);
+    if (all <= MOST) choice(given, each, word->takes, 0, any);
     bool handed = through(w, instance_for(w->types, word, any));
     if (!handed && in_library(w, word->line->file) && !in_library(w, w->line->file)) add(&w->out, "dl_user = %s;\n", where);
     if (!handed) add(&w->out, "dl_enter(%s);\n", where);
     for (int c = 0; c < (all <= MOST ? all : 1); c++) {
         Kinds one[8];
-        if (one_for_all) memcpy(one, given, sizeof one);
-        else if (all <= MOST) combination(given, word->takes, c, one);
+        if (all <= MOST) choice(given, each, word->takes, c, one);
         else for (int n = 0; n < word->takes; n++) one[n] = ANY;
         Instance *to = instance_for(w->types, word, one);
         Text test = {0}, passed = {0};
         for (int n = 0; n < word->takes; n++) {
-            if (all <= MOST && one[n] != given[n]) add(&test, "%s%s.tag == %s", test.length ? " && " : "", values[n].name, tag_of(one[n]));
+            if (all <= MOST && one[n] != given[n]) add(&test, "%s%s", test.length ? " && " : "", test_for(box(values[n].name, values[n].kinds), one[n], given[n]));
             add(&passed, "%s%s", n || handed ? ", " : "", as(values[n], one[n]));
         }
         if (all > 1 && all <= MOST) add(&w->out, "%sif (%s) ", c ? "else " : "", test.at);
@@ -365,10 +379,10 @@ static Value native_call(Writer *w, Node *node, Value *values, Kinds result) {
         if (word->keeps & 1u << n) { /* the C takes it over */
             const char *mine = kept(w, &values[n], ANY);
             if (wanted == ANY || wanted & AS_READ) add(&passed, ", %s", mine);
-            else add(&passed, ", %s.as.%s", values[n].kinds == wanted ? mine : form("dl_sure(%s, %s)", mine, tag_of(wanted)), field(wanted));
+            else add(&passed, ", %s.as.%s", same_tag(values[n].kinds, wanted) ? mine : form("dl_sure(%s, %s)", mine, tag_of(wanted)), field(wanted));
         } else if (wanted == ANY || wanted & AS_READ) add(&passed, ", %s", box(values[n].name, values[n].kinds));
         else if (plain(wanted)) add(&passed, ", %s", as(values[n], wanted));
-        else add(&passed, ", %s.as.%s", values[n].kinds == wanted ? values[n].name : form("dl_sure(%s, %s)", values[n].name, tag_of(wanted)), field(wanted));
+        else add(&passed, ", %s.as.%s", same_tag(values[n].kinds, wanted) ? values[n].name : form("dl_sure(%s, %s)", values[n].name, tag_of(wanted)), field(wanted));
     }
     const char *made = form("word%d_%d(%s)", word->number, k, passed.at);
     if (!version->gives) {
@@ -391,7 +405,7 @@ static const char *argument(Value value, const char *given) {
     Kinds wanted = takes(given);
     if (wanted == ANY || wanted & AS_READ) return box(value.name, value.kinds);
     if (plain(wanted)) return as(value, wanted);
-    return form("%s.as.%s", value.kinds == wanted ? value.name : form("dl_sure(%s, %s)", value.name, tag_of(wanted)), field(wanted));
+    return form("%s.as.%s", same_tag(value.kinds, wanted) ? value.name : form("dl_sure(%s, %s)", value.name, tag_of(wanted)), field(wanted));
 }
 typedef struct { Text out; const Line *line; const Node *root; bool calls; } Saved;
 static Saved saving(Writer *w) {
@@ -804,6 +818,7 @@ static const char *tag(const char *kind) {
     return NULL;
 }
 static const char *type(const char *kind) {
+    if (!strncmp(kind, "list of ", 8)) return "dl_list";
     static const char *types[][2] = {{"int", "int64_t"}, {"bool", "bool"}, {"float", "double"}, {"text", "dl_text"},
                                      {"list", "dl_list"}, {"table", "dl_table"}, {"range", "dl_value"}, {"stream", "dl_value"}, {"value", "dl_value"}};
     for (size_t i = 0; i < sizeof types / sizeof *types; i++)
@@ -815,7 +830,7 @@ static const char *unboxed(const char *kind, int n) {
     if (!strcmp(kind, "int") || !strcmp(kind, "bool")) return form("%s.as.i", name);
     if (!strcmp(kind, "float")) return form("%s.as.f", name);
     if (!strcmp(kind, "text")) return form("%s.as.text", name);
-    if (!strcmp(kind, "list")) return form("%s.as.list", name);
+    if (!strncmp(kind, "list", 4)) return form("%s.as.list", name); /* a list, or a list of one kind */
     if (!strcmp(kind, "table")) return form("%s.as.table", name);
     return name;
 }
@@ -852,7 +867,9 @@ static void native(Writer *w, Word *word) {
         Text test = {0}, passed = {0};
         add(&passed, "where");
         for (int n = 0; n < word->takes; n++) {
-            if (tag(v->given[n])) add(&test, "%sa%d.tag == %s", test.length ? " && " : "", n, tag(v->given[n]));
+            Kinds kind = takes(v->given[n]);
+            if (kind & ONE_KIND) add(&test, "%sdl_items(a%d) == %s", test.length ? " && " : "", n, items_tag(kind));
+            else if (tag(v->given[n])) add(&test, "%sa%d.tag == %s", test.length ? " && " : "", n, tag(v->given[n]));
             add(&passed, ", %s", unboxed(v->given[n], n));
         }
         open = test.length != 0;

@@ -146,6 +146,37 @@ say words of "a b c"
 
 Output: `3`, then `["a", "b", "c"]`: `say` is given a list.
 
+A list holds items of any kinds, and it can change. While all its items are of one kind, a version
+given `list of int`, `list of float`, `list of text` or `list of bool` can read them as that kind;
+it promises to leave the list as a list of that kind. Versions are tried in order, so it comes
+before the one given `list`. A def given lists alone is made once more for each of these kinds,
+and the call picks the one that fits as the program runs: a list of mixed kinds, or of no items,
+gets the def made for any list. That holds only while nothing in the def can change the list, so
+a list of one kind is made only if every word the def gives it to keeps the promise: a C word
+given it as `list` or `value` may change it, and so may a def that changes its own list or gives
+back a list. A name set to the list holds a copy of its own, so setting it changes nothing.
+
+```
+use lib/languages/def
+use lib/languages/machine
+use lib/console
+
+machine first item of LIST
+    given list of int, gives int
+        return LIST->items.same[0].i;
+    given list, gives value
+        return dl_list_get(LIST, 0);
+
+def first of NUMBERS
+    first item of NUMBERS
+
+say first of [7, 8]
+say first of ["a", 1]
+```
+
+Output: `7`, then `a`. The first call runs a `first of` that has a whole number to give, with no
+check of its kind.
+
 ### modifier
 
 A modifier is written before a language and changes the word that follows it. Here `changes`
@@ -712,7 +743,7 @@ A file with `use lib/kernel as self` can read the language as a table while comp
 
 - `use`, and `language`, `modifier`, `statement`, `flag`, `mistake` at the start of a line
 - under an entry: `words`, `hook ...`, `write`, `because`
-- under a C word: `given`, `gives`, `answers`, and `kept` after a kind
+- under a C word: `given`, `gives`, `answers`, `kept` after a kind, and `of` after `list`
 - `"c"` and `"nothing"` as values of `WORD["reads"]`
 - `kernel` as a package name, and `A0` to `A7` as place names
 - `( ) [ ] ,` are never part of a phrase

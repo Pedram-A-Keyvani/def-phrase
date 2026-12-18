@@ -73,6 +73,12 @@ static inline __attribute__((always_inline)) dl_value dl_stream_new(dl_text whol
 void dl_free(dl_value v);
 static inline dl_value dl_keep(dl_value v) { if (v.tag >= DL_TEXT) ++*v.as.count; return v; }
 static inline void dl_drop(dl_value v) { if (v.tag >= DL_TEXT && !--*v.as.count) dl_free(v); }
+/* the kind of every item of a list of one kind (a list of pieces is a list of texts); 0 for another list or another value */
+static inline uint64_t dl_items(dl_value v) {
+    if (v.tag != DL_LIST) return 0;
+    uint64_t kind = v.as.list->kind;
+    return kind == DL_PIECE ? DL_TEXT : kind == DL_INT || kind == DL_FLOAT || kind == DL_TEXT || kind == DL_BOOL ? kind : 0;
+}
 /* where the compiler worked out a kind: a mistake there cannot go unnoticed */
 static inline dl_value dl_sure(dl_value v, int tag) {
     if (__builtin_expect(v.tag != (uint64_t)tag, 0)) dl_error(NULL, "the compiler mistook a kind");

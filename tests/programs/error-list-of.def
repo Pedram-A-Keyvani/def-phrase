@@ -1,0 +1,9 @@
+use lib/languages/def
+use lib/languages/machine
+use lib/console
+
+machine first item of LIST
+    given list of table, gives value
+        return dl_list_get(LIST, 0);
+
+say first item of [1]
