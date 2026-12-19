@@ -94,7 +94,7 @@ typedef struct {
     int sets_name;  /* 1 + the place its C writes SET(NAME, x) to, the place that has its name: the word sets the name itself; or 0 */
     int set_from;   /* SET(NAME, PLACE): the place whose value the name gets, or -1 */
     bool sets_first; /* each version's C starts with SET(NAME: a line that calls it surely sets the name */
-    unsigned changes[8]; /* Kinds: for each place of a def, the lists of one kind it may change: no version for those */
+    unsigned puts_in[8]; /* Kinds: for each place of a def, the kinds of item it may put in the list given there */
     bool reads_name; /* its C reads the name it sets outside SET and SETS, as `for each` does after its lines */
     unsigned keeps;  /* `given KIND kept`: the places whose value its C takes over, as `add` does */
     List versions; /* of Version, for CCODE */
@@ -213,20 +213,22 @@ int node_count(void);    /* how many there are */
 
 /* kinds.c: what kinds of value can be where, worked out before running */
 typedef unsigned Kinds; /* a bit for each tag of the runtime */
-enum { NOTHING = 1 << 1, BOOL = 1 << 2, INT = 1 << 3, FLOAT = 1 << 4, TEXT = 1 << 5, LIST = 1 << 6, TABLE = 1 << 7, RANGE = 1 << 8, STREAM = 1 << 9,
-       /* A list holds items of any kind and can change: whether they are all of one kind is a
-        * fact about it now. Only a def's place knows it, checked as the def is called, when
-        * nothing in the def can change the list. Anywhere else a list is LIST. */
-       INTS = 1 << 10, FLOATS = 1 << 11, TEXTS = 1 << 12, BOOLS = 1 << 13 };
-#define ANY (NOTHING | BOOL | INT | FLOAT | TEXT | LIST | TABLE)
-#define ONE_KIND (INTS | FLOATS | TEXTS | BOOLS) /* a list whose items are all of one of these kinds */
-#define LISTS (LIST | ONE_KIND)
+enum { NOTHING = 1 << 1, BOOL = 1 << 2, INT = 1 << 3, FLOAT = 1 << 4, TEXT = 1 << 5, LIST = 1 << 6, TABLE = 1 << 7, RANGE = 1 << 8, STREAM = 1 << 9 };
+#define KINDS (NOTHING | BOOL | INT | FLOAT | TEXT | LIST | TABLE) /* what a value, or an item of a list, can be */
+/* Where LIST is, the kinds of item those lists can hold are kept too, as kinds of their own moved
+ * up: a list of whole numbers is LIST | ITEMS(INT), one that has never had an item LIST alone. They
+ * grow as values are put in. A list in a list is LIST | ITEMS(LIST): what it holds is not kept. */
+#define ITEMS(kinds) ((Kinds)(kinds) << 16)
+#define ITEMS_OF(kinds) (((kinds) >> 16) & KINDS)
+#define BASE(kinds) ((kinds) & 0xFFFF) /* the kinds, without those of items */
+#define ANY (KINDS | ITEMS(KINDS))
+#define LISTS (LIST | ITEMS(KINDS))
+#define ONE_KIND (INT | FLOAT | TEXT | BOOL) /* items a list keeps bare when all are of one of them */
 #define AS_READ (RANGE | STREAM) /* made as it is gone through: a list anywhere but in `for each` */
 typedef struct Body { List lines; Scope scope; int first, last; } Body; /* its nodes are numbered first..last */
 /* a word for one kind of value in each argument */
 typedef struct { Word *word; Body *body; Kinds *given, *variables, *nodes, result; int number; } Instance;
-typedef struct { Program *program; List instances; /* the program's own lines first */ bool changed;
-                 bool again; /* a def was found to change a list it is given: work it all out again */ } Types;
+typedef struct { Program *program; List instances; /* the program's own lines first */ bool changed; } Types;
 Types *work_out(Program *program);
 Body *read_all(Program *program); /* reads every body; gives the program's own */
 void count_uses(const Program *program, const struct Body *main, int *uses); /* how often each word is used, by its number */
@@ -247,9 +249,13 @@ int version_for(const Word *word, const Kinds *given, bool *certain); /* the fir
 Instance *instance_for(Types *types, Word *word, const Kinds *given);
 int combinations(const Kinds *given, int count);                   /* of one kind each */
 void combination(const Kinds *given, int count, int n, Kinds *one); /* the n-th of them */
-int choices(Program *program, Word *word, Kinds *given, Kinds *each); /* a def's: how many functions; `given` widened for its lists, `each` what each place is split by */
-void choice(const Kinds *given, const Kinds *each, int count, int n, Kinds *one); /* the n-th of them */
-Kinds held_list(Kinds kinds); /* as a name or a result holds it: a list of one kind is a list */
+/* the functions a def is made as, for the kinds it is given: what each place can be in each */
+typedef struct { int count[8]; Kinds at[8][12]; Kinds split[8]; /* the kinds of item a list there is told by */ } Choices;
+int choices(Program *program, Word *word, const Kinds *given, Choices *out); /* how many */
+void choice(const Choices *choices, int count, int n, Kinds *one);          /* the n-th of them */
+Kinds listed(Kinds kinds); /* a range or stream kept as a list */
+bool sets(List *statements, int number); /* whether these lines set the name */
+bool node_sets(Node *node, int number);
 char *report(const Types *types); /* what was worked out, to be read */
 #define MOST 16 /* more combinations than this share one function that takes anything */
 

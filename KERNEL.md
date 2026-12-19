@@ -146,15 +146,20 @@ say words of "a b c"
 
 Output: `3`, then `["a", "b", "c"]`: `say` is given a list.
 
-A list holds items of any kinds, and it can change. While all its items are of one kind, a version
-given `list of int`, `list of float`, `list of text` or `list of bool` can read them as that kind;
-it promises to leave the list as a list of that kind. Versions are tried in order, so it comes
-before the one given `list`. A def given lists alone is made once more for each of these kinds,
-and the call picks the one that fits as the program runs: a list of mixed kinds, or of no items,
-gets the def made for any list. That holds only while nothing in the def can change the list, so
-a list of one kind is made only if every word the def gives it to keeps the promise: a C word
-given it as `list` or `value` may change it, and so may a def that changes its own list or gives
-back a list. A name set to the list holds a copy of its own, so setting it changes nothing.
+A list holds items of any kinds, and it can change. Its kinds of item are worked out with it, as
+a name's kinds are, and grow at each use that puts a value in it: `[1, 2]` is a list of `int`,
+`add "x" to it` makes it a list of `int` and `text`. A C word puts in a list it is given only the
+values it keeps, the places marked `kept`, and `for each` only an item its lines set; a def puts
+in a list what the words in it put in its place. What a word gives back can be what it was given,
+so a value put in that is put in those too. A name set to a list holds a copy of its own.
+
+A version given `list of int`, `list of float`, `list of text` or `list of bool` reads the items as
+that kind, and is chosen for a list whose items can only be of that kind. Versions are tried in
+order, so it comes before the one given `list`. Such a list keeps them bare, as C numbers and
+truths, except a list of texts, whose items may be pieces of one text: read them with
+`dl_list_get`. A def given a list whose items can be of more than one kind is made once more for
+each of those kinds, and the call picks the one that fits as the program runs; a list of mixed
+kinds, or of no items, gets the def made for the rest.
 
 ```
 use lib/languages/def
@@ -174,8 +179,8 @@ say first of [7, 8]
 say first of ["a", 1]
 ```
 
-Output: `7`, then `a`. The first call runs a `first of` that has a whole number to give, with no
-check of its kind.
+Output: `7`, then `a`. The first call is to a `first of` made for a list of whole numbers: it has a
+whole number to give, with no check of its kind.
 
 ### modifier
 

@@ -18,13 +18,13 @@ static const char *held(Kinds kinds) { return kinds == INT ? "int64_t" : kinds =
 static const char *empty(Kinds kinds) { return plain(kinds) ? "0" : "dl_nothing()"; }
 static const char *tag_of(Kinds kind) {
     static const char *tags[] = {"DL_UNSET", "DL_NOTHING", "DL_BOOL", "DL_INT", "DL_FLOAT", "DL_TEXT", "DL_LIST", "DL_TABLE", "DL_RANGE", "DL_STREAM"};
-    return kind & ONE_KIND ? "DL_LIST" : tags[__builtin_ctz(kind)];
+    return tags[__builtin_ctz(kind)]; /* a list: whatever its items */
 }
-static const char *field(Kinds kind) { return kind == FLOAT ? "f" : kind == TEXT ? "text" : kind & LISTS ? "list" : kind == TABLE ? "table" : "i"; }
-/* a list of one kind is a list: no check of the tag between them */
-static bool same_tag(Kinds have, Kinds want) { return have == want || (have && !(have & ~LISTS) && !(want & ~LISTS)); }
-/* the item kind dl_items tells for a list of one kind */
-static const char *items_tag(Kinds kind) { return kind == INTS ? "DL_INT" : kind == FLOATS ? "DL_FLOAT" : kind == TEXTS ? "DL_TEXT" : "DL_BOOL"; }
+static const char *field(Kinds kind) { return kind == FLOAT ? "f" : kind == TEXT ? "text" : kind & LIST ? "list" : kind == TABLE ? "table" : "i"; }
+/* lists are lists, whatever their items: no check of the tag between them */
+static bool same_tag(Kinds have, Kinds want) { return BASE(have) == BASE(want); }
+/* what dl_items tells for a list whose items are all of kind ITEM */
+static const char *items_tag(Kinds item) { return item == INT ? "DL_INT" : item == FLOAT ? "DL_FLOAT" : item == TEXT ? "DL_TEXT" : "DL_BOOL"; }
 static const char *box(const char *name, Kinds kinds) { return plain(kinds) ? form("dl_%s(%s)", kinds == INT ? "int" : kinds == FLOAT ? "float" : "bool", name) : name; }
 /* `value` as a name of kinds `to` holds it; a kind worked out wrongly stops the program */
 static const char *as(Value value, Kinds to) {
@@ -108,21 +108,6 @@ static void set(Writer *w, int n, Value value) { /* takes `value` over */
     const char *new = as(value, kinds);
     if (plain(kinds)) add(&w->out, "v%d = %s; has%d = true;\n", n, new, n);
     else add(&w->out, "{ dl_value old = v%d; v%d = %s; dl_drop(old); }\n", n, n, new);
-}
-static bool sets(List *statements, int number);
-static bool node_sets(Node *node, int number) {
-    if (!node) return false;
-    if (node->what == CALL && node->naming && node->at[node->naming - 1]->variable == number) return true;
-    for (int i = 0; i < node->length; i++)
-        if (node_sets(node->at[i], number)) return true;
-    return sets(&node->block, number);
-}
-static bool sets(List *statements, int number) {
-    for (size_t i = 0; i < statements->length; i++) {
-        Statement *s = statements->at[i];
-        if (node_sets(s->node, number) || sets(&s->block, number)) return true;
-    }
-    return false;
 }
 static const char *truth(Value v) { return plain(v.kinds) ? form("(%s != 0)", v.name) : form("dl_truth(%s)", v.name); }
 
@@ -250,14 +235,14 @@ static void find_last_reads(Body *body) {
 }
 
 /* a def-phrase word: straight to the function for the kinds, or a choice by the tags */
-/* what is checked, as the program runs, to call the function for kinds `one` of a place given
- * `given`: a list of one kind by its items; the rest by the tag, and a list among them by not
- * being of a kind that has a function of its own */
-static const char *test_for(const char *name, Kinds one, Kinds given) {
-    if (one & ONE_KIND && !(one & ~ONE_KIND)) return form("dl_items(%s) == %s", name, items_tag(one));
+/* what is checked, as the program runs, to call the function for kinds `one` of a place: a list
+ * of one kind by its items, any other one kind by its tag, and the rest of a list by not being of
+ * a kind of item that has a function of its own */
+static const char *test_for(const char *name, Kinds one, Kinds split) {
+    Kinds items = ITEMS_OF(one);
+    if (BASE(one) == LIST && split & items && !(items & ~split) && __builtin_popcount(items) == 1) return form("dl_items(%s) == %s", name, items_tag(items));
     Text test = {0};
-    if (__builtin_popcount(one) == 1) add(&test, "%s.tag == %s", name, tag_of(one));
-    Kinds split = given & ONE_KIND;
+    if (__builtin_popcount(BASE(one)) == 1) add(&test, "%s.tag == %s", name, tag_of(BASE(one)));
     if (one & LIST && split == ONE_KIND) add(&test, "%s!dl_items(%s)", test.length ? " && " : "", name);
     else if (one & LIST)
         for (Kinds k = split; k; k &= k - 1) add(&test, "%sdl_items(%s) != %s", test.length ? " && " : "", name, items_tag(k & -k));
@@ -265,25 +250,26 @@ static const char *test_for(const char *name, Kinds one, Kinds given) {
 }
 static Value call(Writer *w, Node *node, Value *values, Kinds result) {
     Word *word = node->word;
-    Kinds given[8], each[8];
+    Kinds given[8];
+    Choices each;
     for (int n = 0; n < word->takes; n++) given[n] = values[n].kinds;
-    int all = choices(w->program, word, given, each);
+    int all = choices(w->program, word, given, &each);
     const char *where = site(w);
     Value out = fresh(w, result, empty(result));
     Kinds any[8];
     for (int n = 0; n < word->takes; n++) any[n] = all <= MOST ? 0 : ANY;
-    if (all <= MOST) choice(given, each, word->takes, 0, any);
+    if (all <= MOST) choice(&each, word->takes, 0, any);
     bool handed = through(w, instance_for(w->types, word, any));
     if (!handed && in_library(w, word->line->file) && !in_library(w, w->line->file)) add(&w->out, "dl_user = %s;\n", where);
     if (!handed) add(&w->out, "dl_enter(%s);\n", where);
     for (int c = 0; c < (all <= MOST ? all : 1); c++) {
         Kinds one[8];
-        if (all <= MOST) choice(given, each, word->takes, c, one);
+        if (all <= MOST) choice(&each, word->takes, c, one);
         else for (int n = 0; n < word->takes; n++) one[n] = ANY;
         Instance *to = instance_for(w->types, word, one);
         Text test = {0}, passed = {0};
         for (int n = 0; n < word->takes; n++) {
-            if (all <= MOST && one[n] != given[n]) add(&test, "%s%s", test.length ? " && " : "", test_for(box(values[n].name, values[n].kinds), one[n], given[n]));
+            if (all <= MOST && each.count[n] > 1) add(&test, "%s%s", test.length ? " && " : "", test_for(box(values[n].name, values[n].kinds), one[n], each.split[n]));
             add(&passed, "%s%s", n || handed ? ", " : "", as(values[n], one[n]));
         }
         if (all > 1 && all <= MOST) add(&w->out, "%sif (%s) ", c ? "else " : "", test.at);
@@ -390,7 +376,7 @@ static Value native_call(Writer *w, Node *node, Value *values, Kinds result) {
         return (Value){"dl_nothing()", false, NOTHING, 0};
     }
     Kinds back = takes(version->gives); /* how C holds it */
-    if (back == TEXT || back == LIST || back == TABLE) made = form("dl_of_%s(%s)", back == TEXT ? "text" : back == LIST ? "list" : "table", made);
+    if (back == TEXT || BASE(back) == LIST || back == TABLE) made = form("dl_of_%s(%s)", back == TEXT ? "text" : back == TABLE ? "table" : "list", made);
     Value got = fresh(w, back & AS_READ ? ANY : back, made);
     got.kinds = back & AS_READ ? back : gives(version);
     return got;
@@ -625,7 +611,7 @@ static Value emit(Writer *w, Node *node, bool ranges) {
         return (Value){form("v%d", n), false, held_as, node->last && !global && n >= w->instance->body->scope.parameters && !plain(held_as) ? n + 1 : 0};
     }
     case LIST_VALUE: {
-        Value list = fresh(w, LIST, "dl_of_list(dl_list_new())");
+        Value list = fresh(w, kinds, "dl_of_list(dl_list_new())");
         for (int i = 0; i < node->length; i++) {
             Value item = emit(w, node->at[i], false);
             add(&w->out, "dl_list_add(%s.as.list, dl_kept(%s));\n", list.name, owned(w, item, ANY));
@@ -663,7 +649,7 @@ static Value emit(Writer *w, Node *node, bool ranges) {
     for (int i = 0; i < word->takes; i++)
         if (!(later & 1u << i)) release(w, values[i]);
     if (!ranges && (result.kinds & AS_READ)) /* only `for each` sees a range or stream */
-        result = fresh(w, LIST, form("dl_listed(%s)", result.name));
+        result = fresh(w, listed(result.kinds), form("dl_listed(%s)", result.name));
     if (node->naming && !word->sets_name) {
         set(w, node->at[node->naming - 1]->variable, result);
         return (Value){"dl_nothing()", false, NOTHING, 0};
@@ -867,8 +853,7 @@ static void native(Writer *w, Word *word) {
         Text test = {0}, passed = {0};
         add(&passed, "where");
         for (int n = 0; n < word->takes; n++) {
-            Kinds kind = takes(v->given[n]);
-            if (kind & ONE_KIND) add(&test, "%sdl_items(a%d) == %s", test.length ? " && " : "", n, items_tag(kind));
+            if (!strncmp(v->given[n], "list of ", 8)) add(&test, "%sdl_items(a%d) == %s", test.length ? " && " : "", n, items_tag(ITEMS_OF(takes(v->given[n]))));
             else if (tag(v->given[n])) add(&test, "%sa%d.tag == %s", test.length ? " && " : "", n, tag(v->given[n]));
             add(&passed, ", %s", unboxed(v->given[n], n));
         }
