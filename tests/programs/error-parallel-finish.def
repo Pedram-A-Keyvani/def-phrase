@@ -1,0 +1,12 @@
+use lib/languages/def
+use lib/console
+use lib/parallel
+use lib/forms
+use lib/comparison
+
+def first big of LIST
+    for each n in LIST in parallel
+        finish with n when n > 2
+    0
+
+say first big of [1, 2, 3, 4]

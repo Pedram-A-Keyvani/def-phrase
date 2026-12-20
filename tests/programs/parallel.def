@@ -1,0 +1,34 @@
+use lib/languages/def
+use lib/console
+use lib/parallel
+use lib/math
+use lib/lists
+use lib/forms
+use lib/joined
+use lib/comparison
+use lib/tables
+use lib/logic
+
+numbers is [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+seen is 0
+for each n in numbers in parallel
+    say "item " n
+    seen is seen + 1
+    n is n * n
+say numbers
+say seen
+
+things is [1, "a", 2.5, true]
+for each t in things in parallel
+    t is [t, "x	y", a new table]
+say things
+
+find n in numbers in parallel where n > 30
+say n
+find m in numbers in parallel where m > 1000
+say m
+empty is []
+for each e in empty in parallel
+    say e
+find e in empty in parallel where e > 1
+say e

@@ -1,0 +1,12 @@
+use lib/languages/def
+use lib/console
+use lib/parallel
+use lib/forms
+use lib/joined
+use lib/comparison
+use lib/errors
+
+for each n in [1, 2, 3, 4, 5, 6, 7, 8] in parallel
+    say "part " n
+    fail with "bad " n when n = 6
+say "not here"

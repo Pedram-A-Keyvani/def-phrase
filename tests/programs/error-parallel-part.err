@@ -1,0 +1,2 @@
+error-parallel-part.def, line 11: bad 6
+    fail with "bad " n when n = 6
