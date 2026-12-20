@@ -1,4 +1,4 @@
-KERNEL.md: `[block BODY]`, a word that takes the lines under it
+KERNEL.md: `[indented BODY]`, a word that takes the lines under it
 ===============================================================
 
 use lib/languages/def
@@ -6,7 +6,7 @@ use lib/languages/machine
 use lib/console
 use lib/flags
 
-machine[block BODY] do COUNT times BODY
+machine[indented BODY] do COUNT times BODY
     given int
         for (int64_t again = 0; again < COUNT; again++) BODY
 

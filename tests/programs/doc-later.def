@@ -9,7 +9,7 @@ use lib/console
 use lib/comparison
 use lib/math
 
-machine[block BODY, later QUESTION] as long as QUESTION BODY
+machine[indented BODY, later QUESTION] as long as QUESTION BODY
     given bool
         while (QUESTION) BODY
 

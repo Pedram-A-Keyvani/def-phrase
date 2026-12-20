@@ -878,7 +878,7 @@ static void native(Writer *w, Word *word) {
  * picks, taking and giving values. */
 static void c_named(Text *out, const Word *word) {
     if (!word->c_name) return;
-    if (word->does != CCODE || in_place_word(word)) fail(word->line, "a word with a C name is a C function: no block, later or naming places, and no END");
+    if (word->does != CCODE || in_place_word(word)) fail(word->line, "a word with a C name is a C function: no indented, later or naming places, and no END");
     const Version *v = word->versions.length == 1 ? word->versions.at[0] : NULL;
     if (v) add(out, "static %s word%d_0(const dl_site *where", v->gives ? type(v->gives) : "void", word->number);
     else add(out, "static inline dl_value word%d(const dl_site *where", word->number);

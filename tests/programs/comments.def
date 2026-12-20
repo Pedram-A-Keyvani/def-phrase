@@ -21,6 +21,6 @@ the lines just over the dashes, back to an empty line, are the comment
 say twice 4
 for each n in [1, 2]
 
-    in a block too, as long as an empty line or a line less indented is over it
-    ---------------------------------------------------------------------------
+    in indented lines too, as long as an empty line or a line less indented is over it
+    ----------------------------------------------------------------------------------
     say n

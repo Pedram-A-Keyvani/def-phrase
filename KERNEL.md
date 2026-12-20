@@ -332,7 +332,7 @@ These are set in a `hook define WORD` of a language, a modifier or a flag.
 | Fact | VALUE | Says |
 |---|---|---|
 | [`WORD["reads"]`](#wordreads) | a language's name, `"c"` or `"nothing"` | who reads the word's body |
-| [`WORD["block"]`](#wordblock) | place names, added | places that take the lines indented under the line |
+| [`WORD["indented"]`](#wordindented) | place names, added | places that take the lines indented under the line |
 | [`WORD["later"]`](#wordlater) | place names, added | places worked out where the word's C uses them |
 | [`WORD["decides"]`](#worddecides) | a place name | the question that picks which later place runs |
 | [`WORD["ends"]`](#wordends) | `true` or `false` | the word may end the word it is in |
@@ -353,10 +353,10 @@ Who reads the word's body. VALUE is one of:
   [language](#language).
 - `"nothing"`: the word has no body.
 
-#### `WORD["block"]`
+#### `WORD["indented"]`
 
-Names of places, added with `add "NAMES" to WORD["block"]`. A block place takes the lines
-indented under the line, and the word's C puts them where they run. The `block` flag sets it:
+Names of places, added with `add "NAMES" to WORD["indented"]`. An indented place takes the lines
+indented under the line, and the word's C puts them where they run. The `indented` flag sets it:
 
 ```
 use lib/languages/def
@@ -364,7 +364,7 @@ use lib/languages/machine
 use lib/console
 use lib/flags
 
-machine[block BODY] do COUNT times BODY
+machine[indented BODY] do COUNT times BODY
     given int
         for (int64_t again = 0; again < COUNT; again++) BODY
 
@@ -372,10 +372,10 @@ do 2 times
     say "hi"
 ```
 
-Output: `hi`, then `hi`. A block place is not written in the line: `do 2 times` is the whole line.
+Output: `hi`, then `hi`. An indented place is not written in the line: `do 2 times` is the whole line.
 
-With two block places, the second is in the middle of the phrase. The line ends where the first
-block begins, and the rest of the phrase is the line after that block, at the same indent:
+With two indented places, the second is in the middle of the phrase. The line ends where the
+first one begins, and the rest of the phrase is the line after its lines, at the same indent:
 
 ```
 use lib/languages/def
@@ -384,7 +384,7 @@ use lib/flags
 use lib/console
 use lib/comparison
 
-machine[block THEN ELSE, decides QUESTION] check QUESTION THEN else ELSE
+machine[indented THEN ELSE, decides QUESTION] check QUESTION THEN else ELSE
     given bool
         if (QUESTION) THEN else ELSE
 
@@ -400,7 +400,7 @@ Output: `bigger`. `THEN` is the lines under `check 2 > 1`, and `ELSE` the lines 
 
 Names of places, added with `add "NAMES" to WORD["later"]`. A place is normally worked out once,
 before the word runs. A later place is worked out where the word's C uses it, as often as the C
-says. A block place is always later. The `later` flag sets it:
+says. An indented place is always later. The `later` flag sets it:
 
 ```
 use lib/languages/def
@@ -411,7 +411,7 @@ use lib/console
 use lib/comparison
 use lib/math
 
-machine[block BODY, later QUESTION] as long as QUESTION BODY
+machine[indented BODY, later QUESTION] as long as QUESTION BODY
     given bool
         while (QUESTION) BODY
 
@@ -436,7 +436,7 @@ The name of a place, set with `WORD["decides"] is "NAME"`. The word runs only on
 places, and this place decides which: the first when it is true, the second when it is false. When
 its answer is known while compiling, only that place is written, and the question is not. Every
 kind is taken in it: a value that is not `true` or `false` counts as true unless it is nothing,
-`false`, 0 or empty. See `check` under [`WORD["block"]`](#wordblock); the `decides` flag sets it.
+`false`, 0 or empty. See `check` under [`WORD["indented"]`](#wordindented); the `decides` flag sets it.
 
 #### `WORD["ends"]`
 
@@ -540,7 +540,7 @@ shared C or in another word's body, calls the word by that name, with its places
 and then `where`: `dl_letters(TEXT, where)`. The call goes to the same function the word itself
 runs, so it costs nothing more. A word with one `given` line takes and gives its kinds in C, like
 `int64_t`; a word with several takes and gives values, `dl_value`, and picks its version as it does
-in a program. The word is a C function, with no block, later or naming places and no `END`. The
+in a program. The word is a C function, with no indented, later or naming places and no `END`. The
 library's flag `[c NAME]` sets it:
 
 ```
@@ -592,9 +592,9 @@ line in a word.
 
 ## The C of a word that holds lines
 
-A C word with a block place, a later place, `WORD["ends"]`, or a `SET` is not called. Its C is
+A C word with an indented place, a later place, `WORD["ends"]`, or a `SET` is not called. Its C is
 written where the word is used, with its places filled in. A place that is worked out first is its
-value, a block place is its lines, and a later place is as its `given` line says. In that C:
+value, an indented place is its lines, and a later place is as its `given` line says. In that C:
 
 | Written | Is |
 |---|---|
@@ -602,7 +602,7 @@ value, a block place is its lines, and a later place is as its `given` line says
 | `END(PLACE)` | the word it is used in ends, and gives the value of PLACE. Needs `WORD["ends"]` |
 | `END()` | the word it is used in ends, and gives what it has so far. Needs `WORD["ends"]` |
 | `SET(NAME, VALUE)` | the variable named in place NAME gets VALUE. Needs `WORD["has its name"]` to be NAME |
-| `SETS(NAME)` | `1` when the lines of the word's blocks set the variable named in NAME, else `0` |
+| `SETS(NAME)` | `1` when the word's indented lines set the variable named in NAME, else `0` |
 | `where` | the place in the program, for errors |
 
 With `gives YES or NO` after the kinds of a `given` line, the word gives what those places give.

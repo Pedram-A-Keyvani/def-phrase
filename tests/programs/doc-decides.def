@@ -7,7 +7,7 @@ use lib/flags
 use lib/console
 use lib/comparison
 
-machine[block THEN ELSE, decides QUESTION] check QUESTION THEN else ELSE
+machine[indented THEN ELSE, decides QUESTION] check QUESTION THEN else ELSE
     given bool
         if (QUESTION) THEN else ELSE
 

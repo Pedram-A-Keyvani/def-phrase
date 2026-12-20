@@ -1,4 +1,4 @@
-the lines of a block indented with tabs and with spaces
+the lines under one line indented with tabs and with spaces
 =======================================================
 
 use lib/languages/def

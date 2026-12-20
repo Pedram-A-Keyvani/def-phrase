@@ -191,7 +191,7 @@ static List read_stream(const char *path, FILE *file) {
         const char *theirs = first[depth] ? margin[depth] : "";
         if (strcmp(mine, theirs) && (first[depth] || !depth)) {
             if (*theirs && !strchr(mine, '\t') != !strchr(theirs, '\t'))
-                fail(line, "this line is indented with %s, and line %d with %s: indent the lines of a block alike",
+                fail(line, "this line is indented with %s, and line %d with %s: indent the lines under one line alike",
                      indented_with(mine), first[depth]->number, indented_with(theirs));
             fail(line, "this indentation matches no line above");
         }

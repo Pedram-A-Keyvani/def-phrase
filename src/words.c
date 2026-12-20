@@ -890,8 +890,8 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
         if (!adding) hook->word->inside = (List){0};
         char *words = copy(value, strlen(value)), *rest;
         for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(&hook->word->inside, one);
-    } else if (!strcmp(fact, "block") || !strcmp(fact, "later")) { /* places that are not values worked out first */
-        List *names = !strcmp(fact, "block") ? &hook->word->block : &hook->word->later;
+    } else if (!strcmp(fact, "indented") || !strcmp(fact, "later")) { /* places that are not values worked out first */
+        List *names = !strcmp(fact, "indented") ? &hook->word->block : &hook->word->later;
         if (!adding) *names = (List){0};
         char *words = copy(value, strlen(value)), *rest;
         for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(names, one);
