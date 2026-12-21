@@ -268,7 +268,7 @@ Line *line_of(const Line *where, const char *text);
 const char *compile_time(Program *program, const Line *where, List lines, const char *state);
 /* get.c: packages, fetched from git repositories */
 typedef struct Package {
-    const char *path, *version, *folder;
+    const char *path, *version, *folder, *index; /* index: the find index file, from package.txt */
     List needs, names; /* of Package, of char: the ones it may use, and what it calls each */
 } Package;
 const char *package_cache(void);

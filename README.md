@@ -99,7 +99,7 @@ def-phrase has these; start a program with `plan`:
 | `def-phrase plan [--json] "PLAN" [PROGRAM]` | drafts a program from a plan in plain words, a step to a sentence or a line, and leaves a step no phrase says as a comment with the closest phrases and a new word that would say it; a plan under a def's line is its body |
 | `def-phrase find [--json] "WORDS" [PROGRAM]` | writes the lines for what WORDS ask, and lists phrases that say or do something like it |
 | `def-phrase describe [--json] LINE [PROGRAM]` | drafts the comment over the def at LINE: a line for each of its lines, a sign said in words, and what it gives; or the values it gives, with an example |
-| `def-phrase index [PROGRAM]` | a page with every phrase of every library |
+| `def-phrase index [PROGRAM]` | a page with every phrase of every library; `--write` writes the libraries' standard find indexes ([the format](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/languages/def/INDEX.md)) |
 | `def-phrase read PROGRAM` | shows how each line is grouped |
 | `def-phrase check PROGRAM` | says what could be cleaner in the program's own words |
 
@@ -114,6 +114,9 @@ needs github.com/Pedram-A-Keyvani/def-phrase-lib v0.11.0 as lib
 ```
 
 - `start FILE` is the file the app begins in. A package without it is a library.
+- `index FILE` names a library's standard find index (the default is `find.index`). The language
+  `def` reads it to rank suggestions in `find`, `plan` and the editor; `def-phrase index --write`
+  writes it. See `def-phrase-lib/languages/def/INDEX.md`.
 - `needs ADDRESS VERSION as NAME` lets the app write `use NAME/FILE`, like `use lib/math`.
 - `replace ADDRESS => FOLDER` uses a folder instead, to work on a package.
 - `package.sum` records the exact versions used. Keep it with the app.

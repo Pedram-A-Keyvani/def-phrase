@@ -1,6 +1,7 @@
 /* Packages, as Go has modules. A package is a folder, and it has a package.txt when it needs
- * other packages or starts a program:
+ * other packages, has a find index or starts a program:
  *     start my-app.def                                      (an app's only)
+ *     index find.index                                      (a library's standard find index)
  *     needs github.com/someone/other v1.2.0 as other
  *     replace github.com/someone/other => ../other        (an app's only)
  * A package has no name of its own: the address is where git finds it, and each `needs` line says
@@ -21,7 +22,7 @@
 
 typedef struct { const char *path, *version, *hash, *name; } Need; /* name: what the package that needs it calls it */
 typedef struct { const char *path, *folder; } Replace;
-typedef struct { const char *file, *start; List needs, replaces, lines; /* of Need, Replace, char: the file's lines */ } Manifest;
+typedef struct { const char *file, *start, *index; List needs, replaces, lines; /* of Need, Replace, char: the file's lines */ } Manifest;
 
 const char *package_cache(void) {
     const char *set = getenv("DEF_PHRASE_PKG"), *home = getenv("HOME");
@@ -46,6 +47,11 @@ static bool address_ok(const char *path) {
 static bool file_ok(const char *name) {
     size_t length = strlen(name);
     return length > 4 && !strcmp(name + length - 4, ".def") && address_ok(name);
+}
+/* the standard find index: a file at the package's root, named something.index */
+static bool index_file_ok(const char *name) {
+    size_t length = strlen(name);
+    return length > 6 && !strcmp(name + length - 6, ".index") && address_ok(name) && !strchr(name, '/');
 }
 static bool numbers(const char *version, long *three) {
     char *end;
@@ -195,7 +201,7 @@ static bool name_ok(const char *name) {
 }
 /* a package that needs nothing has no package.txt, unless it is the app (`required`) */
 static Manifest manifest_of(const char *folder, bool required) {
-    Manifest m = {form("%s/package.txt", folder), NULL, {0}, {0}, {0}};
+    Manifest m = {form("%s/package.txt", folder), NULL, NULL, {0}, {0}, {0}};
     FILE *file = fopen(m.file, "r");
     if (!file && !required) return m;
     if (!file) fail(NULL, "there is no %s: `def-phrase new` makes one", m.file);
@@ -209,6 +215,7 @@ static Manifest manifest_of(const char *folder, bool required) {
         if (!parts || !strncmp(part[0], "//", 2)) continue;
         const char *say = form("%s, line %d: ", m.file, number);
         if (!strcmp(part[0], "start") && parts == 2 && !m.start && file_ok(part[1])) m.start = copy(part[1], strlen(part[1]));
+        else if (!strcmp(part[0], "index") && parts == 2 && !m.index && index_file_ok(part[1])) m.index = copy(part[1], strlen(part[1]));
         else if (!strcmp(part[0], "needs") && parts == 5 && address_ok(part[1]) && version_ok(part[2]) && !strcmp(part[3], "as") && name_ok(part[4])) {
             for (size_t n = 0; n < m.needs.length; n++) {
                 const Need *before = m.needs.at[n];
@@ -222,7 +229,7 @@ static Manifest manifest_of(const char *folder, bool required) {
             Replace *replace = take(sizeof *replace);
             *replace = (Replace){copy(part[1], strlen(part[1])), copy(part[3], strlen(part[3]))};
             push(&m.replaces, replace);
-        } else fail(NULL, "%sa line is `start FILE`, `needs ADDRESS vX.Y.Z as NAME` or `replace ADDRESS => FOLDER`", say);
+        } else fail(NULL, "%sa line is `start FILE`, `index FILE`, `needs ADDRESS vX.Y.Z as NAME` or `replace ADDRESS => FOLDER`", say);
     }
     free(buffer);
     fclose(file);
@@ -331,6 +338,7 @@ static void needs_of(Package *package, const Manifest *m, const char *app) {
 }
 /* only reading a file, not making an app: a folder with no package.txt is a package that needs nothing */
 bool reading_only;
+static const char *index_of(const Manifest *m) { return m->index ? m->index : "find.index"; }
 void use_packages(const char *folder) {
     if (built_for) return;
     built_for = folder;
@@ -338,7 +346,8 @@ void use_packages(const char *folder) {
     List sum = sum_of(folder);
     Package *own = take(sizeof *own);
     const char *whole = realpath(folder, NULL);
-    *own = (Package){strrchr(whole, '/') + 1, "", whole, {0}, {0}};
+    *own = (Package){strrchr(whole, '/') + 1, "", whole, NULL, {0}, {0}};
+    own->index = index_of(&m);
     push(&built, own);
     for (size_t i = 0; i < m.replaces.length; i++) {
         const Replace *replace = m.replaces.at[i];
@@ -347,7 +356,7 @@ void use_packages(const char *folder) {
         const char *where = realpath(asked, NULL);
         if (!where) fail(NULL, "%s: `replace %s => %s`: there is no folder %s", m.file, replace->path, replace->folder, asked);
         Package *package = take(sizeof *package);
-        *package = (Package){replace->path, "", where, {0}, {0}};
+        *package = (Package){replace->path, "", where, NULL, {0}, {0}};
         push(&built, package);
     }
     for (size_t i = 0; i < sum.length; i++) {
@@ -356,13 +365,14 @@ void use_packages(const char *folder) {
         const char *where = realpath(kept(one->path, one->version), NULL);
         if (!where) fail(NULL, "%s %s is not installed: run `def-phrase install %s` to fetch it", one->path, one->version, folder);
         Package *package = take(sizeof *package);
-        *package = (Package){one->path, one->version, where, {0}, {0}};
+        *package = (Package){one->path, one->version, where, NULL, {0}, {0}};
         push(&built, package);
     }
     needs_of(own, &m, folder);
     for (size_t i = 1; i < built.length; i++) {
         Package *package = built.at[i];
         Manifest dependency = manifest_of(package->folder, false);
+        package->index = index_of(&dependency);
         needs_of(package, &dependency, folder);
     }
 }

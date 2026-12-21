@@ -88,9 +88,12 @@ check as-needed "a line is" sh -c 'printf "needs example.test/shapes v1.0.0\n" >
 check as-twice "is the name of" sh -c 'mkdir -p twice && printf "needs example.test/shapes v1.0.0 as x\nneeds example.test/base v1.0.0 as x\n" > twice/package.txt && "$0" list twice' "$compiler"
 check add-as "as geometry" sh -c '"$0" add app example.test/shapes --as geometry >/dev/null 2>&1; "$0" add app example.test/shapes@v1.0.0 >/dev/null 2>&1; cat app/package.txt' "$compiler"
 # a library is read in its repository, which has no package.txt: a package that needs nothing
+mkdir -p git/example.test/nolib.git/.git git/example.test/nolib.git/flags
+cp "git/$LIB.git/flags/for.def" git/example.test/nolib.git/flags/for.def
+cp "git/$LIB.git/math.def" git/example.test/nolib.git/math.def
 total=$((total + 1))
-"$compiler" problems "git/$LIB.git/flags/for.def" >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED problems of a file in a package with no package.txt"; }
-check "an app still needs its package.txt" "def-phrase new" "$compiler" run "git/$LIB.git/math.def"
+"$compiler" problems "git/example.test/nolib.git/flags/for.def" >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED problems of a file in a package with no package.txt"; }
+check "an app still needs its package.txt" "def-phrase new" "$compiler" run "git/example.test/nolib.git/math.def"
 "$compiler" new finder >/dev/null 2>&1
 # `def-phrase find` writes the line for a request, each step of it, and the `use` it needs
 check find-line "say largest of numbers" "$compiler" find "say the largest of the numbers" finder
@@ -123,6 +126,23 @@ check find-synonym "TEXT in upper case" "$compiler" find "make text uppercase" f
 # for an editor or a program: find and problems as JSON
 check find-json "ok" sh -c '"$0" find --json "biggest number in a list" finder | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if any(p[\"phrase\"] == \"largest of NUMBERS\" for part in d[\"parts\"] for p in part[\"phrases\"]) else d)"' "$compiler"
 check find-json-none '"parts": []' "$compiler" find --json "zzzz qqqq" finder
+# the standard find index of each library package: aliases enrich find, and `index --write` keeps them
+check find-index-file "text of file PATH" "$compiler" find "open a file" finder
+check index-write "wrote" "$compiler" index --write finder
+check find-index-kept "text of file PATH" "$compiler" find "open a file" finder
+check plan-index-json "text of file PATH" "$compiler" plan --json "open a file" finder
+cp -r "$lib" badlib && rm -rf badlib/.git
+mkdir -p badapp
+printf 'start bad.def\nneeds %s v0.1.0 as lib\nreplace %s => ../badlib\n' "$LIB" "$LIB" > badapp/package.txt
+printf 'use lib/languages/def\nuse lib/console\n\nsay 1\n' > badapp/bad.def
+touch -d 'now + 10 seconds' badlib/math.def
+check find-index-stale "is older than" "$compiler" find "open a file" badapp
+touch badlib/math.def
+check index-rewrite "wrote" "$compiler" index --write badapp
+printf '\nphrase not a phrase of lib\n' >> badlib/find.index
+check find-index-mismatch "is not a phrase" "$compiler" find "open a file" badapp
+rm badlib/find.index
+check find-index-missing "has no find index" "$compiler" find "open a file" badapp
 printf 'use lib/languages/def\nuse lib/console\nuse lib/math\n\nsay larjest of [1, 2]\n' > finder/wrong.def
 check problems-json "ok" sh -c '"$0" problems --json finder/wrong.def | python3 -c "import json, sys; d = json.load(sys.stdin)[0]; print(\"ok\" if (d[\"line\"], d[\"column\"], d[\"letters\"]) == (5, 5, 7) else d)"' "$compiler"
 check problems-json-none "[]" "$compiler" problems --json finder/main.def
