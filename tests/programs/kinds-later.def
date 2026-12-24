@@ -1,0 +1,17 @@
+A def that gives what a def made after it gives
+===============================================
+
+use lib/languages/def
+use lib/forms
+use lib/console
+use lib/comparison
+use lib/logic
+
+def outer N
+    inner N
+
+def inner N
+    finish with false when N > 3
+    true
+
+say outer 2
