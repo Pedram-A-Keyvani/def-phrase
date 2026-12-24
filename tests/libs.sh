@@ -3,6 +3,7 @@
 # def-phrase-lib stands in for github.com/Pedram-A-Keyvani/def-phrase-lib.
 cd "$(dirname "$0")" || exit 1
 compiler=$(cd .. && pwd)/def-phrase
+programs=$(pwd)/programs
 lib=$(cd ../../def-phrase-lib && pwd)
 t=$(mktemp -d) || exit 1
 trap 'rm -rf "$t"' EXIT
@@ -206,5 +207,7 @@ Example: verdict for 22
 check describe-gives-runs "healthy" "$compiler" run finder/verdict.def
 check help-describe "describe [--json] LINE [PROGRAM]" "$compiler" help finder
 check no-command "there is no command \`def-phrase hello\`: the language def reads this program with has none" "$compiler" hello finder
+# a def whose last line calls a def made after it gives what that def gives, not nothing too
+check kinds-later "outer (int)  gives bool" "$compiler" kinds "$programs/kinds-later.def"
 echo "$total package checks, $failed failed"
 [ $failed = 0 ]

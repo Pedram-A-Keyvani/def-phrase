@@ -419,7 +419,7 @@ static Kinds statements(Types *types, Instance *instance, List *lines, Kinds res
         Statement *s = lines->at[i];
         Kinds kinds = expression(types, instance, s->node, false);
         if (s->question) result |= statements(types, instance, &s->block, result);
-        else if (!(kinds & NOTHING) && kinds) result = kinds;
+        else if (!(kinds & NOTHING)) result = kinds; /* 0: not known yet, as a word called for the first time */
         else result |= kinds & ~NOTHING;
     }
     return result;
