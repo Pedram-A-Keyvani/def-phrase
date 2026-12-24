@@ -89,6 +89,7 @@ typedef struct {
      * known while compiling, leaves only the first later place (yes) or the second (no); `ends`: its
      * C may end the word it is used in, with END(VALUE). */
     List block, later; /* of char: place names */
+    List changed; /* of char: the places of a def that are the caller's names, which its lines set (`WORD["is changed"]`) */
     const char *decides;
     bool ends;
     int sets_name;  /* 1 + the place its C writes SET(NAME, x) to, the place that has its name: the word sets the name itself; or 0 */
@@ -183,7 +184,8 @@ typedef struct { Word *word; Fact fact; int value; } Change;
 Word as_seen(const Source *source, const Word *word, const char **clash);
 int fact_of(const Word *word, Fact fact);
 unsigned block_places(const Word *word); /* a bit for each place that is a block */
-unsigned later_places(const Word *word); /* a bit for each place that is a block or later */
+unsigned later_places(const Word *word);
+unsigned changed_places(const Word *word); /* a bit for each place that is a block or later */
 int decides_place(const Word *word);     /* the place that decides, or -1 */
 const char *self_view(const Line *where, const List *lines, const Source *file, const Source *under);
 void self_wrote(Source *file, const char *given, const char *told);

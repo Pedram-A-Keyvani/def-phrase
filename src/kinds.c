@@ -231,6 +231,11 @@ int choices(Program *program, Word *word, const Kinds *given, Choices *out) {
         if (items == split && __builtin_popcount(split) == 1) split = 0; /* a list of one kind already */
         out->split[n] = split;
         out->count[n] = 0;
+        if (changed_places(word) & 1u << n) { /* the caller's name itself, held as the caller holds it */
+            out->split[n] = 0;
+            out->at[n][out->count[n]++] = kinds;
+            continue;
+        }
         for (Kinds k = split; k; k &= k - 1) out->at[n][out->count[n]++] = LIST | ITEMS(k & -k);
         if (one) out->at[n][out->count[n]++] = kinds;
         else
@@ -345,6 +350,8 @@ static void put_in(Types *types, Instance *instance, Node *node, const Kinds *gi
 bool node_sets(Node *node, int number) {
     if (!node) return false;
     if (node->what == CALL && node->naming && node->at[node->naming - 1]->variable == number) return true;
+    for (int n = 0; node->what == CALL && n < node->word->takes; n++) /* a def that changes the name given to it */
+        if (changed_places(node->word) & 1u << n && node->at[n]->what == VARIABLE && node->at[n]->variable == number) return true;
     for (int i = 0; i < node->length; i++)
         if (node_sets(node->at[i], number)) return true;
     return sets(&node->block, number);
@@ -402,15 +409,22 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
         else {
             Choices each;
             int all = choices(types->program, word, given, &each);
+            unsigned changed = changed_places(word);
             if (all <= MOST)
                 for (int c = 0; c < all; c++) {
                     Kinds one[8];
                     choice(&each, word->takes, c, one);
-                    kinds |= instance_for(types, word, one)->result;
+                    Instance *to = instance_for(types, word, one);
+                    kinds |= to->result;
+                    for (int n = 0; n < word->takes; n++) /* the name gets what the def sets its place to */
+                        if (changed & 1u << n && node->at[n]->what == VARIABLE) more(types, variable(instance, node->at[n]->variable), to->variables[n]);
                 }
             else {
                 for (int n = 0; n < word->takes; n++) given[n] = ANY;
-                kinds = instance_for(types, word, given)->result;
+                Instance *to = instance_for(types, word, given);
+                kinds = to->result;
+                for (int n = 0; n < word->takes; n++)
+                    if (changed & 1u << n && node->at[n]->what == VARIABLE) more(types, variable(instance, node->at[n]->variable), to->variables[n]);
             }
         }
         if (!ranges) kinds = listed(kinds);

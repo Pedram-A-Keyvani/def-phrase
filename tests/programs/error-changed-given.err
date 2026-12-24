@@ -1,0 +1,2 @@
+error-changed-given.def, line 17: a word cannot set what it was given: N. To set the name it is given, write `def[N is changed]`
+    N exceeds 1

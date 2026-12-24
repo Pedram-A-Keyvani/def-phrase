@@ -270,7 +270,7 @@ static Value call(Writer *w, Node *node, Value *values, Kinds result) {
         Text test = {0}, passed = {0};
         for (int n = 0; n < word->takes; n++) {
             if (all <= MOST && each.count[n] > 1) add(&test, "%s%s", test.length ? " && " : "", test_for(box(values[n].name, values[n].kinds), one[n], each.split[n]));
-            add(&passed, "%s%s", n || handed ? ", " : "", as(values[n], one[n]));
+            add(&passed, "%s%s", n || handed ? ", " : "", changed_places(word) & 1u << n ? values[n].name : as(values[n], one[n]));
         }
         if (all > 1 && all <= MOST) add(&w->out, "%sif (%s) ", c ? "else " : "", test.at);
         Value got = {form("f%d(%s%s)", to->number, handed ? where : "", passed.length ? passed.at : ""), true, to->result, 0};
@@ -636,9 +636,18 @@ static Value emit(Writer *w, Node *node, bool ranges) {
         if (later & 1u << i) { values[i] = (Value){NULL, false, ANY, 0}; continue; } /* where its C uses it */
         if (i == decides && (answer == YES || answer == NO)) { values[i] = (Value){answer == YES ? "true" : "false", false, BOOL, 0}; continue; } /* known while compiling */
         if (i == node->naming - 1 && word->sets_name) { values[i] = (Value){"0", false, INT, 0}; continue; } /* the name its C sets */
+        if (changed_places(word) & 1u << i) { /* the caller's name itself: the def sets it */
+            if (node->at[i]->what != VARIABLE) fail(w->line, "`%s` changes %s: give it a name, not a value", phrase_text(word, 0), word->names[i]);
+            release(w, emit(w, node->at[i], false)); /* as a read: it is set before */
+            values[i] = (Value){form("&v%d", node->at[i]->variable), false, variable_kinds(w, node->at[i]->variable), 0};
+            continue;
+        }
         values[i] = i == node->naming - 1 ? text(w, node->at[i]->text) : emit(w, node->at[i], takes_as_read(word, i));
         reached &= values[i].kinds != 0;
     }
+    for (int i = 0; changed_places(word) && i < word->takes; i++) /* the def may let go of what the name had: what else it is given is held */
+        if (!(changed_places(word) & 1u << i) && !(later & 1u << i) && values[i].name && !values[i].owned && !plain(values[i].kinds))
+            values[i] = fresh(w, values[i].kinds, form("dl_keep(%s)", values[i].name));
     if (!reached) { /* no value ever gets here */
         add(&w->out, "dl_error(%s, \"the compiler mistook a kind\");\n", site(w));
         return (Value){"dl_nothing()", false, 0, 0};
@@ -725,25 +734,35 @@ static const char *signature(Writer *w, Instance *instance) {
     bool handed = through(w, instance);
     /* a word that calls no def-phrase word is small and cannot recurse: the caller takes it in */
     add(&out, "static %s%s f%d(%s", thin(w->program, instance->word) ? "inline " : "", held(instance->result), instance->number, handed ? "const dl_site *where" : "");
-    for (int n = 0; n < instance->word->takes; n++) add(&out, "%s%s v%d", n || handed ? ", " : "", held(instance->given[n]), n);
+    for (int n = 0; n < instance->word->takes; n++)
+        if (changed_places(instance->word) & 1u << n) add(&out, "%s%s *p%d", n || handed ? ", " : "", held(instance->variables[n]), n);
+        else add(&out, "%s%s v%d", n || handed ? ", " : "", held(instance->given[n]), n);
     add(&out, "%s)", instance->word->takes || handed ? "" : "void");
     return out.at;
 }
 static void define(Writer *w, Instance *instance) {
+    unsigned changed = changed_places(instance->word);
     for (size_t i = 0; i < instance->body->lines.length; i++)
         for (int n = 0; n < instance->word->takes; n++) {
             Statement *s = instance->body->lines.at[i];
-            if (node_sets(s->node, n) || sets(&s->block, n)) fail(s->line, "a word cannot set what it was given: %s", instance->word->names[n]);
+            if (!(changed & 1u << n) && (node_sets(s->node, n) || sets(&s->block, n)))
+                fail(s->line, "a word cannot set what it was given: %s. To set the name it is given, write `def[%s is changed]`", instance->word->names[n], instance->word->names[n]);
         }
+    for (int n = 0; n < instance->word->takes; n++)
+        if (changed & 1u << n && !sets(&instance->body->lines, n)) fail(instance->word->line, "%s is changed, but no line sets it", instance->word->names[n]);
     w->instance = instance, w->next = 0, w->through = through(w, instance), w->ends = false;
     w->sure = take(instance->body->scope.names.length + 1);
     Kinds result = instance->result ? instance->result : NOTHING;
     add(&w->out, "%s {\n%s result = %s;\n", signature(w, instance), held(result), empty(result));
+    for (int n = 0; n < instance->word->takes; n++) /* the caller's name, read and set where it is */
+        if (changed & 1u << n) add(&w->out, "#define v%d (*p%d)\nbool has%d = true; (void)has%d;\n", n, n, n, n);
     declare(w);
     block(w, &instance->body->lines, result);
     if (w->ends) add(&w->out, "end:;\n");
     drop_all(w);
     add(&w->out, "return result;\n}\n");
+    for (int n = 0; n < instance->word->takes; n++)
+        if (changed & 1u << n) add(&w->out, "#undef v%d\n", n);
     undeclare(w);
     w->through = false;
 }

@@ -343,6 +343,7 @@ These are set in a `hook define WORD` of a language, a modifier or a flag.
 | [`WORD["decides"]`](#worddecides) | a place name | the question that picks which later place runs |
 | [`WORD["ends"]`](#wordends) | `true` or `false` | the word may end the word it is in |
 | [`WORD["has its name"]`](#wordhas-its-name) | a place name, or `""` | the place is a variable's name, which gets what the word gives |
+| [`WORD["is changed"]`](#wordis-changed) | place names, added | places of a def that are the names given there, which its lines set |
 | [`WORD["literal"]`](#wordliteral) | words, added | words in capitals that are part of the phrase |
 | [`WORD["inside"]`](#wordinside) | words, added | the phrases this one is read inside |
 | [`WORD["is its name"]`](#wordis-its-name) | place names, added | the value of the place is the name written there, as a text |
@@ -487,6 +488,34 @@ variable's name instead, and the variable gets what the word gives. See `changes
 and so does a place that is not the first: `put twice VALUE into NAME`. A C word gets the name as a
 text, or sets the variable itself with `SET(NAME, VALUE)`, below. The library's flag
 `[NAME has its name]` sets it.
+
+#### `WORD["is changed"]`
+
+Names of places of a def, added with `add "NAMES" to WORD["is changed"]`. A def's place is
+normally a value it is given, and its lines may not set it. A place named here is the name given
+there, as it is, not a copy of its value: the lines read it and set it, and the caller's name has
+what they set, of whatever kind. Such a place is given a name, never a value, and a line that
+gives it to a word that changes it sets that name too. The library's flag `[ITEM is changed]`
+sets it:
+
+```
+use lib/languages/def
+use lib/forms
+use lib/flags
+use lib/console
+use lib/math
+
+def[ITEM is changed] ITEM exceeds STEP
+    ITEM is ITEM + STEP
+
+x is 5
+x exceeds 3
+say x
+```
+
+Output: `8`. In the C the def is given where the name is, so a text the name alone has can grow
+where it is, in a def that calls itself too, and what else the call is given is held while it
+runs.
 
 #### `WORD["literal"]`
 

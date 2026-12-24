@@ -1,0 +1,20 @@
+a place given on to a def that changes it
+=========================================
+
+use lib/languages/def
+use lib/flags
+use lib/console
+use lib/math
+use lib/text
+use lib/lists
+use lib/forms
+use lib/comparison
+
+def[ITEM is changed] ITEM exceeds STEP
+    ITEM is ITEM + STEP
+
+def bump N
+    N exceeds 1
+    N
+
+say bump 3

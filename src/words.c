@@ -81,6 +81,7 @@ static unsigned places_named(const Word *word, const List *names) {
 }
 unsigned block_places(const Word *word) { return places_named(word, &word->block); }
 unsigned later_places(const Word *word) { return places_named(word, &word->block) | places_named(word, &word->later); }
+unsigned changed_places(const Word *word) { return word->does == TREE ? places_named(word, &word->changed) : 0; }
 int decides_place(const Word *word) {
     for (int n = 0; word->decides && n < word->takes; n++)
         if (word->names[n] && !strcmp(word->names[n], word->decides)) return n;
@@ -890,8 +891,8 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
         if (!adding) hook->word->inside = (List){0};
         char *words = copy(value, strlen(value)), *rest;
         for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(&hook->word->inside, one);
-    } else if (!strcmp(fact, "indented") || !strcmp(fact, "later")) { /* places that are not values worked out first */
-        List *names = !strcmp(fact, "indented") ? &hook->word->block : &hook->word->later;
+    } else if (!strcmp(fact, "indented") || !strcmp(fact, "later") || !strcmp(fact, "is changed")) { /* places that are not values worked out first, or names */
+        List *names = !strcmp(fact, "indented") ? &hook->word->block : !strcmp(fact, "later") ? &hook->word->later : &hook->word->changed;
         if (!adding) *names = (List){0};
         char *words = copy(value, strlen(value)), *rest;
         for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(names, one);

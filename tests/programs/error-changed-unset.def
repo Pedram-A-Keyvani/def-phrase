@@ -1,0 +1,17 @@
+a place that is changed, which no line sets
+===========================================
+
+use lib/languages/def
+use lib/flags
+use lib/console
+use lib/math
+use lib/text
+use lib/lists
+use lib/forms
+use lib/comparison
+
+def[ITEM is changed] ITEM exceeds STEP
+    say ITEM + STEP
+
+x is 1
+x exceeds 3
