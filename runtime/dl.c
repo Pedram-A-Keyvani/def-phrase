@@ -330,12 +330,15 @@ static void set_other(dl_table t, dl_text name, dl_value value) {
     t->slots[i] = ++t->length;
 }
 
+__attribute__((noinline, cold)) static void free_letters(dl_text t) { free((char *)t->at); } /* of a text that grows */
 void dl_free(dl_value v) {
     dl_live--;
     if (v.tag == DL_TEXT) {
         dl_text owner = v.as.text->owner;
-        if (!owner) free(v.as.text);
-        else {
+        if (!owner) {
+            if (__builtin_expect(v.as.text->at != v.as.text->data, 0)) free_letters(v.as.text);
+            free(v.as.text);
+        } else {
             part_free(v.as.text);
             dl_drop(dl_of_text(owner));
         }

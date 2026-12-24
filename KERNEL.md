@@ -128,6 +128,12 @@ list, and its `done` lets go of what it holds; the word that makes it says what 
 anywhere else it is a list. A version that gives one is written out where it is used, so a loop
 that takes `next` from it at once calls that function itself.
 
+A text is whole, with its letters after it; a part of another text, which it holds (its `owner`);
+or a text that grows, with no owner and its letters apart from it, in room for `dl_room_of` of its
+length (see [runtime/dl.h](runtime/dl.h)). A C word may add to the end of a text that grows where
+it is when nothing else has it, that is when its count is 1, and then it forgets its hash. When the
+text is let go of, its letters are too.
+
 ```
 use lib/languages/def
 use lib/languages/machine

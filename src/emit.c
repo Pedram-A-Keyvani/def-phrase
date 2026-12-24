@@ -532,7 +532,7 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
                 set(w, variable, (Value){plain(to) ? new : form("dl_kept(%s)", new), true, to, 0});
                 values[from].owned = false;
             } else {
-                bool whole = !strcmp(version->given[0], "int");
+                bool whole = !strcmp(version->given[word->sets_name - 1], "int");
                 set(w, variable, (Value){copy(comma + 1, strlen(comma + 1)), !whole, whole ? INT : ANY, 0});
             }
             add(&done, "{\n%s}", restoring(w, saved));
@@ -558,7 +558,7 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
         if (n < 0) { add(&done, "%s", said); continue; }
         if (n == word->sets_name - 1) { /* the name it sets, as it is now */
             int variable = node->at[n]->variable;
-            add(&done, "%s", !strcmp(version->given[0], "int") ? as((Value){form("v%d", variable), false, variable_kinds(w, variable), 0}, INT) : box(form("v%d", variable), variable_kinds(w, variable)));
+            add(&done, "%s", !strcmp(version->given[n], "int") ? as((Value){form("v%d", variable), false, variable_kinds(w, variable), 0}, INT) : box(form("v%d", variable), variable_kinds(w, variable)));
             continue;
         }
         if (skipped & 1u << n) add(&done, blocks & 1u << n ? "{}" : strcmp(version->given[n], "bool") ? "(void)0" : "false"); /* never reached */
