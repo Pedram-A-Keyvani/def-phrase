@@ -209,5 +209,7 @@ check help-describe "describe [--json] LINE [PROGRAM]" "$compiler" help finder
 check no-command "there is no command \`def-phrase hello\`: the language def reads this program with has none" "$compiler" hello finder
 # a def whose last line calls a def made after it gives what that def gives, not nothing too
 check kinds-later "outer (int)  gives bool" "$compiler" kinds "$programs/kinds-later.def"
+# a def that surely finishes on a line gives nothing of the lines below it
+check kinds-finish "whole (int)  gives int" "$compiler" kinds "$programs/kinds-finish.def"
 echo "$total package checks, $failed failed"
 [ $failed = 0 ]

@@ -298,6 +298,19 @@ Answer answered(const Instance *instance, const Node *node) {
     return a == AT_RUN || b == AT_RUN ? AT_RUN : a;
 }
 
+/* whether NODE surely ends its body: `finish`, or a word whose deciding answer is known and keeps
+ * a place that surely ends (`finish with 1 when PLACE is a whole number`, given a whole number) */
+bool surely_ends(const Instance *instance, const Node *node) {
+    if (!node || node->what != CALL) return false;
+    if (node->word->ends) return true;
+    int d = decides_place(node->word);
+    if (d < 0 || answered(instance, node->at[d]) != YES) return false;
+    unsigned later = later_places(node->word);
+    for (int n = 0; n < node->word->takes; n++)
+        if (later & 1u << n) return surely_ends(instance, node->at[n]); /* the place a yes keeps */
+    return false;
+}
+
 /* What is put in a list widens the kinds of its items, at each use. What a word gives back can
  * be what it was given, so what goes in that goes in those. */
 static Kinds kinds_here(Instance *instance, const Node *node) { return node->what == VARIABLE ? *variable(instance, node->variable) : kinds_of(instance, node); }
@@ -419,6 +432,7 @@ static Kinds statements(Types *types, Instance *instance, List *lines, Kinds res
         Statement *s = lines->at[i];
         Kinds kinds = expression(types, instance, s->node, false);
         if (s->question) result |= statements(types, instance, &s->block, result);
+        else if (surely_ends(instance, s->node)) return 0; /* the lines below it never run */
         else if (!(kinds & NOTHING)) result = kinds; /* 0: not known yet, as a word called for the first time */
         else result |= kinds & ~NOTHING;
     }

@@ -469,6 +469,10 @@ Output: `none`, `one`, then `many`. The kinds of `VALUE` are kinds that `size of
 is used only in a word, and only as a step: a line of its own, or a place given `nothing`, like
 `STEP` in `STEP when QUESTION`. The `ends` flag sets it.
 
+A line that surely ends the word ends its lines there: `stop with N when N is a whole number`, in
+the word made for a whole number, where the compiler answers the question from the kinds. The
+lines below it are not compiled for that kind, and give it none of their kinds.
+
 #### `WORD["has its name"]`
 
 A place name, or `""` for none. A place is normally given a value. The place named here takes a
