@@ -645,7 +645,10 @@ static Value emit(Writer *w, Node *node, bool ranges) {
         values[i] = i == node->naming - 1 ? text(w, node->at[i]->text) : emit(w, node->at[i], takes_as_read(word, i));
         reached &= values[i].kinds != 0;
     }
-    for (int i = 0; changed_places(word) && i < word->takes; i++) /* the def may let go of what the name had: what else it is given is held */
+    bool frees = false; /* the def may let go of what a name had, when the name holds more than numbers and truths: what else it is given is held */
+    for (int i = 0; i < word->takes; i++)
+        if (changed_places(word) & 1u << i && !plain(values[i].kinds)) frees = true;
+    for (int i = 0; frees && i < word->takes; i++)
         if (!(changed_places(word) & 1u << i) && !(later & 1u << i) && values[i].name && !values[i].owned && !plain(values[i].kinds))
             values[i] = fresh(w, values[i].kinds, form("dl_keep(%s)", values[i].name));
     if (!reached) { /* no value ever gets here */
