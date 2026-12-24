@@ -692,6 +692,7 @@ static void block(Writer *w, List *statements, Kinds result) {
         }
         add(&w->out, "}\n");
         surely_set(w, s);
+        if (!s->question && surely_ends(w->instance, s->node)) break; /* the lines below it never run */
     }
     memcpy(w->sure, before, names);
 }

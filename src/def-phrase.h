@@ -240,6 +240,7 @@ bool thin(Program *program, Word *word);  /* a def-phrase word that calls none b
 typedef enum { NO, YES, AT_RUN, NOT_YET, NOT_ASKED } Answer;
 Answer answered(const Instance *instance, const Node *node);
 unsigned unchosen_places(const Instance *instance, const Node *node); /* the later places a known answer leaves out */
+bool surely_ends(const Instance *instance, const Node *node); /* `finish`, or a known answer that keeps one */
 int sure_version(const Word *word, const Kinds *given); /* the first version that takes all these kinds, or -1 */
 bool in_place_word(const Word *word);                  /* its C is written where it is used: a later place, an END, a SET */
 bool takes_as_read(const Word *word, int place);       /* a version is given a range or stream there: it is not made a list */
