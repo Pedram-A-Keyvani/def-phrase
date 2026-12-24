@@ -20,7 +20,8 @@ typedef struct dl_span_object *dl_span; /* whole numbers to count through */
 typedef struct dl_stream_object *dl_stream; /* texts made as they are read */
 typedef struct { uint64_t tag; union { int64_t i; double f; size_t *count; dl_text text; dl_list list; dl_table table; dl_span range; dl_stream stream; } as; } dl_value;
 struct dl_text_object { size_t count, length; const char *at; dl_text owner; uint64_t hash; char data[]; }; /* a part points into its owner. A text
- * that grows has no owner and its letters apart from it, in room for dl_room_of(length) */
+ * that grows has no owner and its letters apart from it, in room for dl_room_of(length) bytes,
+ * a size_t at its data */
 static inline size_t dl_room_of(size_t length) { return length <= 16 ? 16 : (size_t)2 << (63 - __builtin_clzll(length - 1)); }
 typedef __typeof__(((dl_value *)0)->as) dl_payload;
 /* While every item is of one kind, `kind` is that tag and only the payloads are kept;
