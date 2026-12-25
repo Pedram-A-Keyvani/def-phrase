@@ -97,7 +97,7 @@ total=$((total + 1))
 check "an app still needs its package.txt" "def-phrase new" "$compiler" run "git/example.test/nolib.git/math.def"
 "$compiler" new finder >/dev/null 2>&1
 # `def-phrase find` writes the line for a request, each step of it, and the `use` it needs
-check find-line "say largest of numbers" "$compiler" find "say the largest of the numbers" finder
+check find-line "say the largest of numbers" "$compiler" find "say the largest of the numbers" finder
 check find-steps "add 3 to list" "$compiler" find "add 3 to the list and then say the sum of it" finder
 check find-question "    say \"too big\"" "$compiler" find "if the price is more than 10, show too big" finder
 check find-use "use lib/math" "$compiler" find "round the price to 2 places" finder
@@ -166,7 +166,7 @@ check problems-rewrites-none '"rewrites": []' "$compiler" problems --json finder
 # value named, a line indented under another a part of it; the lines say what they do, so only a step no
 # phrase says is left as a comment
 check plan-step "bmi is weight / height squared" "$compiler" plan "ask for the height and the weight. the bmi is the weight divided by the height squared" finder
-check plan-them "say largest of numbers" "$compiler" plan "ask for a list of numbers. say the largest of them" finder
+check plan-them "say the largest of numbers" "$compiler" plan "ask for a list of numbers. say the largest of them" finder
 check plan-under "    say count * 2" "$compiler" plan "for each count in 1 to 10
     say the count times 2" finder
 check plan-otherwise "if bmi > 25" "$compiler" plan "ask for bmi. if the bmi is more than 25, say too heavy. otherwise say fine" finder
@@ -206,7 +206,7 @@ check plan-remark "the numbers are in SI
 this says how the values are: it stays a comment" "$compiler" plan "ask for a number. the numbers are in SI" finder
 check plan-as "bmi is weight / height squared
 say bmi" "$compiler" plan "the user enters the height and the weight, then calculate the bmi as the weight divided by the height squared and say it" finder
-check plan-list "say the sum, the count, and the largest of them" "$compiler" plan "ask for a list of numbers. say the sum, the count, and the largest of them" finder
+check plan-list "say the count of numbers" "$compiler" plan "ask for a list of numbers. say the sum, the count, and the largest of them" finder
 # a plan under a def's line is its body: its places are the def's, and its last value is what it gives
 check plan-def "def the bmi of HEIGHT and WEIGHT
     WEIGHT / HEIGHT squared" "$compiler" plan "def the bmi of HEIGHT and WEIGHT

@@ -13,6 +13,7 @@ in [brackets] or a table in {braces} (as JSON writes them), or `error: MESSAGE` 
 fails. A result that says more (`like 4`, `, when ...`, `(not checked)`) is only read, not run.
 
 DIR is the library (def-phrase-lib, beside def-phrase, when left out). Every checked example runs in one program; one that fails runs alone.
+The example of a word only its package sees (`[own]`) runs in a program inside the package.
 """
 import json, os, re, subprocess, sys, tempfile
 
@@ -37,7 +38,7 @@ def value(text):
         return None
 
 
-examples = []  # (file, line, expression, expected, error message or None)
+examples = []  # (file, line, expression, expected, error message or None, whether its word is its package's own)
 files = []
 for root, _, names in os.walk(package):
     if '/.' in root:
@@ -56,23 +57,27 @@ for root, _, names in os.walk(package):
             if not result:
                 continue
             said = result.group(1)
+            header = next((l for l in lines[n:] if re.match(r'(def|machine)\b', l)), '')
+            own = re.match(r'\w+\[[^\]]*\bown\b', header) is not None
             where = (os.path.relpath(path, package), n + 1)
             if said.startswith('error: '):
-                examples.append(where + (found.group(1), None, said[7:]))
+                examples.append(where + (found.group(1), None, said[7:], own))
             elif value(said) is not None or said in ('null',):
-                examples.append(where + (found.group(1), value(said), None))
+                examples.append(where + (found.group(1), value(said), None, own))
 
 uses = ''.join('use %s/%s\n' % (named, f) for f in sorted(files))
-work = tempfile.mkdtemp()
+own_uses = ''.join('use %s\n' % f for f in sorted(files))
+work, inside = tempfile.mkdtemp(), tempfile.mkdtemp(prefix='.examples-', dir=package)
 with open(os.path.join(work, 'package.txt'), 'w') as f:
     f.write('needs example.invalid/checked v0.0.0 as %s\nreplace example.invalid/checked => %s\n' % (named, os.path.relpath(package, work)))
 
 
-def run(lines):
-    """What a program of these lines says, and whether it ran."""
-    with open(os.path.join(work, 'examples.def'), 'w') as f:
-        f.write(uses + ''.join(l + '\n' for l in lines))
-    done = subprocess.run([compiler, 'run', 'examples.def'], cwd=work, capture_output=True, text=True,
+def run(lines, own=False):
+    """What a program of these lines says, and whether it ran: inside the package for its own words."""
+    folder = inside if own else work
+    with open(os.path.join(folder, 'examples.def'), 'w') as f:
+        f.write((own_uses if own else uses) + ''.join(l + '\n' for l in lines))
+    done = subprocess.run([compiler, 'run', 'examples.def'], cwd=folder, capture_output=True, text=True,
                           env=dict(os.environ, NO_COLOR='1'))
     return done.stdout, done.stderr, done.returncode == 0
 
@@ -82,18 +87,21 @@ def shown(example):
 
 
 failed = 0
-checked = [e for e in examples if e[4] is None]
-said, wrong, ran = run([shown(e) for e in checked])
-outputs = said.split('\n')
-if not ran or len(outputs) < len(checked):
-    outputs = []
-    for e in checked:  # one at a time, to find the one that does not run
-        one, why, ok = run([shown(e)])
-        outputs.append(one.strip() if ok else None)
-        if not ok:
-            failed += 1
-            print('FAILED %s, line %d: %s\n    %s' % (e[0], e[1], e[2], why.strip().replace('\n', '\n    ')))
-for e, out in zip(checked, outputs):
+results = []  # (example, what it said, or None)
+for own in (False, True):
+    checked = [e for e in examples if e[4] is None and e[5] == own]
+    said, wrong, ran = run([shown(e) for e in checked], own) if checked else ('', '', True)
+    outputs = said.split('\n')
+    if not ran or len(outputs) < len(checked):
+        outputs = []
+        for e in checked:  # one at a time, to find the one that does not run
+            one, why, ok = run([shown(e)], own)
+            outputs.append(one.strip() if ok else None)
+            if not ok:
+                failed += 1
+                print('FAILED %s, line %d: %s\n    %s' % (e[0], e[1], e[2], why.strip().replace('\n', '\n    ')))
+    results += zip(checked, outputs)
+for e, out in results:
     if out is None:
         continue
     try:
@@ -106,14 +114,14 @@ for e, out in zip(checked, outputs):
 for e in examples:
     if e[4] is None:
         continue
-    one, why, ok = run(['say %s' % e[2]])
+    one, why, ok = run(['say %s' % e[2]], e[5])
     if not ok and 'cannot read this line' in why:  # a step, which gives nothing to say
-        one, why, ok = run([e[2]])
+        one, why, ok = run([e[2]], e[5])
     if ok or e[4] not in why:
         failed += 1
         print('FAILED %s, line %d: %s\n    should fail with "%s", but %s' % (
             e[0], e[1], e[2], e[4], ('says ' + one.strip()) if ok else why.strip()))
 
-subprocess.run(['rm', '-rf', work])
+subprocess.run(['rm', '-rf', work, inside])
 print('%d examples, %d failed' % (len(examples), failed))
 sys.exit(1 if failed else 0)

@@ -342,6 +342,7 @@ These are set in a `hook define WORD` of a language, a modifier or a flag.
 | [`WORD["later"]`](#wordlater) | place names, added | places worked out where the word's C uses them |
 | [`WORD["decides"]`](#worddecides) | a place name | the question that picks which later place runs |
 | [`WORD["ends"]`](#wordends) | `true` or `false` | the word may end the word it is in |
+| [`WORD["own"]`](#wordown) | `true` or `false` | only the files of the word's own package see it |
 | [`WORD["has its name"]`](#wordhas-its-name) | a place name, or `""` | the place is a variable's name, which gets what the word gives |
 | [`WORD["is changed"]`](#wordis-changed) | place names, added | places of a def that are the names given there, which its lines set |
 | [`WORD["literal"]`](#wordliteral) | words, added | words in capitals that are part of the phrase |
@@ -479,6 +480,15 @@ is used only in a word, and only as a step: a line of its own, or a place given 
 A line that surely ends the word ends its lines there: `stop with N when N is a whole number`, in
 the word made for a whole number, where the compiler answers the question from the kinds. The
 lines below it are not compiled for that kind, and give it none of their kinds.
+
+#### `WORD["own"]`
+
+`true` or `false`. With `true`, only the files of the package the word is in see it: it is a step
+of the package's other words. A file of another package does not see it, even when it uses the
+word's file, so a program cannot call it, `find` does not show it, the find index leaves it out,
+and a line that names it is told what it would be told of any word that is not there. The words
+that use it still run it, as their lines are the package's. The C of a machine word with a C name
+is still called by that name.
 
 #### `WORD["has its name"]`
 

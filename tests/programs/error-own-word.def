@@ -1,0 +1,8 @@
+A word a library keeps for its own words (`[own]`): a program does not see it
+==============================================================================
+
+use lib/languages/def
+use lib/console
+use lib/numbers
+
+say 3 compared with 4

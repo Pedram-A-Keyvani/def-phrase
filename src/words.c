@@ -386,9 +386,16 @@ static Entry *written_by(Loading *loading, const Line *from, const char *kind, L
     return NULL;
 }
 
+static const Package *package_at(const Source *source) {
+    if (!source->package) ((Source *)source)->package = package_of(source->path);
+    return source->package;
+}
 bool sees(const Line *line, const Word *word) {
     const Source *here = line->source, *home = word->line->source;
-    if (line->sees_all || here == home) return true;
+    if (here == home) return true;
+    if (word->own && package_at(here) != package_at(home) && (!line->words_of || package_at(line->words_of) != package_at(home)))
+        return false; /* a step of its package's words, which other packages do not see */
+    if (line->sees_all) return true;
     if (line->words_of && uses(line->words_of, home)) return true;
     for (size_t i = 0; i < here->uses.length; i++)
         if (here->uses.at[i] == home) return true;
@@ -898,6 +905,7 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
         for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(names, one);
     } else if (!strcmp(fact, "decides") && !adding) hook->word->decides = copy(value, strlen(value));
     else if (!strcmp(fact, "ends") && !adding) hook->word->ends = !strcmp(value, "1");
+    else if (!strcmp(fact, "own") && !adding) hook->word->own = yes;
     else if (!strcmp(fact, "one for each") && !adding) one_for_each(hook, value);
     else if (adding || !set_fact(hook->word, fact, value)) fail(line, "a word has no fact `%s` that can be set to `%s`", fact, value);
 }

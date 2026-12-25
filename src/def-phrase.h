@@ -38,6 +38,7 @@ typedef struct Source {
     List hook_c;       /* of Line: C its hooks share, the lines under each (`hook c`) */
     const Line *using; /* while its lines are read: the `use` line being read, which a file using it back reaches only so far */
     bool read;         /* all its lines are read */
+    const struct Package *package; /* the package it is in, once asked */
 } Source;
 typedef enum { WORD, NUMBER, STRING, MARK } Kind;
 typedef struct { Kind kind; const char *text; int at, length; } Token; /* at: where it starts in the line */
@@ -92,6 +93,7 @@ typedef struct {
     List changed; /* of char: the places of a def that are the caller's names, which its lines set (`WORD["is changed"]`) */
     const char *decides;
     bool ends;
+    bool own;       /* seen only by the files of its own package (`WORD["own"]`): a step of its words */
     int sets_name;  /* 1 + the place its C writes SET(NAME, x) to, the place that has its name: the word sets the name itself; or 0 */
     int set_from;   /* SET(NAME, PLACE): the place whose value the name gets, or -1 */
     bool sets_first; /* each version's C starts with SET(NAME: a line that calls it surely sets the name */
