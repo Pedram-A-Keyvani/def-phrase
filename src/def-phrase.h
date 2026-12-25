@@ -26,6 +26,9 @@ struct Line {
     struct Source *also;   /* a line a hook wrote may use the entries of the hook's file too */
     struct Source *words_of; /* a line a language's `hook body` wrote sees the words of the language's file too */
 };
+/* The lines under `line`, for the start or the end of what runs while compiling, in files that use
+ * the file they are in; `name` is what they call the kernel. */
+typedef struct { const Line *line; const char *name; } Wrap;
 /* A file, and the files it `use`s: its lines are read with its own words and theirs, not with
  * what those use in turn. */
 typedef struct Source {
@@ -36,6 +39,7 @@ typedef struct Source {
     List takes;        /* of Take: the shared names it took, `use NAME from FILE` */
     List changes;      /* of Change: what its own lines changed about words */
     List hook_c;       /* of Line: C its hooks share, the lines under each (`hook c`) */
+    List runs_first, runs_last; /* of Wrap: lines around those that run while compiling (`runs first`, `runs last`) */
     const Line *using; /* while its lines are read: the `use` line being read, which a file using it back reaches only so far */
     bool read;         /* all its lines are read */
     const struct Package *package; /* the package it is in, once asked */
@@ -269,6 +273,7 @@ char *translate(Program *program);
 
 /* comptime.c: def-phrase that runs while compiling */
 Line *line_of(const Line *where, const char *text);
+void wrap(List *out, const Line *where, const Source *home, bool first); /* words.c: the lines that start, or end, what runs while compiling */
 /* what `lines` say, run with `self` made of the records of `state`; `program->told` is set */
 const char *compile_time(Program *program, const Line *where, List lines, const char *state);
 /* get.c: packages, fetched from git repositories */

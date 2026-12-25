@@ -1,0 +1,17 @@
+the compiler takes how `self` is filled and given back from the kernel file, in its words
+=========================================================================================
+
+use lib/languages/def
+use lib/flags
+use lib/tables
+use lib/console
+use lib/math
+use reworded/kernel as self
+
+self["units"] is a new table
+self["units"]["km"] is 1000
+
+def[UNIT is its name] AMOUNT UNIT in meters
+    AMOUNT * self["units"][UNIT]
+
+say 5 km in meters

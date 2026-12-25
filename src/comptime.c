@@ -1,6 +1,6 @@
 /* Running def-phrase while compiling. The lines are built into a program by the same compiler,
  * run, and what they say comes back; there is no second implementation of the language.
- * `self` is an ordinary table there: every run starts with the lines that fill it.
+ * `self` is an ordinary table there: the library's lines fill it first and give it back last.
  * The work is done in a child, so nothing the compiler holds is touched, and what a program
  * said is kept under a name made from its C. */
 #include "def-phrase.h"
@@ -41,8 +41,7 @@ static void write_file(const char *path, const char *text) {
 
 const char *compile_time(Program *program, const Line *where, List lines, const char *state) {
     List all = {0};
-    const char *name = ((Line *)lines.at[0])->source->kernel;
-    push(&all, line_of(where, form("%s is the language as it is", name)));
+    wrap(&all, where, ((Line *)lines.at[0])->source, true);
     for (size_t i = 0; i < lines.length; i++) push(&all, lines.at[i]);
     /* every run while compiling is a copy of the compiler: never let them nest without end */
     static int deep; /* a copy inherits it */

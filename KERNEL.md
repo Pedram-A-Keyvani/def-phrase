@@ -619,6 +619,7 @@ These are set in a `hook line LINE` of a statement.
 |---|---|---|
 | [`LINE["shared c"]`](#lineshared-c) | `true` | the lines under it are C the program's words share |
 | [`LINE["hook c"]`](#linehook-c) | `true` | the lines under it are C this file's hooks share |
+| [`LINE["runs first"]`, `LINE["runs last"]`](#lineruns-first-and-lineruns-last) | a name | the lines under it run before, or after, lines that run while compiling |
 | [any other `LINE["FACT"]`](#any-other-linefact) | anything | for the language that reads the program's lines |
 
 #### `LINE["shared c"]`
@@ -631,6 +632,26 @@ These are set in a `hook line LINE` of a statement.
 `true`: the lines under the line are C that the hooks of this file share, written before them
 when they are compiled. Write it above the entries whose hooks use it. It can `#include "FILE"`
 from the file's folder.
+
+#### `LINE["runs first"]` and `LINE["runs last"]`
+
+A name. When a file that uses this one through `use .../kernel` has lines that run while compiling,
+the lines under the line run before them, or after them. There, the name is written as that file's
+name for the kernel. The kernel knows no words, so this is how a library says, in its own, how
+`self` is filled and given back:
+
+```
+before lines run while compiling with SELF
+    SELF is the language as it is
+
+after lines run while compiling with SELF
+    tell the compiler SELF
+```
+
+These are the lines of the library's `kernel`, under statements that set the two facts to
+`"SELF"`. The kernel leaves the language in the file named by the environment's
+`DEF_PHRASE_STATE`, and reads what changed from the one named by `DEF_PHRASE_TOLD`. In both, a
+record is a line: how deep, the name, the kind and the value, with a tab between.
 
 #### Any other `LINE["FACT"]`
 

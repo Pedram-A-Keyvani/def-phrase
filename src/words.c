@@ -821,12 +821,29 @@ static void lines_reader(Loading *loading, const Source *file) {
     loading->program->command = found ? function_of(loading, found->command) : NULL;
     loading->program->language = found ? found->name : NULL;
 }
+/* The lines that the files HOME uses put around what runs while compiling, with HOME's name for the
+ * kernel: how `self` is filled and given back is theirs to say, in their own words. */
+void wrap(List *out, const Line *where, const Source *home, bool first) {
+    size_t before = out->length;
+    for (size_t i = 0; i < home->uses.length; i++) {
+        const Source *used = home->uses.at[i];
+        const List *wraps = first ? &used->runs_first : &used->runs_last;
+        for (size_t w = 0; w < wraps->length; w++) {
+            const Wrap *wrap = wraps->at[w];
+            for (size_t l = 0; l < wrap->line->below.length; l++) push(out, with_value(wrap->line->below.at[l], 0, wrap->name, home->kernel));
+        }
+    }
+    const char *slash = strrchr(home->path, '/');
+    if (out->length == before)
+        fail(where, "%s runs lines while compiling, but the kernel file it uses does not say what runs %s them: a statement there sets `LINE[\"runs %s\"]`",
+             slash ? slash + 1 : home->path, first ? "before" : "after", first ? "first" : "last");
+}
 static void run_self(Loading *loading, const Line *where, List lines, Word *definition) {
     lines_reader(loading, where->source);
     /* a modifier's lines are its own file's, run for the file it is written in */
     const Source *home = lines.length ? ((Line *)lines.at[0])->source : NULL;
     const char *given = self_view(where, &lines, where->source, home);
-    push(&lines, line_of(where, form("tell the compiler %s", home->kernel)));
+    wrap(&lines, where, home, false);
     const char *said = compile_time(loading->program, where, lines, form("%s%s", state_of(loading, where->source, definition), given));
     fputs(said, stderr); /* what the lines said, while compiling */
     take_back(loading, where, given, definition);
@@ -879,6 +896,12 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
     if (!hook->word) { /* a statement's line */
         if (!strcmp(fact, "shared c") && !adding) { if (yes) push(&hook->program->shared, hook->line); }
         else if (!strcmp(fact, "hook c") && !adding) { if (yes) push(&hook->line->source->hook_c, hook->line); }
+        else if ((!strcmp(fact, "runs first") || !strcmp(fact, "runs last")) && !adding) {
+            if (!hook->line->below.length) fail(hook->line, "the lines to run go under this one");
+            Wrap *made = take(sizeof *made);
+            *made = (Wrap){hook->line, value};
+            push(!strcmp(fact, "runs first") ? &hook->line->source->runs_first : &hook->line->source->runs_last, made);
+        }
         else { /* a fact for the language that reads the line: the line is kept in its place for it */
             if (!hook->in_program) fail(line, "a library holds words only: write this in a program, or in a word");
             List *main = &hook->program->main;
