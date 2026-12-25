@@ -1,0 +1,11 @@
+Its name is one word.
+=====================
+
+use lib/languages/def
+use lib/statements
+use lib/forms
+use lib/console
+use lib/math
+
+door limit is always 3
+say 1

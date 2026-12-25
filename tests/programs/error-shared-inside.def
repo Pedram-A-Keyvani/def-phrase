@@ -1,0 +1,14 @@
+A shared name is not made in a word.
+====================================
+
+use lib/languages/def
+use lib/statements
+use lib/forms
+use lib/console
+use lib/math
+
+def twice and one more N
+    shared double is N * 2
+    double + 1
+
+say twice and one more 4

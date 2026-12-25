@@ -287,6 +287,10 @@ doc-mistake.def, line 8: def-phrase shows a value with `say`: `say 5`
     ^^^^
 ```
 
+When the line as it should be does not read either, the compiler does not say the mistake, as the
+line is then likely something else. A `write` with none of the places is an example of how such a
+line is written, not this line: it is said, with `as in` before it, when no other mistake is.
+
 ## What goes under an entry
 
 An entry's name is how it is written: `statement helpers` is written `helpers`, and

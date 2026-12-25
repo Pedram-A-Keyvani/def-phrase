@@ -1,0 +1,12 @@
+A name can be called `always`, and be what another is.
+======================================================
+
+use lib/languages/def
+use lib/statements
+use lib/forms
+use lib/console
+use lib/math
+
+always is 3
+limit is always
+say limit
