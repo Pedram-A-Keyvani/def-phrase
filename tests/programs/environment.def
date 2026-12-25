@@ -4,7 +4,6 @@ DEF_PHRASE_TEST_MISSING is not set.
 
 use lib/languages/def
 use lib/console
-use lib/phrases
 use lib/text
 
 say the environment "DEF_PHRASE_TEST_VALUE"
