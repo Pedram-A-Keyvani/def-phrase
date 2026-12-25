@@ -1,0 +1,15 @@
+A name that is always one value is not set in a word.
+=====================================================
+
+use lib/languages/def
+use lib/statements
+use lib/forms
+use lib/console
+use lib/math
+use lib/comparison
+
+def twice and one more N
+    double is always N * 2
+    double + 1
+
+say twice and one more 4

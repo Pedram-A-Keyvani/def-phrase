@@ -1,0 +1,3 @@
+error-always-inside.def, line 12: `is always` fixes a name for the whole file, so its line goes under no other; here, leave out `always`: `double is N * 2`
+    double is always N * 2
+           ^^
