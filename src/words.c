@@ -842,7 +842,7 @@ static void run_self(Loading *loading, const Line *where, List lines, Word *defi
     lines_reader(loading, where->source);
     /* a modifier's lines are its own file's, run for the file it is written in */
     const Source *home = lines.length ? ((Line *)lines.at[0])->source : NULL;
-    const char *given = self_view(where, &lines, where->source, home);
+    const char *given = self_view(loading->program, where, &lines, where->source, home);
     wrap(&lines, where, home, false);
     const char *said = compile_time(loading->program, where, lines, form("%s%s", state_of(loading, where->source, definition), given));
     fputs(said, stderr); /* what the lines said, while compiling */

@@ -193,7 +193,7 @@ unsigned block_places(const Word *word); /* a bit for each place that is a block
 unsigned later_places(const Word *word);
 unsigned changed_places(const Word *word); /* a bit for each place that is a block or later */
 int decides_place(const Word *word);     /* the place that decides, or -1 */
-const char *self_view(const Line *where, const List *lines, const Source *file, const Source *under);
+const char *self_view(const Program *program, const Line *where, const List *lines, const Source *file, const Source *under);
 void self_wrote(Source *file, const char *given, const char *told);
 
 /* the tree: what a language's reader makes of lines, and what the kernel compiles */

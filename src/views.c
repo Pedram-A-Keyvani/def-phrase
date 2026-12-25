@@ -99,23 +99,41 @@ static Datum *viewed(const Source *file, const Source *under) {
     merge(view, seen_by(file), true);
     return view;
 }
+/* REST, what follows a name at the start of LINE, goes on as a word that sets the name before it: one
+ * the line sees, whose phrase starts with the place that has its name */
+static bool goes_on_setting(const Program *program, const Line *line, const char *rest) {
+    Tokens said = tokens_of(line, rest);
+    for (size_t i = 0; i < program->words.length; i++) {
+        const Word *word = program->words.at[i];
+        if (!sees(line, word)) continue;
+        const char *clash;
+        int naming = as_seen(line->source, word, &clash).naming, n;
+        for (size_t k = 0; naming && k < word->patterns.length; k++) {
+            const Tokens *pattern = word->patterns.at[k];
+            if (!is_slot(pattern->at[0].text, &n) || n != naming - 1) continue;
+            int t = 1;
+            while (t < pattern->length && t - 1 < said.length && !is_slot(pattern->at[t].text, NULL) && !strcmp(pattern->at[t].text, said.at[t - 1].text)) t++;
+            if (t > 1 && (t == pattern->length || is_slot(pattern->at[t].text, NULL))) return true;
+        }
+    }
+    return false;
+}
 /* a line that reads a value the used files disagree on has no answer */
-static void settled(const Line *where, const Datum *in, const char *path, const char *text) {
+static void settled(const Program *program, const Line *line, const Line *where, const Datum *in, const char *path, const char *text) {
     for (size_t i = 0; i < in->below.length; i++) {
         const Datum *d = in->below.at[i];
         const char *chain = form("%s[\"%s\"]", path, d->name), *at = strstr(text, chain);
         if (!at) continue;
-        bool setting = at == text && !strncmp(at + strlen(chain), " is ", 4);
-        if (d->other && !setting)
+        if (d->other && !(at == text && goes_on_setting(program, line, at + strlen(chain))))
             fail(where, "%s and %s set %s differently: set it in this file to choose", short_name(d->from), short_name(d->other), chain);
-        if (table(d) && !d->other) settled(where, d, chain, text);
+        if (table(d) && !d->other) settled(program, line, where, d, chain, text);
     }
 }
-const char *self_view(const Line *where, const List *lines, const Source *file, const Source *under) {
+const char *self_view(const Program *program, const Line *where, const List *lines, const Source *file, const Source *under) {
     Datum *view = viewed(file, under);
     for (size_t i = 0; i < lines->length; i++) {
         const Line *line = lines->at[i];
-        if (line->source->kernel) settled(where, view, line->source->kernel, line->text);
+        if (line->source->kernel) settled(program, line, where, view, line->source->kernel, line->text);
     }
     return records_of(view);
 }
