@@ -49,9 +49,10 @@ void *plugin_open(const char *source, const char *include) {
     const char *home = kernel_home();
     /* the name covers the C, what it includes and the header it is written against, so a changed kernel compiles again */
     unsigned long long hash = included(source, include, hash_of(contents(form("%s/src/def-phrase.h", home)), hash_of(source, HASH)), 0);
-    const char *folder = cache_folder(), *library = form("%s/hooks-%016llx.so", folder, hash);
+    const char *folder = cache_folder(), *library = form("%s/plugin-%016llx.so", folder, hash);
     if (access(library, R_OK)) {
-        const char *c = form("%s/hooks-%016llx.c", folder, hash), *temporary = form("%s.%d", library, (int)getpid());
+        /* the C and the library are this process's own until they are whole: another may compile the same now */
+        const char *temporary = form("%s.%d", library, (int)getpid()), *c = form("%s.c", temporary);
         FILE *file = fopen(c, "w");
         if (!file || fputs(source, file) < 0 || fclose(file)) fail(NULL, "cannot write %s", c);
         char *arguments[] = {(char *)c_compiler(), "-std=gnu17", "-D_GNU_SOURCE", "-O1", "-w", "-shared", "-fPIC", "-I", (char *)form("%s/src", home), "-I", (char *)include, (char *)c, "-o", (char *)temporary, NULL};
@@ -59,9 +60,11 @@ void *plugin_open(const char *source, const char *include) {
         if (child < 0) fail(NULL, "cannot start the C compiler");
         if (!child) { execvp(arguments[0], arguments); _exit(127); }
         int status;
-        if (waitpid(child, &status, 0) != child || !WIFEXITED(status) || WEXITSTATUS(status)) fail(NULL, "the C of the hooks does not compile");
+        bool made = waitpid(child, &status, 0) == child && WIFEXITED(status) && !WEXITSTATUS(status);
+        if (getenv("DEF_PHRASE_KEEP_C")) rename(c, form("%s/plugin-%016llx.c", folder, hash));
+        else unlink(c);
+        if (!made) unlink(temporary), fail(NULL, "the C of the hooks does not compile");
         if (rename(temporary, library)) fail(NULL, "cannot keep %s", library);
-        if (!getenv("DEF_PHRASE_KEEP_C")) unlink(c);
     }
     void *plugin = dlopen(library, RTLD_NOW | RTLD_LOCAL);
     if (!plugin) fail(NULL, "cannot load the hooks: %s", dlerror());
