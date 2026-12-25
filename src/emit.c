@@ -743,6 +743,28 @@ static const char *signature(Writer *w, Instance *instance) {
     add(&out, "%s)", instance->word->takes || handed ? "" : "void");
     return out.at;
 }
+/* A shared name with a `fixed` line is set by that line alone, to a value nothing can change in place. */
+static void only_fixed(const Scope *scope, const List *statements);
+static void only_fixed_in(const Scope *scope, const Node *node) {
+    if (!node) return;
+    only_fixed(scope, &node->block);
+    for (int i = 0; i < node->length; i++) only_fixed_in(scope, node->at[i]);
+}
+static void only_fixed(const Scope *scope, const List *statements) {
+    for (size_t i = 0; i < statements->length; i++) {
+        const Statement *s = statements->at[i];
+        only_fixed_in(scope, s->node); /* the lines under it first: the error is at the line itself */
+        only_fixed(scope, &s->block);
+        for (size_t n = 0; n < scope->names.length; n++) {
+            const Global *global = global_of(scope, n);
+            if (!global || !global->fixed) continue;
+            const char *name = scope->names.at[n], *slash = strrchr(global->home->path, '/');
+            bool here = s->line->number == global->fixed->number && s->line->source == global->fixed->source;
+            if (!here && node_sets(s->node, n))
+                fail(s->line, "`%s` is set once and for all, at line %d of %s: give this value another name", name, global->fixed->number, slash ? slash + 1 : global->home->path);
+        }
+    }
+}
 static void define(Writer *w, Instance *instance) {
     unsigned changed = changed_places(instance->word);
     for (size_t i = 0; i < instance->body->lines.length; i++)
@@ -927,6 +949,15 @@ char *translate(Program *program) {
     for (size_t i = 1; i < found; i++) {
         Instance *instance = w.types->instances.at[i];
         set_by(&instance->body->scope, &instance->body->lines);
+    }
+    for (size_t i = 0; i < found; i++) {
+        const Instance *instance = w.types->instances.at[i];
+        only_fixed(&instance->body->scope, &instance->body->lines);
+    }
+    for (size_t i = 0; i < program->globals.length; i++) {
+        const Global *global = program->globals.at[i];
+        if (global->fixed && global->kinds & (LIST | TABLE))
+            fail(global->fixed, "`%s` is set once and for all, so it is a number, a text or a truth, and this can be a list or a table: what is in one can change", global->name);
     }
     for (size_t i = 0; i < found; i++) find_last_reads(((Instance *)w.types->instances.at[i])->body);
     for (size_t i = 0; i < program->globals.length; i++) {

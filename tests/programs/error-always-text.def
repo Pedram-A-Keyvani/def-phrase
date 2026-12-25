@@ -1,0 +1,17 @@
+Nor by a word that adds to the text it is given.
+================================================
+
+use lib/languages/def
+use lib/statements
+use lib/forms
+use lib/flags
+use lib/console
+use lib/comparison
+use lib/math
+use lib/lists
+use lib/text
+use lib/joined
+
+name is always "Ann"
+add "a" to the end of name
+say name

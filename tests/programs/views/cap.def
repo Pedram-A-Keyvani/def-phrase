@@ -1,0 +1,8 @@
+A library with a name that is always one value.
+===============================================
+
+use lib/languages/def
+use lib/statements
+use lib/forms
+
+cap is always 17

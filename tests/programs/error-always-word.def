@@ -1,0 +1,24 @@
+Nor in a word, in the lines under another.
+==========================================
+
+use lib/languages/def
+use lib/statements
+use lib/forms
+use lib/flags
+use lib/console
+use lib/comparison
+use lib/math
+use lib/lists
+use lib/text
+use lib/joined
+
+limit is always 17
+
+def raise by STEP
+    if STEP > 0
+        limit is limit + STEP
+    otherwise
+        say "no"
+
+raise by 1
+say limit

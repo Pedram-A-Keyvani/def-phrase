@@ -1,0 +1,10 @@
+Another file takes it by name.
+=============================
+
+use lib/languages/def
+use lib/forms
+use lib/console
+use cap from views/cap
+
+say cap
+say cap

@@ -1,0 +1,21 @@
+Nor by a word that changes the name it is given.
+================================================
+
+use lib/languages/def
+use lib/statements
+use lib/forms
+use lib/flags
+use lib/console
+use lib/comparison
+use lib/math
+use lib/lists
+use lib/text
+use lib/joined
+
+limit is always 17
+
+def[COUNT is changed] COUNT exceeds STEP
+    COUNT is COUNT + STEP
+
+limit exceeds 1
+say limit

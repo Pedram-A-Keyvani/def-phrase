@@ -1,0 +1,16 @@
+A list is not always one value: what is in it can change.
+=========================================================
+
+use lib/languages/def
+use lib/statements
+use lib/forms
+use lib/flags
+use lib/console
+use lib/comparison
+use lib/math
+use lib/lists
+use lib/text
+use lib/joined
+
+primes is always [2, 3, 5]
+say primes

@@ -145,7 +145,7 @@ typedef struct { Tokens words; const char *write, *because; struct Source *home;
  * the kernel does not know is for the language that reads the line. */
 typedef struct { const char *kind, *name; struct Source *home; const char *starts; bool reads_lines; Tokens words; const char *names[8]; List facts; } Declared;
 /* a name that words share while the app runs: one C variable */
-typedef struct { const char *name; struct Source *home; unsigned kinds; int number; bool set_by_words; } Global;
+typedef struct { const char *name; struct Source *home; unsigned kinds; int number; bool set_by_words; const Line *fixed; /* the one line that sets it, as written, or NULL when any may */ } Global;
 Program *load(const char *file, const char *app);
 /* writes every phrase the file's lines are read with: tabbed for a tool, else to be read */
 void list_words(Program *program, bool tabbed);
