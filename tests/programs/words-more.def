@@ -6,7 +6,6 @@ use lib/forms
 use lib/console
 use lib/logic
 use lib/comparison
-use lib/phrases
 use lib/text
 use lib/lists
 use lib/random

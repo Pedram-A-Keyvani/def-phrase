@@ -120,11 +120,22 @@ check find-formula-use "use lib/formulas" "$compiler" find "total is (a + b) * c
 check find-formula-groups "(a + b) × c²" "$compiler" find "total is (a + b) * c squared" finder
 check find-formula-none "no write" sh -c '"$0" find "say a / b" finder | grep -q "^write:" && echo "write listed" || echo "no write"' "$compiler"
 # find reads what a word does too: its comment, and words that mean the same
-check find-meaning "largest of NUMBERS" "$compiler" find "biggest number in a list" finder
-check find-how-many "length of TEXT" "$compiler" find "how many letters" finder
-check find-synonym "TEXT in upper case" "$compiler" find "make text uppercase" finder
+check find-meaning "biggest of NUMBERS" "$compiler" find "biggest number in a list" finder
+check find-meaning-no-rewrite "no write" sh -c '"$0" find "biggest number in a list" finder | grep -q "^write:" && echo "write listed" || echo "no write"' "$compiler"
+check find-how-many "number of letters in TEXT" "$compiler" find "how many letters" finder
+check find-synonym "TEXT in uppercase" "$compiler" find "make text uppercase" finder
+# a synonym of a phrase's word fits the phrase, in a line, in its phrases, and in a plan
+check find-object "an empty object" "$compiler" find "beta is an empty object" finder
+check find-object-phrases "an empty object" "$compiler" find "an empty object" finder
+check find-object-map "an empty map" "$compiler" find "beta is an empty map" finder
+check find-object-collection "an empty collection" "$compiler" find "beta is an empty collection" finder
+check plan-object-collection "beta is an empty collection" "$compiler" plan "beta is an empty collection" finder
+check find-object-string "an empty string" "$compiler" find "beta is an empty string" finder
+check find-object-not-short "no empty rewrite" sh -c '"$0" find "beta is an empty object" finder | grep -q "^    beta is empty" && echo "empty rewrite offered" || echo "no empty rewrite"' "$compiler"
+check plan-object "beta is an empty object" "$compiler" plan "beta is an empty object" finder
+check plan-object-json "beta is an empty object" sh -c '"$0" plan --json "beta is an empty object" finder | python3 -c "import json, sys; d = json.load(sys.stdin); print(\" \".join(l[\"line\"] for s in d[\"steps\"] for l in s[\"lines\"]))"' "$compiler"
 # for an editor or a program: find and problems as JSON
-check find-json "ok" sh -c '"$0" find --json "biggest number in a list" finder | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if any(p[\"phrase\"] == \"largest of NUMBERS\" for part in d[\"parts\"] for p in part[\"phrases\"]) else d)"' "$compiler"
+check find-json "ok" sh -c '"$0" find --json "biggest number in a list" finder | python3 -c "import json, sys; d = json.load(sys.stdin); assert d[\"query\"] == \"biggest number in a list\" and d[\"write\"] == []; assert any(p[\"phrase\"] == \"biggest of NUMBERS\" and p[\"use\"] == \"use lib/lists\" for part in d[\"parts\"] for p in part[\"phrases\"]); print(\"ok\")"' "$compiler"
 check find-json-none '"parts": []' "$compiler" find --json "zzzz qqqq" finder
 # the standard find index of each library package: aliases enrich find, and `index --write` keeps them
 check find-index-file "text of file PATH" "$compiler" find "open a file" finder
