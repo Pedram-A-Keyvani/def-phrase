@@ -1,0 +1,53 @@
+# The compiler and the library, built and tested on a Mac: Actions > Mac > Run workflow.
+# Started by hand, on main or another branch; it changes nothing and a release does not wait for it.
+name: Mac
+on:
+  workflow_dispatch:
+    inputs:
+      library:
+        description: The branch of def-phrase-lib to test with
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: def-phrase
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ github.repository_owner }}/def-phrase-lib
+          ref: ${{ inputs.library }}
+          path: def-phrase-lib
+          persist-credentials: false
+      # a checkout writes files in any order, and an index older than a .def file is refused
+      - run: touch def-phrase-lib/find.index
+      - name: The Mac and its C compiler
+        run: sw_vers; uname -m; cc --version
+      # a warning only this C compiler gives is shown, and does not stop the rest; every error is, not the first alone
+      - name: Build
+        id: build
+        run: make -C def-phrase CFLAGS="-std=gnu17 -O2 -Wall -Wextra -ferror-limit=0"
+      # each of these runs even when one before it failed, so that one run tells everything
+      - name: One program
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: def-phrase/tests/programs
+        run: ../../def-phrase run always.def
+      - name: The test programs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: def-phrase
+        run: sh tests/run.sh
+      - name: The packages
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: def-phrase
+        run: sh tests/libs.sh
+      - name: The library's examples
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: def-phrase
+        run: python3 tests/examples.py

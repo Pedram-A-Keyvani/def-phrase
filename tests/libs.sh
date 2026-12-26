@@ -147,7 +147,7 @@ cp -r "$lib" badlib && rm -rf badlib/.git
 mkdir -p badapp
 printf 'start bad.def\nneeds %s v0.1.0 as lib\nreplace %s => ../badlib\n' "$LIB" "$LIB" > badapp/package.txt
 printf 'use lib/languages/def\nuse lib/console\n\nsay 1\n' > badapp/bad.def
-touch -d 'now + 10 seconds' badlib/math.def
+python3 -c 'import os, time; os.utime("badlib/math.def", (time.time() + 10,) * 2)'
 check find-index-stale "is older than" "$compiler" find "open a file" badapp
 touch badlib/math.def
 check index-rewrite "wrote" "$compiler" index --write badapp
