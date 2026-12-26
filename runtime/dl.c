@@ -59,11 +59,11 @@ static void part_free(dl_text t) { free(t); }
 static dl_text spare; /* chained through `owner` */
 static dl_text part_new(void) {
     if (!spare) {
-        enum { DL_MANY = 1 << 16 }; /* 2 MB, in the places huge pages make the splitting faster */
-        struct dl_text_object *block = aligned_alloc((size_t)2 << 20, DL_MANY * sizeof *block);
+        enum { DL_PARTS = 2 << 20, DL_MANY = DL_PARTS / sizeof(struct dl_text_object) }; /* one huge page, where there are some: they make the splitting faster */
+        struct dl_text_object *block = aligned_alloc(DL_PARTS, DL_PARTS); /* the size is a multiple of the alignment: some systems give nothing otherwise */
         if (!block) dl_error(NULL, "out of memory");
 #ifdef MADV_HUGEPAGE
-        madvise(block, DL_MANY * sizeof *block, MADV_HUGEPAGE);
+        madvise(block, DL_PARTS, MADV_HUGEPAGE);
 #endif
         for (int i = 0; i < DL_MANY; i++) block[i].owner = spare, spare = &block[i];
     }

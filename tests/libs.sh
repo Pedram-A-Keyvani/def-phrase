@@ -5,7 +5,7 @@ cd "$(dirname "$0")" || exit 1
 compiler=$(cd .. && pwd)/def-phrase
 programs=$(pwd)/programs
 lib=$(cd ../../def-phrase-lib && pwd)
-t=$(mktemp -d) || exit 1
+t=$(mktemp -d) && t=$(cd "$t" && pwd -P) || exit 1 # its own path, not one through a link, as /var is on a Mac
 trap 'rm -rf "$t"' EXIT
 export DEF_PHRASE_PKG="$t/cache" GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid \
     GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid \

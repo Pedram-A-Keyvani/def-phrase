@@ -67,7 +67,7 @@ for root, _, names in os.walk(package):
 
 uses = ''.join('use %s/%s\n' % (named, f) for f in sorted(files))
 own_uses = ''.join('use %s\n' % f for f in sorted(files))
-work, inside = tempfile.mkdtemp(), tempfile.mkdtemp(prefix='.examples-', dir=package)
+work, inside = os.path.realpath(tempfile.mkdtemp()), tempfile.mkdtemp(prefix='.examples-', dir=package)
 with open(os.path.join(work, 'package.txt'), 'w') as f:
     f.write('needs example.invalid/checked v0.0.0 as %s\nreplace example.invalid/checked => %s\n' % (named, os.path.relpath(package, work)))
 
