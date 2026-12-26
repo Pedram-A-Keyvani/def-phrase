@@ -1,7 +1,8 @@
 a file of the folder figures/: a square
 =======================================
 
-use lib/languages/def
-
 def a square
     "a square"
+
+resources
+    lib/languages/def

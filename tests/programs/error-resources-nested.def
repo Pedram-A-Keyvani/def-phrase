@@ -1,0 +1,8 @@
+A name under `resources` has nothing under it.
+==============================================
+
+say 1
+
+resources
+    lib
+        console

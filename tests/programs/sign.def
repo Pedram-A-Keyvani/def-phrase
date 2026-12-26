@@ -1,12 +1,13 @@
 the sign of a number, chosen by `if ... otherwise`
 ==================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/comparison
-
 def sign of A0
     "less" if A0 < 0 otherwise "more" if A0 > 0 otherwise "none"
 
 say sign of -4
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/comparison

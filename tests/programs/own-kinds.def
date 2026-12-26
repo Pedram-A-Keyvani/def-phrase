@@ -1,12 +1,6 @@
 a word given values of several kinds, each with C of its own
 ============================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/comparison
-use lib/math
-
 def kind of A0
     "small" if A0 < 10 otherwise "big"
 
@@ -27,3 +21,10 @@ y is y / 2
 say y + 1
 z is 5 if x > 3 otherwise "none"
 say z
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/comparison
+    lib/math

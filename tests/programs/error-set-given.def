@@ -1,10 +1,11 @@
 a word that sets what it was given
 ==================================
 
-use lib/languages/def
-use lib/forms
-
 def f A0
     A0 is 2
 
 f 1
+
+resources
+    lib/languages/def
+    lib/forms

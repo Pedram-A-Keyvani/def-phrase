@@ -1,11 +1,13 @@
 Two used files change one word differently.
 ===========================================
-use lib/languages/def
-use views/word
-use views/tight
-use views/tighter
-use lib/forms
-use lib/console
 
 x is 1
 x named
+
+resources
+    lib/languages/def
+    views/word
+    views/tight
+    views/tighter
+    lib/forms
+    lib/console

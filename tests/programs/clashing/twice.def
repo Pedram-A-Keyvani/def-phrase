@@ -1,4 +1,5 @@
 the file twice.def, beside a folder of the same name
 ====================================================
 
-use lib/languages/def
+resources
+    lib/languages/def

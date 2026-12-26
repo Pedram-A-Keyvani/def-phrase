@@ -1,6 +1,8 @@
 a name nothing sets, and no word has
 ====================================
-use lib/languages/def
-use lib/console
-use lib/math
 say total + 1
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math

@@ -1,9 +1,11 @@
 `:` is a word of a phrase like any other
 ========================================
-use lib/languages/def
-use lib/console
 
 def ask: QUESTION
     QUESTION
 
 say ask: 1
+
+resources
+    lib/languages/def
+    lib/console

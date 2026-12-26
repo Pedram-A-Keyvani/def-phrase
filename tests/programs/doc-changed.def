@@ -1,15 +1,16 @@
 KERNEL.md: a def whose place is changed
 =======================================
 
-use lib/languages/def
-use lib/forms
-use lib/flags
-use lib/console
-use lib/math
-
 def[ITEM is changed] ITEM exceeds STEP
     ITEM is ITEM + STEP
 
 x is 5
 x exceeds 3
 say x
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/flags
+    lib/console
+    lib/math

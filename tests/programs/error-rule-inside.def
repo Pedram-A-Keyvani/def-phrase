@@ -1,12 +1,13 @@
 `when` inside brackets
 ======================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/comparison
-
 def f N
     say (1 when N = 1)
     2
 say f 1
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/comparison

@@ -5,16 +5,17 @@ umbrella for languages: it has no words of its own. The words, and even the lang
 that programs are written in, come from libraries. The examples use one called `lib`.
 
 ```
-use lib/languages/def
-use lib/console
-use lib/math
-
 Two times NUMBER.
 -----------------
 def double NUMBER
     NUMBER * 2
 
 say double 21
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math
 ```
 
 It says 42. A comment is plain lines with `---` under them, or `===` under what the file is.
@@ -74,14 +75,14 @@ Step 2 is what makes the app fast, and it is the same for every language.
 
 ## Guidelines
 
-1. **A file sees what it uses.** A file reads its own words and the words of the files it `use`s,
-   not what those files use in turn. That goes for languages too: a program written in def-phrase
-   says `use lib/languages/def`, even when its other libraries use it already. Name the one
+1. **A file sees what it uses.** A file reads its own words and the words of its `resources`, the files it
+   names at its end, not what those files use in turn. That goes for languages too: a program written in
+   def-phrase names `lib/languages/def`, even when its other libraries use it already. Name the one
    language file you write with: `lib/languages/def`, `lib/languages/machine`, not the whole folder.
-   Two files may use each other, and each sees all the other's words; a name one shares
-   (`use NAME from FILE`) is there only from its line on, and a file does not use itself.
+   Two files may use each other, and each sees all the other's words; but neither can take a
+   name the other shares (`NAME from FILE`), and a file does not use itself.
 2. **Every word comes from a library.** `def`, `say`, `is` and `+` are all library words.
-3. **The kernel knows six words:** `use`, and the five entries that libraries are written with:
+3. **The kernel knows six words:** `resources`, and the five entries that libraries are written with:
    `language`, `modifier`, `statement`, `flag` and `mistake` ([KERNEL.md](KERNEL.md)).
 4. **C is the one body the kernel reads itself**, because C is what it writes. Any other body is
    read by a language.
@@ -135,7 +136,7 @@ needs github.com/Pedram-A-Keyvani/def-phrase-lib v0.11.0 as lib
 - `index FILE` names a library's standard find index (the default is `find.index`). The language
   `def` reads it to rank suggestions in `find`, `plan` and the editor; `def-phrase index --write`
   writes it. See `def-phrase-lib/languages/def/INDEX.md`.
-- `needs ADDRESS VERSION as NAME` lets the app write `use NAME/FILE`, like `use lib/math`.
+- `needs ADDRESS VERSION as NAME` lets the app name `NAME/FILE` under `resources`, like `lib/math`.
 - `replace ADDRESS => FOLDER` uses a folder instead, to work on a package.
 - `package.sum` records the exact versions used. Keep it with the app.
 - Packages are kept in `~/.def-phrase/pkg`. `run` and `build` never download anything.
@@ -151,7 +152,7 @@ needs github.com/Pedram-A-Keyvani/def-phrase-lib v0.11.0 as lib
 
 | Folder | Holds |
 |---|---|
-| `src/` | the kernel: lines, `use`, entries and hooks, the tree, kinds, C |
+| `src/` | the kernel: lines, `resources`, entries and hooks, the tree, kinds, C |
 | `runtime/` | what every app carries: values, memory, errors |
 | `tests/` | programs with the output they must give |
 

@@ -1,10 +1,6 @@
 A hook can try something in the compiler: an error only ends the try, and nothing it did is left.
 =================================================================================================
 
-use lib/languages/def
-use lib/statements
-use lib/console
-
 c for hooks
     static int count;
     static const char *spoil(void *given) {
@@ -31,3 +27,8 @@ statement try it
 
 try it
 say "nothing is left"
+
+resources
+    lib/languages/def
+    lib/statements
+    lib/console

@@ -2,16 +2,6 @@ a language of the program's own, with its hook in def-phrase. Setting facts the 
 itself; reading `self` runs while compiling, like a modifier in def-phrase.
 ===========================================================================================
 
-use lib/languages/def
-use lib/flags
-use lib/console
-use lib/forms
-use lib/math
-use lib/joined
-use lib/tables
-use lib/logic
-use lib/kernel as self
-
 language describe
     hook define WORD
         WORD["reads"] is "def"
@@ -43,3 +33,14 @@ x named
 x shouted
 say x
 say 4 LOUDLY
+
+resources
+    lib/languages/def
+    lib/flags
+    lib/console
+    lib/forms
+    lib/math
+    lib/joined
+    lib/tables
+    lib/logic
+    lib/kernel as self

@@ -1,9 +1,10 @@
-a line that may mean a word of another library: it says which `use`
+a line that may mean a word of another library: it says which resource
 ===================================================================
-
-use lib/languages/def
-use lib/console
-use lib/forms
 
 names is ["ann", "bo"]
 say the names joined with a comma
+
+resources
+    lib/languages/def
+    lib/console
+    lib/forms

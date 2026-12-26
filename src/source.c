@@ -35,21 +35,22 @@ static void json_text(const char *text) {
     putchar('"');
 }
 
-/* a record, tab between its fields: file, line, message, and the `use` lines that would fix it, apart by |.
- * The fix is what a message that says it cannot read the line without `use X` names. */
-/* whether a message says which `use` lines would fix it */
+/* a record, tab between its fields: file, line, message, and the resources that would fix it, apart by |.
+ * They are what a message that says it cannot read the line without `the resource X` names. */
+#define RESOURCE "the resource `"
+/* whether a message says which resources would fix it */
 static bool asks_use(const char *message) {
-    return !strncmp(message, "cannot read this line without ", 30) || strstr(message, ", which this file does not use: `use ") ||
+    return !strncmp(message, "cannot read this line without ", 30) || strstr(message, ", which this file does not use: it needs the resource `") ||
            strstr(message, "and no word this file uses has it"); /* `say`, a word of lib/console */
 }
 static void problem(const Line *line, const char *message) {
     Text fixes = {0};
     if (asks_use(message))
-        for (const char *s = strchr(message, '`'); s; s = strchr(s, '`')) {
-            const char *end = strchr(s + 1, '`');
+        for (const char *s = strstr(message, RESOURCE); s; s = strstr(s, RESOURCE)) {
+            s += strlen(RESOURCE);
+            const char *end = strchr(s, '`');
             if (!end) break;
-            if (!strncmp(s + 1, "use ", 4)) add(&fixes, "%s%.*s", fixes.length ? "|" : "", (int)(end - s - 1), s + 1);
-            s = end + 1;
+            add(&fixes, "%s%.*s", fixes.length ? "|" : "", (int)(end - s), s);
         }
     if (as_json) { /* [{"file", "line", "text", "message", "uses", "column", "letters", "note", "rewrites"}]: the line is 0 when the error is in no line */
         fputs("[{\"file\": ", stdout), json_text(line ? line->file : "");
@@ -295,12 +296,13 @@ Tokens tokens_of(const Line *line, const char *text) {
     return tokens;
 }
 
-/* the `use X` lines named in backticks in TEXT, added to USES once each */
+/* the resources named in TEXT, `the resource X`, added to USES once each */
 static void uses_named(const char *text, List *uses) {
-    for (const char *s = strstr(text, "`use "); s; s = strstr(s + 1, "`use ")) {
-        const char *end = strchr(s + 1, '`');
+    for (const char *s = strstr(text, RESOURCE); s; s = strstr(s, RESOURCE)) {
+        s += strlen(RESOURCE);
+        const char *end = strchr(s, '`');
         if (!end) break;
-        const char *use = copy(s + 1, end - s - 1);
+        const char *use = copy(s, end - s);
         bool again = false;
         for (size_t i = 0; i < uses->length; i++) again |= !strcmp(uses->at[i], use);
         if (!again) push(uses, (void *)use);
@@ -308,8 +310,8 @@ static void uses_named(const char *text, List *uses) {
     }
 }
 
-/* What else FILE needs, when a line of it cannot be read without the `use` lines SAID names: the
- * file is read again with them added after its own, by this compiler in another process, until no
+/* What else FILE needs, when a line of it cannot be read without the resources SAID names: the
+ * file is read again with them added at its end, by this compiler in another process, until no
  * line asks for another. One build tells them all, not one a build. "" when there are none; it runs
  * only when a build has failed already. */
 const char *more_uses(const char *file, int number, const char *said) {
@@ -324,29 +326,10 @@ const char *more_uses(const char *file, int number, const char *said) {
     const char *slash = strrchr(file, '/');
     const char *trial = form("%s.def", own(slash ? form("%.*s.%s-uses", (int)(slash - file + 1), file, slash + 1) : form(".%s-uses", file)));
     for (int round = 0; round < 16; round++) {
-        /* the file with the `use` lines found, after its last `use` (else after what the file is, over ===) */
-        List lines = {0};
-        for (const char *s = text; *s;) { /* every line, the empty ones too */
-            const char *end = strchr(s, '\n');
-            if (!end) end = s + strlen(s);
-            push(&lines, copy(s, end - s));
-            s = *end ? end + 1 : end;
-        }
-        size_t at = 0, last = 0;
-        bool any = false;
-        for (size_t i = 0; i < lines.length; i++)
-            if (!strncmp(lines.at[i], "use ", 4)) last = i + 1, any = true;
-        if (any) at = last;
-        else
-            for (size_t i = 0; i < lines.length; i++)
-                if (marks_line(lines.at[i]) == '=') at = i + 1;
         FILE *out = fopen(trial, "wb");
         if (!out) return "";
-        for (size_t i = 0; i < lines.length; i++) {
-            if (i == at) for (size_t u = 0; u < uses.length; u++) fprintf(out, "%s\n", (char *)uses.at[u]);
-            fprintf(out, "%s\n", (char *)lines.at[i]);
-        }
-        if (at >= lines.length) for (size_t u = 0; u < uses.length; u++) fprintf(out, "%s\n", (char *)uses.at[u]);
+        fprintf(out, "%s\n\nresources\n", text);
+        for (size_t u = 0; u < uses.length; u++) fprintf(out, "    %s\n", (char *)uses.at[u]);
         fclose(out);
         /* `def-phrase problems` of it, by this same compiler */
         List ask = {0};
@@ -357,8 +340,8 @@ const char *more_uses(const char *file, int number, const char *said) {
         environment("DEF_PHRASE_ONE_USE", NULL);
         size_t before = uses.length;
         const char *message = strchr(said_there, '\t');
-        int there = message ? atoi(message + 1) : 0; /* the line that failed is wrong for more than a `use` */
-        if (there == number + (number - 1 >= (int)at ? (int)uses.length : 0)) break;
+        int there = message ? atoi(message + 1) : 0; /* the line that failed is wrong for more than a resource */
+        if (there == number) break;
         if (message) message = strchr(message + 1, '\t');
         if (message && asks_use(message + 1)) uses_named(message + 1, &uses);
         if (uses.length == before) break;
@@ -366,6 +349,6 @@ const char *more_uses(const char *file, int number, const char *said) {
     remove(trial);
     Text more = {0};
     for (size_t u = first; u < uses.length; u++)
-        add(&more, "%s`%s`", u == first ? "" : u + 1 == uses.length ? " and " : ", ", (char *)uses.at[u]);
+        add(&more, "%sthe resource `%s`", u == first ? "" : u + 1 == uses.length ? " and " : ", ", (char *)uses.at[u]);
     return more.at ? more.at : "";
 }

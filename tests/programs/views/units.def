@@ -1,13 +1,6 @@
 a library of units in self, and a word that uses them while compiling
 =====================================================================
 
-use lib/languages/def
-use lib/kernel as self
-use lib/forms
-use lib/tables
-use lib/math
-use lib/flags
-
 self["units"] is a new table
 self["units"]["km"] is 1000
 
@@ -16,3 +9,11 @@ def[UNIT is its name] AMOUNT UNIT in meters
 
 def a kilometer
     1 km in meters
+
+resources
+    lib/languages/def
+    lib/kernel as self
+    lib/forms
+    lib/tables
+    lib/math
+    lib/flags

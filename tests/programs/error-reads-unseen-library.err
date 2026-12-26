@@ -1,2 +1,2 @@
-error-reads-unseen-library.def, line 8: recipe.def, where `recipe` is written, does not see the language `def` that reads the body: it needs `use lib/languages/def`
+error-reads-unseen-library.def, line 4: recipe.def, where `recipe` is written, does not see the language `def` that reads the body: it needs the resource `lib/languages/def`
     recipe double NUMBER

@@ -1,11 +1,6 @@
 Lines may be indented with tabs, or a tab and then spaces: a line is under the one above
 when its indentation starts with that line's and goes on.
 ========================================================================================
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/comparison
-use lib/joined
 
 def greet NAME
 	say "hi " NAME
@@ -16,3 +11,10 @@ def greet NAME
 
 greet "a"
 greet "x"
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/comparison
+    lib/joined

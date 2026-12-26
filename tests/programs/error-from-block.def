@@ -1,10 +1,11 @@
 `from lib/math:` with no lines under it
 =======================================
 
-use lib/languages/def
-use lib/console
-use lib/math
-use lib/statements
-
 from lib/math:
 say 2 + 5
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math
+    lib/statements

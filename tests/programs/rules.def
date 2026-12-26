@@ -1,17 +1,6 @@
 `finish with` and `when`: what ends a word, and what is worked out only when it does
 ====================================================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/comparison
-use lib/logic
-use lib/math
-use lib/text
-use lib/lists
-use lib/tables
-use lib/joined
-
 finish with: the first that runs gives the word's value, and the word ends there
 --------------------------------------------------------------------------------
 def size of N
@@ -85,3 +74,15 @@ checked "hello"
 say checked "hi"
 say counted ["a", "b", "c"]
 say counted ["a"]
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/comparison
+    lib/logic
+    lib/math
+    lib/text
+    lib/lists
+    lib/tables
+    lib/joined

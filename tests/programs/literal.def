@@ -1,12 +1,6 @@
 `[literal ...]`: words in capitals that are part of the phrase
 ==============================================================
 
-use lib/flags
-use lib/languages/def
-use lib/console
-use lib/joined
-use lib/comparison
-
 def[literal HTML] VALUE as paragraph HTML
     "<p>" VALUE "</p>"
 
@@ -20,3 +14,10 @@ say "hi" as paragraph HTML
 say JSON from URL "x"
 say ID > of 5
 say ID < of 5
+
+resources
+    lib/flags
+    lib/languages/def
+    lib/console
+    lib/joined
+    lib/comparison

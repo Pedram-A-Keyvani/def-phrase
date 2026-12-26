@@ -2,11 +2,6 @@ A comment is plain lines with --- under them, or === under what the file is. Thr
 enough.
 ===
 
-use lib/languages/def
-use lib/console
-use lib/math
-use lib/forms
-
 Two times N.
 Example: twice 3
          → 6
@@ -24,3 +19,9 @@ for each n in [1, 2]
     in indented lines too, as long as an empty line or a line less indented is over it
     ----------------------------------------------------------------------------------
     say n
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math
+    lib/forms

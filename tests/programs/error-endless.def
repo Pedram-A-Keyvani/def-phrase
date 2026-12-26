@@ -1,10 +1,11 @@
 a word that calls itself without end
 ====================================
 
-use lib/languages/def
-use lib/console
-
 def f A0
     f A0
 
 f 1
+
+resources
+    lib/languages/def
+    lib/console

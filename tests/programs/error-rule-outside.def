@@ -1,10 +1,11 @@
 `finish with` outside a word
 ============================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/comparison
-
 x is 1
 finish with "one" when x = 1
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/comparison

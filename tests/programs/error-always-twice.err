@@ -1,2 +1,2 @@
-error-always-twice.def, line 16: `limit` is always something else already, at line 15
+error-always-twice.def, line 5: `limit` is always something else already, at line 4
     limit is always 18

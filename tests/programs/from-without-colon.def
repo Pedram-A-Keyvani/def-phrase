@@ -1,10 +1,5 @@
 `from NAME` takes the lines under it, with or without a colon.
 ==============================================================
-use lib/console
-use lib/languages/def
-use lib/joined
-use lib/math
-use lib/statements
 
 def LEFT + RIGHT
     LEFT "" RIGHT
@@ -15,3 +10,10 @@ from lib/math
     say 1 + 2
 from lib/math:
     say 3 + 4
+
+resources
+    lib/console
+    lib/languages/def
+    lib/joined
+    lib/math
+    lib/statements

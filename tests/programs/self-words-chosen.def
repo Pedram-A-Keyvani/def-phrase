@@ -1,17 +1,19 @@
 Changing it in this file chooses.
 =================================
-use lib/languages/def
-use views/word
-use views/tight
-use views/tighter
-use lib/kernel as self
-use lib/forms
-use lib/tables
-use lib/logic
-use lib/console
 
 self["words"]["NAME named"]["has its name"] is "NAME"
 
 x is 1
 x named
 say x
+
+resources
+    lib/languages/def
+    views/word
+    views/tight
+    views/tighter
+    lib/kernel as self
+    lib/forms
+    lib/tables
+    lib/logic
+    lib/console

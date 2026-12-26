@@ -1,11 +1,12 @@
 a library that makes `NAME named` name what it gives
 ====================================================
 
-use lib/languages/def
-use views/word
-use lib/kernel as self
-use lib/forms
-use lib/tables
-use lib/logic
-
 self["words"]["NAME named"]["has its name"] is "NAME"
+
+resources
+    lib/languages/def
+    views/word
+    lib/kernel as self
+    lib/forms
+    lib/tables
+    lib/logic

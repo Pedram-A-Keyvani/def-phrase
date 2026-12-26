@@ -1,13 +1,6 @@
 words that call words, and a word that calls itself
 ===================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/joined
-use lib/comparison
-use lib/math
-
 def shout A0
     say A0 "!"
 
@@ -20,3 +13,11 @@ def down A0
     next is A0 - 1
     0 if A0 = 0 otherwise 1 + down next
 say down 5000
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/joined
+    lib/comparison
+    lib/math

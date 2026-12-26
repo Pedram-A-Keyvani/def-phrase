@@ -1,4 +1,4 @@
-a def in a file with no `use lib/languages/def`
+a def in a file with no resource `lib/languages/def`
 ===============================================
 
 def double A0

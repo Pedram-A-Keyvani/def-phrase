@@ -1,11 +1,12 @@
 a library that takes the shared name and changes it
 ===================================================
 
-use lib/languages/def
-use lib/forms
-use lib/math
-use a_var from a
-
 def this_is_shared
     a_var is a_var + 4
     a_var
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/math
+    a_var from a

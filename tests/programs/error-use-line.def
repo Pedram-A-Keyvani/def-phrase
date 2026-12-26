@@ -1,0 +1,5 @@
+A file says what it uses under `resources`, with no `use`.
+==========================================================
+use lib/languages/def
+
+say 1

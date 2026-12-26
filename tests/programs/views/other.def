@@ -1,8 +1,9 @@
 another library with a shared name `visits`
 ===========================================
 
-use lib/languages/def
-use lib/statements
-use lib/forms
-
 shared visits is 1
+
+resources
+    lib/languages/def
+    lib/statements
+    lib/forms

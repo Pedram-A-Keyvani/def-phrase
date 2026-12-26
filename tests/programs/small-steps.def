@@ -1,14 +1,6 @@
 counts that go up or down by one: C's + and - with no check
 ===========================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/comparison
-use lib/logic
-use lib/math
-use lib/text
-
 def letters in TEXT
     count is 0
     place is 1
@@ -30,3 +22,12 @@ def down from START
 say letters in "wéwé€"
 say down from 3
 say down from -5
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/comparison
+    lib/logic
+    lib/math
+    lib/text

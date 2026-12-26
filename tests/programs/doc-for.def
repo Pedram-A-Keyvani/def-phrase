@@ -1,13 +1,14 @@
 KERNEL.md: `[for NAME in [...]]`, one word for each item
 ========================================================
 
-use lib/languages/def
-use lib/flags
-use lib/console
-use lib/math
-
 def[for UNIT SIZE in [km 1000, cm 0.01]] AMOUNT UNIT in meters
     AMOUNT * SIZE
 
 say 5 km in meters
 say 250 cm in meters
+
+resources
+    lib/languages/def
+    lib/flags
+    lib/console
+    lib/math

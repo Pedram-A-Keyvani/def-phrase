@@ -1,7 +1,8 @@
 a name no line sets and no word has
 ===================================
 
-use lib/languages/def
-use lib/console
-
 say nothing here
+
+resources
+    lib/languages/def
+    lib/console

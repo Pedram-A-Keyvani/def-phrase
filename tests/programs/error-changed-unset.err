@@ -1,2 +1,2 @@
-error-changed-unset.def, line 13: ITEM is changed, but no line sets it
+error-changed-unset.def, line 4: ITEM is changed, but no line sets it
     def[ITEM is changed] ITEM exceeds STEP

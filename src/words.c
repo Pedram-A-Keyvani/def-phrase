@@ -1,4 +1,4 @@
-/* Loading: `use`, and the words libraries define. The kernel reads `use` and the five words that
+/* Loading: `resources`, and the words libraries define. The kernel reads `resources` and the five words that
  * declare an entry (`language`, `modifier`, `statement`, `flag`, `mistake`); every other word of a line is an
  * entry some library declared, and what it does is the C of its hooks. A word defined earlier is
  * looser: a line is split by it first. */
@@ -316,7 +316,7 @@ static bool uses(const Source *from, const Source *home) {
 static bool reaches(const Entry *entry, const Line *line) {
     return !line || uses(line->source, entry->home) || (line->also && uses(line->also, entry->home));
 }
-/* what a file at `from` writes to `use` the file `path`: a file of its own package by its place in
+/* what a file at `from` writes under `resources` for the file `path`: a file of its own package by its place in
  * the package (a folder gives its name), one of another package by that package's name first */
 static const char *use_of(const char *from, const char *path, bool file) {
     const Package *in = package_of(path), *where = package_of(from);
@@ -335,7 +335,7 @@ static const char *use_file(const char *from, const char *path) { return use_of(
 static _Noreturn void unused(const Line *line, const Entry *entry) {
     /* a language by its own file: `lib/languages/def`, not all of lib/languages */
     const char *file = entry->home->path, *use = strcmp(entry->kind, "language") ? use_name(line->file, file) : use_file(line->file, file);
-    const char *needed = form("`use %s`", use), *more = more_uses(line->file, line->number, needed);
+    const char *needed = form("the resource `%s`", use), *more = more_uses(line->file, line->number, needed);
     fail(line, "cannot read this line without %s%s%s", needed, *more ? "; the file also needs " : "", more);
 }
 
@@ -499,12 +499,12 @@ static List named(const Line *line, const char *name) {
 static void use(Loading *loading, Line *line, const char *name) {
     Tokens written = tokens_of(line, name); /* without a comment at its end */
     if (written.length) name = copy(name, written.at[written.length - 1].at + written.at[written.length - 1].length);
-    /* `use NAME from FILE`, `use NAME as OTHER from FILE`: one shared name of the file, no words */
+    /* `NAME from FILE`, `NAME as OTHER from FILE`: one shared name of the file, no words */
     const char *from = strstr(name, " from ");
     if (from) {
         Tokens said = tokens_of(line, copy(name, from - name));
         bool renamed = said.length == 3 && !strcmp(said.at[1].text, "as");
-        if (said.length != 1 && !renamed) fail(line, "write `use NAME from FILE` or `use NAME as OTHER from FILE`");
+        if (said.length != 1 && !renamed) fail(line, "write `NAME from FILE` or `NAME as OTHER from FILE`");
         const char *wanted = said.at[0].text, *as = said.at[renamed ? 2 : 0].text, *file = from + strlen(" from ");
         List files = named(line, file);
         Global *found = NULL;
@@ -516,33 +516,33 @@ static void use(Loading *loading, Line *line, const char *name) {
                     if (found && found != global) fail(line, "%s shares `%s` twice", file, wanted);
                     found = global;
                 }
-                if (global->home == line->source && !strcmp(global->name, as)) fail(line, "this file shares a `%s` already: write `use %s as OTHER from %s`", as, wanted, file);
+                if (global->home == line->source && !strcmp(global->name, as)) fail(line, "this file shares a `%s` already: write `%s as OTHER from %s`", as, wanted, file);
             }
         }
-        for (size_t f = 0; !found && f < files.length; f++) { /* a file that uses this one back, read only up to its `use` */
+        for (size_t f = 0; !found && f < files.length; f++) { /* a file that uses this one back: its resources are read, its lines not yet */
             const Source *source = load_file(loading, files.at[f], false);
             if (!source->read && source->using)
-                fail(line, "%s and this file use each other, and %s is read only up to its line %d, `%s`, which reads this file: share `%s` above that line, or use this file below it",
-                     file, file, source->using->number, source->using->text, wanted);
+                fail(line, "%s and this file use each other (its line %d, `%s`), so neither can take a name the other shares: share `%s` in a file of its own, which both use",
+                     file, source->using->number, source->using->text, wanted);
         }
         if (!found) fail(line, "%s shares no `%s`", file, wanted);
         for (size_t t = 0; t < line->source->takes.length; t++) {
             const Take *taken = line->source->takes.at[t];
-            if (!strcmp(taken->name, as) && taken->global != found) fail(line, "`%s` is taken already: write `use %s as OTHER from %s`", as, wanted, file);
+            if (!strcmp(taken->name, as) && taken->global != found) fail(line, "`%s` is taken already: write `%s as OTHER from %s`", as, wanted, file);
         }
         Take *made = take(sizeof *made);
         *made = (Take){as, found};
         push(&line->source->takes, made);
         return;
     }
-    /* `use PACKAGE/kernel`, `use PACKAGE/kernel as NAME`: the file reaches the kernel by that name */
+    /* `PACKAGE/kernel`, `PACKAGE/kernel as NAME`: the file reaches the kernel by that name */
     const char *called = NULL, *target = name, *as_at = strstr(name, " as ");
     if (as_at) target = copy(name, as_at - name), called = as_at + 4;
     const char *last = strrchr(target, '/');
     if (!strcmp(last ? last + 1 : target, "kernel")) {
         const char *as = called ? called : "kernel";
         for (const char *c = as; *c; c++)
-            if (!is_name_char(*c)) fail(line, "write `use .../kernel` or `use .../kernel as NAME`, with one word for NAME");
+            if (!is_name_char(*c)) fail(line, "write `.../kernel` or `.../kernel as NAME`, with one word for NAME");
         line->source->kernel = as;
         List files = named(line, target);
         for (size_t f = 0; f < files.length; f++) push(&line->source->uses, load_file(loading, files.at[f], false));
@@ -941,7 +941,7 @@ static void run_def_hook(Loading *loading, Slot *slot, Hook *hook) {
     }
     const char *kernel = slot->code->source->kernel;
     if (!hook->word) fail(slot->code, "a statement's hook in def-phrase only sets facts, like `%s[\"shared c\"] is true`", slot->name);
-    if (!kernel) fail(slot->code, "a hook that does more than set facts runs while compiling: its file needs `use kernel`");
+    if (!kernel) fail(slot->code, "a hook that does more than set facts runs while compiling: its file needs the resource `kernel`");
     List body = {0};
     for (size_t i = 0; i < lines->length; i++) {
         Line *line = lines->at[i];
@@ -1095,6 +1095,31 @@ static void translate_body(Word *word, const Entry *language) {
     each_line(&lines, word->line->source, word->line->number, language->home);
     word->line->below = lines;
 }
+/* `resources`, a line of its own with a name on each line under it, is what the file uses. It is read
+ * before the other lines wherever it stands, so a page can end with it. */
+static List resources_of(List *lines) {
+    List named = {0}, rest = {0};
+    for (size_t i = 0; i < lines->length; i++) {
+        const Line *line = lines->at[i];
+        if (strcmp(line->text, "resources")) { push(&rest, lines->at[i]); continue; }
+        if (!line->below.length) fail(line, "nothing is under `resources`: write what the file uses there, a name on each line, like `lib/math`");
+        for (size_t b = 0; b < line->below.length; b++) {
+            const Line *one = line->below.at[b];
+            const char *name;
+            if (starts(one->text, "use", &name)) fail(one, "a line under `resources` is only the name: `%s`", name);
+            if (one->below.length) fail(one->below.at[0], "a line under `resources` is one name, with nothing under it");
+            push(&named, line->below.at[b]);
+        }
+    }
+    *lines = rest;
+    return named;
+}
+/* `use lib/math`, as it was written before there was `resources` */
+static void no_use(const Line *line, bool is_program) {
+    const char *name;
+    if (!starts(line->text, "use", &name) || (is_program && !strchr(copy(name, strcspn(name, " ")), '/') && !strstr(name, " from "))) return;
+    fail(line, "what a file uses is under `resources`, at its end: a line `resources`, and `%s` indented under it", name);
+}
 static Source *load_file(Loading *loading, const char *path, bool is_program) {
     const char *whole = real_path(path); /* one file, however it is reached */
     for (size_t i = 0; i < loading->loaded.length; i++)
@@ -1104,6 +1129,12 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
     push(&loading->loaded, source);
     List lines = read_file(path);
     set_source(&lines, source);
+    List resources = resources_of(&lines);
+    for (size_t i = 0; i < resources.length; i++) {
+        const Line *line = source->using = resources.at[i];
+        use(loading, resources.at[i], line->text);
+    }
+    source->using = NULL;
     Word *open = NULL; /* phrases waiting for the body they share */
     Entry *open_language = NULL;
     Program *program = loading->program;
@@ -1149,9 +1180,8 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
             if (statement && !hook.declined) {
                 for (size_t made = 0; made < hook.replace.length; made++) ((Line *)hook.replace.at[made])->also = statement->home;
                 if (hook.replace.length) { lines = spliced(lines, i, hook.replace), i--; }
-            } else if (starts(text, "use", &rest)) source->using = line, use(loading, line, rest), source->using = NULL;
-            else if (is_program) push(&program->main, line);
-            else if (!strncmp(text, "self[", 5) || !strncmp(text, "kernel[", 7)) fail(line, "to reach the kernel, write `use kernel as NAME` first");
+            } else if (no_use(line, is_program), is_program) push(&program->main, line);
+            else if (!strncmp(text, "self[", 5) || !strncmp(text, "kernel[", 7)) fail(line, "to reach the kernel, write `kernel as NAME` under `resources`");
             else fail(line, "a library holds words only");
             continue;
         }
@@ -1256,8 +1286,8 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
             }
             if (word->reader && (!reader || strcmp(reader->name, word->reader)) && unseen) {
                 const char *needed = use_file(language->home->path, unseen->home->path), *slash = strrchr(language->home->path, '/');
-                if (language->home == line->source) fail(line, "this file does not see the language `%s` that reads the body: `use %s`", word->reader, needed);
-                fail(line, "%s, where `%s` is written, does not see the language `%s` that reads the body: it needs `use %s`", slash ? slash + 1 : language->home->path, language->name, word->reader, needed);
+                if (language->home == line->source) fail(line, "this file does not see the language `%s` that reads the body: it needs the resource `%s`", word->reader, needed);
+                fail(line, "%s, where `%s` is written, does not see the language `%s` that reads the body: it needs the resource `%s`", slash ? slash + 1 : language->home->path, language->name, word->reader, needed);
             }
             if (word->reader && (!reader || strcmp(reader->name, word->reader))) fail(line, "there is no language `%s` that reads a body: one with `hook read`", word->reader);
             if (!reader || !reader->read) fail(line, "no language reads the body of this word: name one with `reads`, like WORD[\"reads\"] is \"def\"");
@@ -1315,7 +1345,7 @@ _Noreturn void no_reader(const Line *line) {
     for (size_t i = 0; i < all->declared.length; i++) {
         const Declared *known = all->declared.at[i];
         if (!known->reads_lines) continue;
-        const char *needed = form("`use %s`", use_file(line->file, known->home->path)), *more = more_uses(line->file, line->number, needed);
+        const char *needed = form("the resource `%s`", use_file(line->file, known->home->path)), *more = more_uses(line->file, line->number, needed);
         fail(line, "cannot read this line without %s, whose language `%s` reads a program's lines%s%s", needed, known->name, *more ? "; the file also needs " : "", more);
     }
     fail(line, "no language reads these lines: no library has one with `hook lines`");

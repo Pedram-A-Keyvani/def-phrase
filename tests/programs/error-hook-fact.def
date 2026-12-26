@@ -1,11 +1,12 @@
 a hook that sets a fact no word has
 ===================================
 
-use lib/languages/def
-
 language describe
     hook define WORD
         WORD["color"] is "red"
 
 describe NUMBER twice
     NUMBER
+
+resources
+    lib/languages/def

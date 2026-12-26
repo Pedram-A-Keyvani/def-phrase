@@ -1,6 +1,7 @@
 a text without its closing quote
 ================================
 
-use lib/console
-
 say "a
+
+resources
+    lib/console

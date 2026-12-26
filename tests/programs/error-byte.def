@@ -1,9 +1,10 @@
 a byte past the end of a text
 =============================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/text
-
 say byte 3 of "ab"
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/text

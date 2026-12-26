@@ -1,10 +1,6 @@
 questions: the lines under the first that is true run
 =====================================================
 
-use lib/languages/def
-use lib/console
-use lib/comparison
-
 def verdict for A0
     is A0 < 18.5?
         "underweight"
@@ -16,3 +12,8 @@ def verdict for A0
 say verdict for 12
 say verdict for 22
 say verdict for 30
+
+resources
+    lib/languages/def
+    lib/console
+    lib/comparison

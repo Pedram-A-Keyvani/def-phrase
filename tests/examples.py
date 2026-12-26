@@ -70,8 +70,8 @@ for root, _, names in os.walk(package):
             elif value(said) is not None or said in ('null',):
                 examples.append(where + (found.group(1), value(said), None, own))
 
-uses = ''.join('use %s/%s\n' % (named, f) for f in sorted(files))
-own_uses = ''.join('use %s\n' % f for f in sorted(files))
+uses = 'resources\n' + ''.join('    %s/%s\n' % (named, f) for f in sorted(files))
+own_uses = 'resources\n' + ''.join('    %s\n' % f for f in sorted(files))
 work, inside = os.path.realpath(tempfile.mkdtemp()), tempfile.mkdtemp(prefix='.examples-', dir=package)
 with open(os.path.join(work, 'package.txt'), 'w') as f:
     f.write('needs example.invalid/checked v0.0.0 as %s\nreplace example.invalid/checked => %s\n' % (named, slashed(package)))

@@ -1,15 +1,17 @@
 A yes-or-no question reads the whole sum or phrase before it.
 =============================================================
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/joined
-use lib/math
-use lib/comparison
-use lib/text
-use lib/kinds
 
 x is 5
 say x + 1 is a number
 say x * 2 is a whole number
 say x + 1 is a text
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/joined
+    lib/math
+    lib/comparison
+    lib/text
+    lib/kinds

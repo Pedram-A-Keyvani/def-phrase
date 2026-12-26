@@ -1,2 +1,2 @@
-error-always-changed.def, line 20: `limit` is set once and for all, at line 15 of error-always-changed.def: give this value another name
+error-always-changed.def, line 9: `limit` is set once and for all, at line 4 of error-always-changed.def: give this value another name
     limit exceeds 1

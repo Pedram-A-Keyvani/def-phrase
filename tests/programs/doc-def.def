@@ -1,11 +1,12 @@
 KERNEL.md: a word in the language `def`
 =======================================
 
-use lib/languages/def
-use lib/console
-use lib/math
-
 def double NUMBER
     NUMBER * 2
 
 say double 21
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math

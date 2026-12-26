@@ -1,7 +1,8 @@
 one of two files with `VALUE shouted`
 =====================================
 
-use lib/languages/def
-
 def VALUE shouted
     VALUE
+
+resources
+    lib/languages/def

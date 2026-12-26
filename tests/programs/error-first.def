@@ -1,8 +1,9 @@
 the first of an empty list
 ==========================
 
-use lib/languages/def
-use lib/console
-use lib/lists
-
 say first of []
+
+resources
+    lib/languages/def
+    lib/console
+    lib/lists

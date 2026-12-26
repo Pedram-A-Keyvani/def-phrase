@@ -1,9 +1,10 @@
 `repeat` a number of times that is not a whole number
 =====================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-
 repeat "a" times
     say "x"
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console

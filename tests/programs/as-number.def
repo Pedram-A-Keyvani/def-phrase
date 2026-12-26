@@ -1,10 +1,11 @@
 texts read as numbers, the environment's too
 ============================================
 
-use lib/languages/def
-use lib/console
-use lib/math
-
 say "8000" as a number + 1
 say "2.5" as a number * 2
 say the environment "DEF_PHRASE_TEST_PORT" or else "8000" as a number
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math

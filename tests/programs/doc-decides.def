@@ -1,12 +1,6 @@
 KERNEL.md: `[decides QUESTION]`, a word that writes one way when its question is known
 ======================================================================================
 
-use lib/languages/def
-use lib/languages/machine
-use lib/flags
-use lib/console
-use lib/comparison
-
 machine[indented THEN ELSE, decides QUESTION] check QUESTION THEN else ELSE
     given bool
         if (QUESTION) THEN else ELSE
@@ -15,3 +9,10 @@ check 2 > 1
     say "bigger"
 else
     say "not bigger"
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/flags
+    lib/console
+    lib/comparison

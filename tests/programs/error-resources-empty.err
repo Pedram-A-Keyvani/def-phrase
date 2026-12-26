@@ -1,0 +1,2 @@
+error-resources-empty.def, line 6: nothing is under `resources`: write what the file uses there, a name on each line, like `lib/math`
+    resources

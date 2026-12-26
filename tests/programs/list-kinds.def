@@ -1,9 +1,3 @@
-use lib/languages/def
-use lib/languages/machine
-use lib/flags
-use lib/console
-use lib/forms
-
 machine first item of LIST
     given list of int, gives int
         return LIST->items.same[0].i;
@@ -27,3 +21,10 @@ say first of [2.5]
 x is [1, 2]
 say grow x
 say x
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/flags
+    lib/console
+    lib/forms

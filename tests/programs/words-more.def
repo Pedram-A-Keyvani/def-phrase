@@ -1,16 +1,6 @@
 more words of the library: first, last, smallest, average, items by place, and texts
 ====================================================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/logic
-use lib/comparison
-use lib/text
-use lib/lists
-use lib/random
-use lib/time
-
 nums is [3, 9, 2]
 say first of nums
 say last of nums
@@ -52,3 +42,14 @@ pick is random item of ["a", "b", "c"]
 say either pick = "a" or (either pick = "b" or pick = "c")
 say count of today
 say count of time
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/logic
+    lib/comparison
+    lib/text
+    lib/lists
+    lib/random
+    lib/time

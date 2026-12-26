@@ -1,12 +1,6 @@
 `trimmed`, and the spaces it takes off: ASCII, no-break and wide ones
 =====================================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/text
-use lib/joined
-
 say "[" ("  hi " trimmed) "]"
 say "[" ("   " trimmed) "]"
 say "[" ("" trimmed) "]"
@@ -39,3 +33,10 @@ say byte 1 of "a"
 say bytes 2 to 3 of "abcd"
 say bytes 0 to 9 of "abcd"
 say space bytes at 2 of "a b"
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/text
+    lib/joined

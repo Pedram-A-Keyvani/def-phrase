@@ -1,8 +1,9 @@
 a library with a shared name, `a_var`
 =====================================
 
-use lib/languages/def
-use lib/statements
-use lib/forms
-
 shared a_var is 0
+
+resources
+    lib/languages/def
+    lib/statements
+    lib/forms

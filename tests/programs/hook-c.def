@@ -1,10 +1,6 @@
 a statement whose hook in C writes a line in its place, with C that the file's hooks share
 ==========================================================================================
 
-use lib/languages/def
-use lib/console
-use lib/statements
-
 C that the hooks of this file share
 -----------------------------------
 c for hooks
@@ -16,3 +12,8 @@ statement shout
         push(&self->replace, line_of(self->line, loudly(self->args[0])));
 
 shout 7
+
+resources
+    lib/languages/def
+    lib/console
+    lib/statements

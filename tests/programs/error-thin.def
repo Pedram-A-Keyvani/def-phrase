@@ -1,10 +1,11 @@
 a word given a value it does not take, found while the program runs
 ===================================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/comparison
-
 for each item in [2, "x"]
     say item is between 1 and 6
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/comparison

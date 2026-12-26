@@ -1,14 +1,6 @@
 counting words in a table
 =========================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/tables
-use lib/math
-use lib/text
-use lib/lists
-
 def seen A0 in A1
     old is A1 at A0
     new is old + 1 if A1 has A0 otherwise 1
@@ -24,3 +16,12 @@ def tally A0
 
 give data
 tally data
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/tables
+    lib/math
+    lib/text
+    lib/lists

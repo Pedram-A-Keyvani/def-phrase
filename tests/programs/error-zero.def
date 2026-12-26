@@ -1,8 +1,9 @@
 dividing by zero
 ================
 
-use lib/languages/def
-use lib/console
-use lib/math
-
 say 1 / 0
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math

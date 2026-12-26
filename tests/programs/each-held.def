@@ -1,12 +1,6 @@
 a loop holds what it goes through: a rule inside it ends the word and lets go of it, and
 setting the name the items came from does not take them away
 ========================================================================================
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/comparison
-use lib/math
-use lib/lists
 
 def first over A0 in A1
     for each x in A1
@@ -38,3 +32,11 @@ say emptied [1, 2, 3]
 say doubled [1, 2, 3]
 say letters until "c" in "abcd"
 say letters until "z" in "ab"
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/comparison
+    lib/math
+    lib/lists

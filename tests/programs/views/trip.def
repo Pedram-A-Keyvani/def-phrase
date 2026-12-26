@@ -1,10 +1,11 @@
 a library that adds the mile to self["units"]
 =============================================
 
-use lib/languages/def
-use units
-use lib/kernel as self
-use lib/forms
-use lib/tables
-
 self["units"]["mile"] is 1609
+
+resources
+    lib/languages/def
+    units
+    lib/kernel as self
+    lib/forms
+    lib/tables

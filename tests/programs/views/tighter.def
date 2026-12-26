@@ -1,12 +1,13 @@
 a library that makes `NAME named` name nothing
 ==============================================
 
-use lib/languages/def
-use views/word
-use views/tight
-use lib/kernel as self
-use lib/forms
-use lib/tables
-use lib/logic
-
 self["words"]["NAME named"]["has its name"] is ""
+
+resources
+    lib/languages/def
+    views/word
+    views/tight
+    lib/kernel as self
+    lib/forms
+    lib/tables
+    lib/logic

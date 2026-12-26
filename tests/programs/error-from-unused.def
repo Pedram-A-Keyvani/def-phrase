@@ -1,10 +1,11 @@
 `from` a file this file does not use
 ====================================
 
-use lib/languages/def
-use lib/console
-use lib/math
-use lib/statements
-
 from lib/vectors
     say 1 + 2
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math
+    lib/statements

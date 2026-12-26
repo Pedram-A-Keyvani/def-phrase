@@ -105,7 +105,7 @@ rm -rf "$cold"
 # that uses both is told why it cannot
 total=$((total + 1))
 both=$(mktemp ./clash-both-XXXXXX.def 2>/dev/null || echo ./clash-both-$$.def)
-printf 'use lib/languages/def\nuse lib/console\nuse clash/one\nuse clash/two\n\ntell one\ntell two\n' >"$both"
+printf 'tell one\ntell two\n\nresources\n    lib/languages/def\n    lib/console\n    clash/one\n    clash/two\n' >"$both"
 said=$(for each in one two one; do ../../def-phrase run clash-$each.def 2>&1; done; ../../def-phrase run "$both" 2>&1 | grep -c 'the hooks cannot be joined'; ../../def-phrase run clash-two.def 2>&1)
 rm -f "$both"
 [ "$said" = "one

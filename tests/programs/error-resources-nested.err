@@ -1,0 +1,2 @@
+error-resources-nested.def, line 8: a line under `resources` is one name, with nothing under it
+    console

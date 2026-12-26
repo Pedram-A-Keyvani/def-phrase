@@ -1,10 +1,11 @@
 a shared name that holds a text
 ===============================
 
-use lib/languages/def
-use lib/statements
-use lib/forms
-use lib/console
-
 shared greeting is "hi, there"
 say greeting
+
+resources
+    lib/languages/def
+    lib/statements
+    lib/forms
+    lib/console

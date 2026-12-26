@@ -1,17 +1,18 @@
 Nor by a loop.
 ==============
 
-use lib/languages/def
-use lib/statements
-use lib/forms
-use lib/flags
-use lib/console
-use lib/comparison
-use lib/math
-use lib/lists
-use lib/text
-use lib/joined
-
 limit is always 17
 for each limit in [1, 2]
     say limit
+
+resources
+    lib/languages/def
+    lib/statements
+    lib/forms
+    lib/flags
+    lib/console
+    lib/comparison
+    lib/math
+    lib/lists
+    lib/text
+    lib/joined

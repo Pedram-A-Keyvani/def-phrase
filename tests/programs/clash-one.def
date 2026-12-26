@@ -1,8 +1,9 @@
 Uses clash/one.def alone.
 ========================
 
-use lib/languages/def
-use lib/console
-use clash/one
-
 tell one
+
+resources
+    lib/languages/def
+    lib/console
+    clash/one

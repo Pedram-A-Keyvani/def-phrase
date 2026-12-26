@@ -1,9 +1,10 @@
 a library that sets self["rate"] to 9
 =====================================
 
-use lib/languages/def
-use lib/kernel as self
-use lib/forms
-use lib/tables
-
 self["rate"] is 9
+
+resources
+    lib/languages/def
+    lib/kernel as self
+    lib/forms
+    lib/tables

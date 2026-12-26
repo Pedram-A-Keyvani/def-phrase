@@ -1,8 +1,9 @@
 the app: a file below its top sees the word there
 =================================================
 
-use lib/languages/def
-use parts/part
-use lib/console
-
 say from a part
+
+resources
+    lib/languages/def
+    parts/part
+    lib/console

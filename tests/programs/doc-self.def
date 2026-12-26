@@ -1,14 +1,6 @@
 KERNEL.md: a hook that reads `self` while compiling
 ===================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/tables
-use lib/flags
-use lib/joined
-use lib/kernel as self
-
 a def that names a value if the word before it does
 ---------------------------------------------------
 language def alike
@@ -25,3 +17,12 @@ x is 0
 x becomes its name
 x shouted
 say x
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/tables
+    lib/flags
+    lib/joined
+    lib/kernel as self

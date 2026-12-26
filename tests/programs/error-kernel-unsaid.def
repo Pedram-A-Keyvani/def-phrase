@@ -1,11 +1,12 @@
 a kernel file that does not say how `self` is filled
 ====================================================
 
-use lib/languages/def
-use lib/flags
-use lib/tables
-use lib/console
-use lib/math
-use unsaid/kernel as self
-
 self["units"] is a new table
+
+resources
+    lib/languages/def
+    lib/flags
+    lib/tables
+    lib/console
+    lib/math
+    unsaid/kernel as self

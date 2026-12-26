@@ -1,2 +1,2 @@
-error-shared-untaken.def, line 7: cannot read this line without `use visits from counter`
+error-shared-untaken.def, line 4: cannot read this line without the resource `visits from counter`
     say visits

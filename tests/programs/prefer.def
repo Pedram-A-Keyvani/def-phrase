@@ -1,13 +1,5 @@
 Two words written alike: `prefer`, `from NAME:` and `(... from NAME)` say which one a line takes.
 =================================================================================================
-use choose-from/loud
-use choose-from/calm
-use lib/languages/def
-use lib/console
-use lib/math
-use lib/joined
-use lib/forms
-use lib/statements
 
 def LEFT + RIGHT
     LEFT "" RIGHT
@@ -26,3 +18,13 @@ from choose-from/calm:
         say "e" shouted
 say ("f" shouted from choose-from/calm) " and " ("g" shouted)
 say ((2 + 5 from lib/math) + 1 from prefer)
+
+resources
+    choose-from/loud
+    choose-from/calm
+    lib/languages/def
+    lib/console
+    lib/math
+    lib/joined
+    lib/forms
+    lib/statements

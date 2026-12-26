@@ -1,8 +1,5 @@
 An entry is declared as it is written: its names in capitals take the words in their places.
 ============================================================================================
-use lib/languages/def
-use lib/console
-use lib/math
 
 flag twice NAME
     hook define
@@ -13,3 +10,8 @@ def[twice N] N times A0
     N * A0
 
 say 2 times 5
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math

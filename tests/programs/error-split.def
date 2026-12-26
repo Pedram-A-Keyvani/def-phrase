@@ -1,8 +1,9 @@
 a text split by nothing
 =======================
 
-use lib/languages/def
-use lib/console
-use lib/text
-
 say "a b" split by ""
+
+resources
+    lib/languages/def
+    lib/console
+    lib/text

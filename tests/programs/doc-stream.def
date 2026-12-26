@@ -1,11 +1,6 @@
 KERNEL.md: a stream, texts made one at a time
 =============================================
 
-use lib/languages/def
-use lib/languages/machine
-use lib/console
-use lib/text
-
 machine count of words in STREAM
     given stream gives int
         int64_t n = 0;
@@ -14,3 +9,9 @@ machine count of words in STREAM
 
 say count of words in words of "a b c"
 say words of "a b c"
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/console
+    lib/text

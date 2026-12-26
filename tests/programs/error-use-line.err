@@ -1,0 +1,2 @@
+error-use-line.def, line 3: what a file uses is under `resources`, at its end: a line `resources`, and `lib/languages/def` indented under it
+    use lib/languages/def

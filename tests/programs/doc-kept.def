@@ -1,11 +1,6 @@
 KERNEL.md: `kept`, a value the word's C keeps
 =============================================
 
-use lib/languages/def
-use lib/languages/machine
-use lib/forms
-use lib/console
-
 machine put ITEM last in LIST
     given value kept, list
         dl_list_add(LIST, dl_kept(ITEM));
@@ -14,3 +9,9 @@ all is []
 row is [1, 2]
 put row last in all
 say all
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/forms
+    lib/console

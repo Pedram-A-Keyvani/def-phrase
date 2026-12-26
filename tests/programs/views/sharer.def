@@ -1,8 +1,9 @@
 a library that uses the file that takes its shared name, before it shares the name
 ==================================================================================
 
-use lib/languages/def
-use lib/statements
-use taker
-
 shared count is 1
+
+resources
+    lib/languages/def
+    lib/statements
+    taker

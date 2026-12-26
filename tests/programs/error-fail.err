@@ -1,2 +1,2 @@
-error-fail.def, line 9: no 2
+error-fail.def, line 4: no 2
     fail with "no " 1 + 1

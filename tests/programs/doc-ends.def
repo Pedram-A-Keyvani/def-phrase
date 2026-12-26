@@ -1,13 +1,6 @@
 KERNEL.md: `[ends]`, a word whose C ends the word it is in
 ==========================================================
 
-use lib/languages/def
-use lib/languages/machine
-use lib/forms
-use lib/flags
-use lib/console
-use lib/comparison
-
 machine[later VALUE, ends] stop with VALUE
     given value
         END(VALUE);
@@ -20,3 +13,11 @@ def size of N
 say size of 0
 say size of 1
 say size of 7
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/forms
+    lib/flags
+    lib/console
+    lib/comparison

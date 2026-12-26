@@ -1,4 +1,5 @@
 a file in the folder twice/, beside a file of the same name
 ===========================================================
 
-use lib/languages/def
+resources
+    lib/languages/def

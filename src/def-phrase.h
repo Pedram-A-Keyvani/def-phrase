@@ -36,18 +36,18 @@ struct Line {
 /* The lines under `line`, for the start or the end of what runs while compiling, in files that use
  * the file they are in; `name` is what they call the kernel. */
 typedef struct { const Line *line; const char *name; } Wrap;
-/* A file, and the files it `use`s: its lines are read with its own words and theirs, not with
+/* A file, and its resources, the files it uses: its lines are read with its own words and theirs, not with
  * what those use in turn. */
 typedef struct Source {
     const char *path;
     List uses;         /* of Source */
-    const char *kernel; /* what its lines call the kernel, after `use kernel`, or NULL */
+    const char *kernel; /* what its lines call the kernel, by its resource `kernel`, or NULL */
     const char *wrote; /* what its own lines put in the kernel's tables, as records */
-    List takes;        /* of Take: the shared names it took, `use NAME from FILE` */
+    List takes;        /* of Take: the shared names it took, `NAME from FILE` */
     List changes;      /* of Change: what its own lines changed about words */
     List hook_c;       /* of Line: C its hooks share, the lines under each (`hook c`) */
     List runs_first, runs_last; /* of Wrap: lines around those that run while compiling (`runs first`, `runs last`) */
-    const Line *using; /* while its lines are read: the `use` line being read, which a file using it back reaches only so far */
+    const Line *using; /* while its resources are read: the line being read; a file that uses it back sees none of its words yet */
     bool read;         /* all its lines are read */
     const struct Package *package; /* the package it is in, once asked */
 } Source;
@@ -157,7 +157,7 @@ Program *load(const char *file, const char *app);
 /* writes every phrase the file's lines are read with: tabbed for a tool, else to be read */
 void list_words(Program *program, bool tabbed);
 Program *load_all(void);
-_Noreturn void no_reader(const Line *line); /* the line's file uses no language that reads its lines: which `use` it needs */
+_Noreturn void no_reader(const Line *line); /* the line's file uses no language that reads its lines: which resource it needs */
 const char *c_compiler(void); /* main.c: CC, else gcc, else cc */ /* every library of every package, to say which one a line wants */
 const char *phrase_text(const Word *word, size_t k); /* the k-th phrase of a word, as written */
 
@@ -309,5 +309,5 @@ const char *cache_folder(void);
 char *contents(const char *path);
 List comment_over(const char *path, int number); /* source.c: the lines of the comment over a line of a file */
 bool comment_under(const char *path, int number); /* source.c: whether a comment is indented under a line of a file */
-const char *more_uses(const char *file, int number, const char *said); /* source.c: the other `use` lines a file needs */ /* hooks.c: a file's text, "" when it cannot be read */
+const char *more_uses(const char *file, int number, const char *said); /* source.c: the other resources a file needs */ /* hooks.c: a file's text, "" when it cannot be read */
 #endif

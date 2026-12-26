@@ -1,14 +1,16 @@
 a name that `self` does not have
 ================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/tables
-use lib/formats
-use lib/kernel as self
-use lib/flags
 self["units"] is a new table
 def[A1 is its name] A0 A1 in meters
     A0 * self["units"][A1]
 say 5 yard in meters
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/tables
+    lib/formats
+    lib/kernel as self
+    lib/flags

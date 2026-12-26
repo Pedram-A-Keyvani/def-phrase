@@ -1,10 +1,11 @@
 a loop through a number
 =======================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-
 x is 2.5
 for each n in x
     say n
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console

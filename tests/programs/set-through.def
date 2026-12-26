@@ -1,13 +1,6 @@
 A word for a part of a table: it gives the part, and a line sets the part through it.
 =====================================================================================
 
-use lib/languages/def
-use lib/console
-use lib/forms
-use lib/math
-use lib/tables
-use lib/flags
-
 The part of TABLE named ITEM, the word written there: `x of point`.
 ------------------------------------------------------------------
 def[ITEM is its name] ITEM of TABLE
@@ -43,3 +36,11 @@ x of item_a of p is 1
 y of item_a of p is x of item_a of p + 1
 say item_a of p
 say y of item_a of p
+
+resources
+    lib/languages/def
+    lib/console
+    lib/forms
+    lib/math
+    lib/tables
+    lib/flags

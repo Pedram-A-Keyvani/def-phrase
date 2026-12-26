@@ -1,9 +1,10 @@
 a use of a folder brings the words of every file in it
 ======================================================
 
-use lib/languages/def
-use figures
-use lib/console
-
 say a circle
 say a square
+
+resources
+    lib/languages/def
+    figures
+    lib/console

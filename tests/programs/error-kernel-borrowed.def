@@ -1,9 +1,11 @@
 A used library does not hand on its name for the kernel.
 ========================================================
-use lib/languages/def
-use views/named
-use lib/console
-use lib/forms
-use lib/tables
 
 language["units"]["mile"] is 1609
+
+resources
+    lib/languages/def
+    views/named
+    lib/console
+    lib/forms
+    lib/tables

@@ -1,13 +1,14 @@
 a library with a shared count of visits
 =======================================
 
-use lib/languages/def
-use lib/statements
-use lib/forms
-use lib/math
-
 shared visits is 100
 
 def visit
     visits is visits + 1
     visits
+
+resources
+    lib/languages/def
+    lib/statements
+    lib/forms
+    lib/math

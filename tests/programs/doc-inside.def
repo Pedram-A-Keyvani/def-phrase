@@ -1,11 +1,6 @@
 KERNEL.md: `[inside boxes]`, a word that goes inside another
 ============================================================
 
-use lib/languages/def
-use lib/flags
-use lib/console
-use lib/math
-
 def COUNT boxes REST
     COUNT * 10 + REST
 
@@ -13,3 +8,9 @@ def[inside boxes] COUNT pairs
     COUNT * 2
 
 say 2 boxes 3 pairs
+
+resources
+    lib/languages/def
+    lib/flags
+    lib/console
+    lib/math

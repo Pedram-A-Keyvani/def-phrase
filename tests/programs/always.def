@@ -1,18 +1,6 @@
 A name that is always one value: read in the program, in its words and in the values after it.
 ==============================================================================================
 
-use lib/languages/def
-use lib/statements
-use lib/forms
-use lib/flags
-use lib/console
-use lib/comparison
-use lib/logic
-use lib/math
-use lib/lists
-use lib/text
-use lib/joined
-
 buy-in is always 100
 half-in is always buy-in / 2
 greeting is always "hello"
@@ -35,3 +23,16 @@ limit is always 3
 repeat while chips > 148
     chips is chips - 1
 say chips
+
+resources
+    lib/languages/def
+    lib/statements
+    lib/forms
+    lib/flags
+    lib/console
+    lib/comparison
+    lib/logic
+    lib/math
+    lib/lists
+    lib/text
+    lib/joined

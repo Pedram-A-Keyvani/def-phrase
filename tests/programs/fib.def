@@ -1,12 +1,6 @@
 the Fibonacci number of the size given: a word that calls itself twice
 ======================================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/comparison
-use lib/math
-
 def fibonacci A0
     lower is A0 - 1
     lowest is A0 - 2
@@ -14,3 +8,10 @@ def fibonacci A0
 
 give size
 say fibonacci size
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/comparison
+    lib/math

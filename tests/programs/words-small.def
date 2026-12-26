@@ -1,16 +1,6 @@
 small words: the kinds of values, tables over tables, and texts
 ===============================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/comparison
-use lib/tables
-use lib/math
-use lib/kinds
-use lib/formats
-use lib/number-words
-
 say 8000 is a whole number
 say 0.5 is a whole number
 say 0.5 is a number
@@ -32,3 +22,14 @@ say two thousand twenty six
 say twenty one + 1
 say seven
 say five hundred
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/comparison
+    lib/tables
+    lib/math
+    lib/kinds
+    lib/formats
+    lib/number-words

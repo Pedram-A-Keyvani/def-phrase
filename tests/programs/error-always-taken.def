@@ -1,10 +1,11 @@
 A name taken from another file is not set again either.
 =======================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use cap from views/cap
-
 say cap
 cap is 2
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    cap from views/cap

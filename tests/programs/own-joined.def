@@ -1,14 +1,15 @@
 text and values next to each other join into one text
 =====================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/joined
-use lib/math
-
 n is 4
 say "n is " n
 say n " times 7 = " n * 7
 say "a" 1 + 1
 say 2.5 " and " 3
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/joined
+    lib/math

@@ -1,13 +1,5 @@
 Setting it in this file chooses.
 ================================
-use views/rate5
-use views/rate9
-use lib/kernel as self
-use lib/console
-use lib/forms
-use lib/tables
-use lib/languages/def
-use lib/flags
 
 self["rate"] is 7
 
@@ -15,3 +7,13 @@ def[NAME is its name] current NAME
     self[NAME]
 
 say current rate
+
+resources
+    views/rate5
+    views/rate9
+    lib/kernel as self
+    lib/console
+    lib/forms
+    lib/tables
+    lib/languages/def
+    lib/flags

@@ -1,9 +1,11 @@
 `as` tells two apart.
 =====================
-use lib/languages/def
-use visits from views/counter
-use visits as others from views/other
-use lib/console
 
 say visits
 say others
+
+resources
+    lib/languages/def
+    visits from views/counter
+    visits as others from views/other
+    lib/console

@@ -1,9 +1,11 @@
 a loop without lines under it
 =============================
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/math
-use lib/text
-use lib/comparison
 repeat 3 times
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/math
+    lib/text
+    lib/comparison

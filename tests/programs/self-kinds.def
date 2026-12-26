@@ -1,14 +1,5 @@
 A value looked up in self reaches the app as the kind it is.
 ============================================================
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/logic
-use lib/tables
-use lib/math
-use lib/formats
-use lib/kernel as self
-use lib/flags
 
 self["r"] is a new table
 self["r"]["many"] is 1000
@@ -34,3 +25,14 @@ say rate yes
 say rate unit
 say rate digits
 say rate none
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/logic
+    lib/tables
+    lib/math
+    lib/formats
+    lib/kernel as self
+    lib/flags

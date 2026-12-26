@@ -1,7 +1,9 @@
 What a file took is not passed on.
 ==================================
-use lib/languages/def
-use taking/c
-use lib/console
 
 say a_var
+
+resources
+    lib/languages/def
+    taking/c
+    lib/console

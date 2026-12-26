@@ -1,3 +1,5 @@
 Asking for a name the file does not share.
 ==========================================
-use nothing from views/counter
+
+resources
+    nothing from views/counter

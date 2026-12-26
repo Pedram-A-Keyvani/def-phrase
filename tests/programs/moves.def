@@ -2,16 +2,6 @@ A list or table a name keeps is its own. Where a name is read for the last time,
 value takes it without a copy; everywhere else it is copied, as before.
 ===============================================================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/math
-use lib/text
-use lib/lists
-use lib/tables
-use lib/comparison
-use lib/logic
-
 row is set again before each read: each add takes it
 ----------------------------------------------------
 def rows of COUNT
@@ -167,3 +157,14 @@ def nested
     rows
 
 say nested
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/math
+    lib/text
+    lib/lists
+    lib/tables
+    lib/comparison
+    lib/logic

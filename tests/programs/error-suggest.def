@@ -1,10 +1,11 @@
 a word spelled wrong: it says the word meant
 ============================================
 
-use lib/languages/def
-use lib/console
-use lib/lists
-use lib/forms
-
 nums is [1, 2, 3]
 say summ of nums
+
+resources
+    lib/languages/def
+    lib/console
+    lib/lists
+    lib/forms

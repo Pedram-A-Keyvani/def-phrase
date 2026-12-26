@@ -1,11 +1,5 @@
-Without `use kernel`, a library word still works, and the names are free.
+Without the resource `kernel`, a library word still works, and the names are free.
 =========================================================================
-use views/named
-use lib/console
-use lib/forms
-use lib/tables
-use lib/languages/def
-use lib/joined
 
 self is 1
 kernel is a new table
@@ -16,3 +10,11 @@ alongside def ONE and TWO
 
 say 3 km in meters
 say self and kernel["a"]
+
+resources
+    views/named
+    lib/console
+    lib/forms
+    lib/tables
+    lib/languages/def
+    lib/joined

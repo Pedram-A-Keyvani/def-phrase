@@ -1,9 +1,10 @@
 removing what is not in the list
 ================================
 
-use lib/languages/def
-use lib/forms
-use lib/lists
-
 items is ["a"]
 remove "b" from items
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/lists

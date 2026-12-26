@@ -1,11 +1,13 @@
 a question written with `if`
 ============================
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/math
-use lib/text
-use lib/comparison
 x is 1
 if x > 0
     say "more"
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/math
+    lib/text
+    lib/comparison

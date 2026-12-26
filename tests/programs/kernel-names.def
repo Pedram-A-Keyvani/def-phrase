@@ -1,13 +1,15 @@
 Each file names the kernel as it likes; a library keeps working under its own name.
 ===================================================================================
-use lib/languages/def
-use views/named
-use lib/kernel
-use lib/console
-use lib/forms
-use lib/tables
 
 kernel["units"]["mile"] is 1609
 
 say 1 mile in meters
 say 1 km in meters
+
+resources
+    lib/languages/def
+    views/named
+    lib/kernel
+    lib/console
+    lib/forms
+    lib/tables

@@ -1,10 +1,11 @@
-use lib/languages/def
-use lib/console
-use lib/parallel
-use lib/math
-use lib/forms
-
 seen is 0
 for each n in [1, 2, 3] in parallel
     seen is seen + n
 say seen
+
+resources
+    lib/languages/def
+    lib/console
+    lib/parallel
+    lib/math
+    lib/forms

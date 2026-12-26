@@ -1,8 +1,9 @@
 a part of the app, in a folder under it: it reaches the word at the app's top
 =============================================================================
 
-use lib/languages/def
-use shared-top
-
 def from a part
     from the top
+
+resources
+    lib/languages/def
+    shared-top

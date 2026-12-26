@@ -1,12 +1,6 @@
 `repeat COUNT times` and `repeat while`
 =======================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/comparison
-use lib/math
-
 def counting A0
     n is 0
     total is 0
@@ -31,3 +25,10 @@ repeat 2 times
     say "hi"
 repeat 0 times
     say "never"
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/comparison
+    lib/math

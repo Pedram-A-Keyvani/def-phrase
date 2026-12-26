@@ -1,11 +1,6 @@
 a program declares its own words for the pieces of a definition
 ===============================================================
 
-use lib/languages/def
-use lib/console
-use lib/math
-use lib/lists
-
 language describe
     hook define
         self->word->does = TREE;
@@ -35,3 +30,9 @@ say 5 plus 3
 say 5 minus 3
 say pick first numbers from 4 to 9
 say pick last numbers from 4 to 9
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math
+    lib/lists

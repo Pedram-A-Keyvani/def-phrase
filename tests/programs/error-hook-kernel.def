@@ -1,7 +1,5 @@
-a hook that does more than set facts, in a file with no `use kernel`
+a hook that does more than set facts, in a file with no resource `kernel`
 ====================================================================
-
-use lib/languages/def
 
 language describe
     hook define WORD
@@ -9,3 +7,6 @@ language describe
 
 describe NUMBER twice
     NUMBER
+
+resources
+    lib/languages/def

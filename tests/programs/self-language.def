@@ -1,16 +1,6 @@
 `self` changes the language while compiling: its words, its entries and counts of its own
 =========================================================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/joined
-use lib/tables
-use lib/math
-use lib/formats
-use lib/kernel as self
-use lib/flags
-
 def A0 plus A1
     "(" A0 " plus " A1 ")"
 
@@ -50,3 +40,14 @@ x is 1
 x shouted
 say x
 say 100 uses so far
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/joined
+    lib/tables
+    lib/math
+    lib/formats
+    lib/kernel as self
+    lib/flags

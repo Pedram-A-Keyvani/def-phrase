@@ -1,7 +1,9 @@
 Using a file does not take its shared names.
 ============================================
-use lib/languages/def
-use views/counter
-use lib/console
 
 say visits
+
+resources
+    lib/languages/def
+    views/counter
+    lib/console

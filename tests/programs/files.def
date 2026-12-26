@@ -1,15 +1,6 @@
 a file kept from one run to the next: written, added to, read back as lines and as JSON
 =======================================================================================
 
-use lib/languages/def
-use lib/console
-use lib/forms
-use lib/joined
-use lib/lists
-use lib/tables
-use lib/formats
-use lib/files
-
 path is "../../build/files-test.json"
 book is a new table
 put "Dune" in book at "title"
@@ -27,3 +18,13 @@ say lines of file log
 blank is "../../build/files-test-empty.txt"
 write "" to file blank
 say count of (lines of file blank)
+
+resources
+    lib/languages/def
+    lib/console
+    lib/forms
+    lib/joined
+    lib/lists
+    lib/tables
+    lib/formats
+    lib/files

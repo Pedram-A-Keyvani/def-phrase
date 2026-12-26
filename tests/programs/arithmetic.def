@@ -1,10 +1,6 @@
 arithmetic: `* /` before `+ -`, from the left; squared, half, percent and rounding
 ==================================================================================
 
-use lib/languages/def
-use lib/console
-use lib/math
-
 say 1 + 2 * 3
 say 10 - 2 - 3
 say 100 / 5 / 2
@@ -19,3 +15,8 @@ say 3.5 rounded
 say "3" + 4
 say 0.1 + 0.2
 say 1.5 * 2
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math

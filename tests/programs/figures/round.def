@@ -1,7 +1,8 @@
 a file of the folder figures/: a circle
 =======================================
 
-use lib/languages/def
-
 def a circle
     "a circle"
+
+resources
+    lib/languages/def

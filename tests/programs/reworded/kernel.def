@@ -1,10 +1,6 @@
 A kernel file with words of its own: the compiler knows none of them.
 =====================================================================
 
-use lib/languages/def
-use lib/forms
-use lib/kernel
-
 def everything known so far
     the language as it is
 
@@ -23,3 +19,8 @@ at the start KNOWN
 
 at the end KNOWN
     hand back KNOWN
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/kernel

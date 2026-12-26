@@ -1,15 +1,6 @@
 lists of values of several kinds, and lists in lists
 ====================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/joined
-use lib/comparison
-use lib/math
-use lib/text
-use lib/lists
-
 m is [1, 2, 3]
 add "four" to m
 add 5.5 to m
@@ -45,3 +36,13 @@ q is [[1]]
 for each inner in q
     add 2 to inner
 say q
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/joined
+    lib/comparison
+    lib/math
+    lib/text
+    lib/lists

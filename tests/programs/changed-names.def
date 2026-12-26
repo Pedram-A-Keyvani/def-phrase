@@ -1,15 +1,6 @@
 places of a def that are the names given there
 ==============================================
 
-use lib/languages/def
-use lib/flags
-use lib/console
-use lib/math
-use lib/text
-use lib/lists
-use lib/forms
-use lib/comparison
-
 def[ITEM is changed] ITEM exceeds STEP
     ITEM is ITEM + STEP
 
@@ -57,3 +48,13 @@ say r
 n is 3
 say bump n
 say n
+
+resources
+    lib/languages/def
+    lib/flags
+    lib/console
+    lib/math
+    lib/text
+    lib/lists
+    lib/forms
+    lib/comparison

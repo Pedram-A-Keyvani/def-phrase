@@ -1,12 +1,6 @@
 a loop that adds and takes away
 ===============================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/comparison
-use lib/math
-
 def walk to A0
     total is 0
     for each n in numbers from 1 to A0
@@ -15,3 +9,10 @@ def walk to A0
 
 give size
 say walk to size
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/comparison
+    lib/math

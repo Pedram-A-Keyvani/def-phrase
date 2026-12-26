@@ -1,8 +1,9 @@
 a random number between two with none between them
 ==================================================
 
-use lib/languages/def
-use lib/console
-use lib/random
-
 say random number between 6 and 1
+
+resources
+    lib/languages/def
+    lib/console
+    lib/random

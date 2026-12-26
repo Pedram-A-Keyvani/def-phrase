@@ -1,12 +1,14 @@
 a value alone with `when` does nothing: the word ends with `finish with`
 ========================================================================
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/comparison
 
 def size of N
     "one" when N = 1
     "many"
 
 say size of 1
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/comparison

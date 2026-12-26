@@ -1,10 +1,11 @@
 a word given a kind of value it does not take
 =============================================
 
-use lib/languages/def
-use lib/console
-use lib/text
-use lib/lists
-
 say words of 3
 say count of 3
+
+resources
+    lib/languages/def
+    lib/console
+    lib/text
+    lib/lists

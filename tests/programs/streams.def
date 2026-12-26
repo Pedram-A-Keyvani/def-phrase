@@ -2,18 +2,6 @@
 Anywhere else the stream is a list of them all.
 =============================================================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/text
-use lib/lists
-use lib/tables
-use lib/kinds
-use lib/comparison
-use lib/logic
-use lib/formats
-use lib/joined
-
 for each word in words of "a b  c a"
     say word
 for each word in words of ""
@@ -53,3 +41,16 @@ Loops inside loops.
 for each outer in words of "1 2"
     for each inner in words of "a b"
         say outer "" inner
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/text
+    lib/lists
+    lib/tables
+    lib/kinds
+    lib/comparison
+    lib/logic
+    lib/formats
+    lib/joined

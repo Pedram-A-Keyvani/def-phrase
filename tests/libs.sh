@@ -34,12 +34,12 @@ git -C "git/$LIB.git" init -q && publish "git/$LIB.git" v0.1.0
 
 repo example.test/base
 printf 'needs %s v0.1.0 as lib\n' $LIB > git/example.test/base.git/package.txt
-printf 'use lib/languages\n\ndef a side\n    "side"\n' > git/example.test/base.git/side.def
+printf 'def a side\n    "side"\n\nresources\n    lib/languages\n' > git/example.test/base.git/side.def
 publish git/example.test/base.git v1.0.0
 
 repo example.test/shapes
 printf 'needs %s v0.1.0 as lib\nneeds example.test/base v1.0.0 as base\n' $LIB > git/example.test/shapes.git/package.txt
-printf 'use lib/languages\nuse lib/joined\nuse base/side\n\ndef a square\n    "square " a side\n' > git/example.test/shapes.git/flat.def
+printf 'def a square\n    "square " a side\n\nresources\n    lib/languages\n    lib/joined\n    base/side\n' > git/example.test/shapes.git/flat.def
 publish git/example.test/shapes.git v1.0.0
 
 check new "$LIB" "$compiler" new app
@@ -49,7 +49,7 @@ check new-start "start app.def" cat app/package.txt
 check run-here "Hello world!" sh -c 'cd app && "$0" run' "$compiler"
 check list-here "$LIB" sh -c 'cd app && "$0" list' "$compiler"
 check no-start "has no \`start FILE\` line" sh -c 'mkdir -p nostart && printf "// nothing\n" > nostart/package.txt && "$0" run nostart' "$compiler"
-printf 'use lib/languages\nuse lib/console\nuse shapes/flat\n\nsay a square\n' > app/app.def
+printf 'say a square\n\nresources\n    lib/languages\n    lib/console\n    shapes/flat\n' > app/app.def
 check not-listed "is its package in package.txt" "$compiler" run app
 check add "example.test/shapes v1.0.0" "$compiler" add app example.test/shapes
 check runs "square side" "$compiler" run app
@@ -57,7 +57,7 @@ check list "example.test/base	v1.0.0" "$compiler" list app
 check sum "example.test/base v1.0.0" cat app/package.sum
 
 # a newer version of a package, asked for by the app: the highest wins
-printf 'use lib/languages\n\ndef a side\n    "edge"\n' > git/example.test/base.git/side.def
+printf 'def a side\n    "edge"\n\nresources\n    lib/languages\n' > git/example.test/base.git/side.def
 publish git/example.test/base.git v1.2.0
 check newest "example.test/base v1.2.0" "$compiler" add app example.test/base
 check newest-runs "square edge" "$compiler" run app
@@ -99,11 +99,11 @@ total=$((total + 1))
 "$compiler" problems "git/example.test/nolib.git/flags/for.def" >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED problems of a file in a package with no package.txt"; }
 check "an app still needs its package.txt" "def-phrase new" "$compiler" run "git/example.test/nolib.git/math.def"
 "$compiler" new finder >/dev/null 2>&1
-# `def-phrase find` writes the line for a request, each step of it, and the `use` it needs
+# `def-phrase find` writes the line for a request, each step of it, and the resource it needs
 check find-line "say the largest of numbers" "$compiler" find "say the largest of the numbers" finder
 check find-steps "add 3 to list" "$compiler" find "add 3 to the list and then say the sum of it" finder
 check find-question "    say \"too big\"" "$compiler" find "if the price is more than 10, show too big" finder
-check find-use "use lib/math" "$compiler" find "round the price to 2 places" finder
+check find-use "resource lib/math" "$compiler" find "round the price to 2 places" finder
 check find-number-words "number rounded to 2 places" "$compiler" find "round a number to two decimal places" finder
 check find-not-less ">= 0" "$compiler" find "a number is not less than zero" finder
 # a long request: each part's phrases, and none for a word of it alone
@@ -118,9 +118,9 @@ check language-command "lines of file PATH" "$compiler" find "the lines of a fil
 check plan-as-written "say (2 + 3) squared" "$compiler" plan "say (2 + 3) squared" finder
 check plan-quoted-dot 'say "the end."' "$compiler" plan 'say "the end."' finder
 check plan-unpaired "no unpaired line" sh -c '"$0" plan "say square root of ((9 minus 5) squared plus 9)" finder | grep -q "^say (square" && echo "unpaired line written" || echo "no unpaired line"' "$compiler"
-# a line that reads, said in words, is written as a formula too, with the `use` it needs
+# a line that reads, said in words, is written as a formula too, with the resource it needs
 check find-formula "say √(dx² + dy²)" "$compiler" find "say square root of (dx squared + dy squared)" finder
-check find-formula-use "use lib/formulas" "$compiler" find "total is (a + b) * c squared" finder
+check find-formula-use "resource lib/formulas" "$compiler" find "total is (a + b) * c squared" finder
 check find-formula-groups "(a + b) × c²" "$compiler" find "total is (a + b) * c squared" finder
 check find-formula-none "no write" sh -c '"$0" find "say a / b" finder | grep -q "^write:" && echo "write listed" || echo "no write"' "$compiler"
 # find reads what a word does too: its comment, and words that mean the same
@@ -139,7 +139,7 @@ check find-object-not-short "no empty rewrite" sh -c '"$0" find "beta is an empt
 check plan-object "beta is an empty object" "$compiler" plan "beta is an empty object" finder
 check plan-object-json "beta is an empty object" sh -c '"$0" plan --json "beta is an empty object" finder | python3 -c "import json, sys; d = json.load(sys.stdin); print(\" \".join(l[\"line\"] for s in d[\"steps\"] for l in s[\"lines\"]))"' "$compiler"
 # for an editor or a program: find and problems as JSON
-check find-json "ok" sh -c '"$0" find --json "biggest number in a list" finder | python3 -c "import json, sys; d = json.load(sys.stdin); assert d[\"query\"] == \"biggest number in a list\" and d[\"write\"] == []; assert any(p[\"phrase\"] == \"biggest of NUMBERS\" and p[\"use\"] == \"use lib/lists\" for part in d[\"parts\"] for p in part[\"phrases\"]); print(\"ok\")"' "$compiler"
+check find-json "ok" sh -c '"$0" find --json "biggest number in a list" finder | python3 -c "import json, sys; d = json.load(sys.stdin); assert d[\"query\"] == \"biggest number in a list\" and d[\"write\"] == []; assert any(p[\"phrase\"] == \"biggest of NUMBERS\" and p[\"use\"] == \"lib/lists\" for part in d[\"parts\"] for p in part[\"phrases\"]); print(\"ok\")"' "$compiler"
 check find-json-none '"parts": []' "$compiler" find --json "zzzz qqqq" finder
 # the standard find index of each library package: aliases enrich find, and `index --write` keeps them
 check find-index-file "text of file PATH" "$compiler" find "open a file" finder
@@ -149,7 +149,7 @@ check plan-index-json "text of file PATH" "$compiler" plan --json "open a file" 
 cp -r "$lib" badlib && rm -rf badlib/.git
 mkdir -p badapp
 printf 'start bad.def\nneeds %s v0.1.0 as lib\nreplace %s => ../badlib\n' "$LIB" "$LIB" > badapp/package.txt
-printf 'use lib/languages/def\nuse lib/console\n\nsay 1\n' > badapp/bad.def
+printf 'say 1\n\nresources\n    lib/languages/def\n    lib/console\n' > badapp/bad.def
 python3 -c 'import os, time; os.utime("badlib/math.def", (time.time() + 10,) * 2)'
 check find-index-stale "is older than" "$compiler" find "open a file" badapp
 touch badlib/math.def
@@ -158,12 +158,12 @@ printf '\nphrase not a phrase of lib\n' >> badlib/find.index
 check find-index-mismatch "is not a phrase" "$compiler" find "open a file" badapp
 rm badlib/find.index
 check find-index-missing "has no find index" "$compiler" find "open a file" badapp
-printf 'use lib/languages/def\nuse lib/console\nuse lib/math\n\nsay larjest of [1, 2]\n' > finder/wrong.def
-check problems-json "ok" sh -c '"$0" problems --json finder/wrong.def | python3 -c "import json, sys; d = json.load(sys.stdin)[0]; print(\"ok\" if (d[\"line\"], d[\"column\"], d[\"letters\"]) == (5, 5, 7) else d)"' "$compiler"
+printf 'say larjest of [1, 2]\n\nresources\n    lib/languages/def\n    lib/console\n    lib/math\n' > finder/wrong.def
+check problems-json "ok" sh -c '"$0" problems --json finder/wrong.def | python3 -c "import json, sys; d = json.load(sys.stdin)[0]; print(\"ok\" if (d[\"line\"], d[\"column\"], d[\"letters\"]) == (1, 5, 7) else d)"' "$compiler"
 check problems-json-none "[]" "$compiler" problems --json finder/main.def
 # a def whose places are in small letters: its line and body written with them in capitals, quoted text as it is
-printf 'use lib/languages/def\nuse lib/console\nuse lib/math\n\ndef gap between low and high\n    say "low is " low\n    high - low\n\nsay gap between 1 and 4\n' > finder/places.def
-check problems-rewrites "ok" sh -c '"$0" problems --json finder/places.def | python3 -c "import json, sys; d = json.load(sys.stdin)[0]; print(\"ok\" if [(r[\"line\"], r[\"text\"]) for r in d[\"rewrites\"]] == [(5, \"def gap between LOW and HIGH\"), (6, \"say \\\"low is \\\" LOW\"), (7, \"HIGH - LOW\")] else d)"' "$compiler"
+printf 'def gap between low and high\n    say "low is " low\n    high - low\n\nsay gap between 1 and 4\n\nresources\n    lib/languages/def\n    lib/console\n    lib/math\n' > finder/places.def
+check problems-rewrites "ok" sh -c '"$0" problems --json finder/places.def | python3 -c "import json, sys; d = json.load(sys.stdin)[0]; print(\"ok\" if [(r[\"line\"], r[\"text\"]) for r in d[\"rewrites\"]] == [(1, \"def gap between LOW and HIGH\"), (2, \"say \\\"low is \\\" LOW\"), (3, \"HIGH - LOW\")] else d)"' "$compiler"
 check problems-rewrites-none '"rewrites": []' "$compiler" problems --json finder/wrong.def
 # `def-phrase plan` drafts a program from a plan: a step to a sentence or a line, `it` and `them` the last
 # value named, a line indented under another a part of it; the lines say what they do, so only a step no
@@ -182,14 +182,14 @@ check index-models "# Writing def-phrase" "$compiler" index --models finder
 check models-requests "0 failed" sh -c 'n=0 bad=0; for i in 1 2; do awk -v i="$i" "/^\`\`\`def\$/ { k++; on = (k == i); next } /^\`\`\`\$/ { on = 0 } on" "$1/languages/def/MODELS.md" > finder/request.def; n=$((n + 1)); [ -s finder/request.def ] && "$0" problems finder/request.def >/dev/null 2>&1 || bad=$((bad + 1)); done; echo "$n requests, $bad failed"' "$compiler" "$lib"
 check index-kinds "  given value, value, gives bool" "$compiler" index --models finder
 check new-next "def-phrase help" "$compiler" new helped
-check plan-hint "\`def-phrase plan \"...\"\` writes it as phrases" sh -c 'printf "use lib/languages/def\nuse lib/console\nuse lib/forms\nx is 3 4 5 6\n" > finder/hint.def; "$0" run finder/hint.def' "$compiler"
+check plan-hint "\`def-phrase plan \"...\"\` writes it as phrases" sh -c 'printf "x is 3 4 5 6\n\nresources\n    lib/languages/def\n    lib/console\n    lib/forms\n" > finder/hint.def; "$0" run finder/hint.def' "$compiler"
 check plan-quiet "no comment" sh -c '"$0" plan "set total to 0. say the total" finder | grep -q "---" && echo commented || echo "no comment"' "$compiler"
 check plan-none "def keep NUMBERS that are odd
     describe how you want to keep numbers that are odd" "$compiler" plan "ask for a list of numbers. keep the numbers that are odd" finder
 # what no phrase says is a new word, its body what is left to describe: the draft tells so until it is
-check plan-reads "has only a comment under it" sh -c '{ printf "use lib/languages/def\nuse lib/console\n"; "$0" plan "ask for a number. keep the numbers that are odd. say the number" finder; } > finder/drafted.def && echo 4 | "$0" run finder/drafted.def 2>&1' "$compiler"
+check plan-reads "has only a comment under it" sh -c '{ printf "resources\n    lib/languages/def\n    lib/console\n"; "$0" plan "ask for a number. keep the numbers that are odd. say the number" finder; } > finder/drafted.def && echo 4 | "$0" run finder/drafted.def 2>&1' "$compiler"
 check plan-json "ok" sh -c '"$0" plan --json "set total to 0. say the total" finder | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if [l[\"line\"] for s in d[\"steps\"] for l in s[\"lines\"]] == [\"total is 0\", \"say total\"] else d)"' "$compiler"
-check plan-reads "reads" sh -c '{ printf "use lib/languages/def\nuse lib/console\n"; "$0" plan "ask for the height and the weight. the bmi is the weight divided by the height squared. say the bmi rounded to 1 place. if the bmi is more than 25, say too heavy. otherwise say fine" finder; } > finder/planned.def && "$0" problems finder/planned.def && echo reads' "$compiler"
+check plan-reads "reads" sh -c '{ printf "resources\n    lib/languages/def\n    lib/console\n"; "$0" plan "ask for the height and the weight. the bmi is the weight divided by the height squared. say the bmi rounded to 1 place. if the bmi is more than 25, say too heavy. otherwise say fine" finder; } > finder/planned.def && "$0" problems finder/planned.def && echo reads' "$compiler"
 # a request said as one says it: its clauses are steps, the values it gives are asked for, a remark
 # stays a comment, and a step no phrase says gets a new word, its places the names so far, written over
 # the program with what is left to describe as its body
@@ -215,29 +215,29 @@ check plan-def "def the bmi of HEIGHT and WEIGHT
     WEIGHT / HEIGHT squared" "$compiler" plan "def the bmi of HEIGHT and WEIGHT
     the weight divided by the height squared" finder
 # a program with a def whose body is still a plan, only a comment, is read without it
-printf 'use lib/languages/def\nuse lib/console\n\ndef the bmi of HEIGHT and WEIGHT\n    the weight divided by the height squared\n    ---\n\nsay 1\n' > finder/planned.def
+printf 'def the bmi of HEIGHT and WEIGHT\n    the weight divided by the height squared\n    ---\n\nsay 1\n\nresources\n    lib/languages/def\n    lib/console\n' > finder/planned.def
 check plan-planned-def "WEIGHT / HEIGHT squared" "$compiler" plan "def the bmi of HEIGHT and WEIGHT
     the weight divided by the height squared" finder/planned.def
 # `def-phrase describe LINE`: a draft of the comment over a def, a line for each of its lines; a sign is
 # said as its comment says it, the lines under one indented under it, and the last says what it gives
-printf 'use lib/languages/def\nuse lib/forms\nuse lib/console\nuse lib/math\nuse lib/comparison\n\ndef twice N\n    N * 2\n\ndef the size of N\n    if N > 9\n        say "big"\n    otherwise\n        say "small"\n    N - 1\n\nsay twice (the size of 3)\n' > finder/described.def
+printf 'def twice N\n    N * 2\n\ndef the size of N\n    if N > 9\n        say "big"\n    otherwise\n        say "small"\n    N - 1\n\nsay twice (the size of 3)\n\nresources\n    lib/languages/def\n    lib/forms\n    lib/console\n    lib/math\n    lib/comparison\n' > finder/described.def
 check describe-sign "gives N times 2
----------------" "$compiler" describe 7 finder/described.def
+---------------" "$compiler" describe 1 finder/described.def
 check describe-blocks "if N > 9
     say \"big\"
 otherwise
     say \"small\"
 gives N minus 1
----------------" "$compiler" describe 10 finder/described.def
-check describe-json "ok" sh -c '"$0" describe --json 10 finder/described.def | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if d[\"phrase\"] == \"the size of N\" and [(s[\"depth\"], s[\"line\"]) for s in d[\"steps\"]] == [(0, 11), (1, 12), (0, 11), (1, 14), (0, 15)] else d)"' "$compiler"
-check describe-none "no word is defined at line 1 of" "$compiler" describe 1 finder/described.def
+---------------" "$compiler" describe 4 finder/described.def
+check describe-json "ok" sh -c '"$0" describe --json 4 finder/described.def | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if d[\"phrase\"] == \"the size of N\" and [(s[\"depth\"], s[\"line\"]) for s in d[\"steps\"]] == [(0, 5), (1, 6), (0, 5), (1, 8), (0, 9)] else d)"' "$compiler"
+check describe-none "no word is defined at line 2 of" "$compiler" describe 2 finder/described.def
 check describe-c "is not written in def-phrase: say what it does yourself" "$compiler" describe "$(grep -n '^machine A / B' "$lib/math.def" | cut -d: -f1)" "$lib/math.def"
 # a def that gives one of a few values says them, in the order its place reaches them, with an example
-printf 'use lib/languages/def\nuse lib/forms\nuse lib/console\nuse lib/comparison\n\ndef verdict for BMI\n    finish with "underweight" when BMI < 18.5\n    finish with "overweight" when 25 <= BMI\n    "healthy"\n\nsay verdict for 22\n' > finder/verdict.def
+printf 'def verdict for BMI\n    finish with "underweight" when BMI < 18.5\n    finish with "overweight" when 25 <= BMI\n    "healthy"\n\nsay verdict for 22\n\nresources\n    lib/languages/def\n    lib/forms\n    lib/console\n    lib/comparison\n' > finder/verdict.def
 check describe-gives '"underweight", "healthy" or "overweight" for a BMI.
 Example: verdict for 22
          → "healthy"
----------------------------------------------------' "$compiler" describe 6 finder/verdict.def
+---------------------------------------------------' "$compiler" describe 1 finder/verdict.def
 check describe-gives-runs "healthy" "$compiler" run finder/verdict.def
 check help-describe "describe [--json] LINE [PROGRAM]" "$compiler" help finder
 check no-command "there is no command \`def-phrase hello\`: the language def reads this program with has none" "$compiler" hello finder

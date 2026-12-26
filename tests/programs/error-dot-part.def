@@ -1,9 +1,10 @@
 a part of a value written with a dot, as in another language
 =============================================================
 
-use lib/languages/def
-use lib/console
-use lib/forms
-
 point is 4
 say point.x
+
+resources
+    lib/languages/def
+    lib/console
+    lib/forms

@@ -1,8 +1,9 @@
 a comment written with //
 =========================
 
-use lib/languages/def
-use lib/console
-
 // says one
 say 1
+
+resources
+    lib/languages/def
+    lib/console

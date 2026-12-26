@@ -1,11 +1,13 @@
 A language whose file does not see the language it names.
 =========================================================
-use lib/languages/def
-use unseen/recipe
-use lib/console
-use lib/math
 
 recipe double NUMBER
     NUMBER * 2
 
 say double 21
+
+resources
+    lib/languages/def
+    unseen/recipe
+    lib/console
+    lib/math

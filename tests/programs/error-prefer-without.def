@@ -1,9 +1,10 @@
-`prefer` in a file with no `use lib/statements`
+`prefer` in a file with no resource `lib/statements`
 ===============================================
-
-use lib/languages/def
-use lib/console
-use lib/math
 
 prefer lib/math
 say 2 + 5
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math

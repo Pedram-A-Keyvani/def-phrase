@@ -1,9 +1,10 @@
 `fail with` stops the program with its message
 ==============================================
 
-use lib/languages/def
-use lib/errors
-use lib/joined
-use lib/math
-
 fail with "no " 1 + 1
+
+resources
+    lib/languages/def
+    lib/errors
+    lib/joined
+    lib/math

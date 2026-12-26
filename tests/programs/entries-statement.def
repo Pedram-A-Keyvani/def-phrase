@@ -1,11 +1,13 @@
 a statement whose hook runs while compiling
 ===========================================
 
-use lib/languages/def
-use lib/console
 statement shout
     words shout WORDS
     hook line
         printf("%s\n", self->args[0]); fflush(stdout);
 shout hello
 say 1
+
+resources
+    lib/languages/def
+    lib/console

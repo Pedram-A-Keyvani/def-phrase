@@ -1,2 +1,2 @@
-error-why-question.def, line 10: this is a question: end it with `?` (`x > 0?`), and the lines under it run when it is true
+error-why-question.def, line 4: this is a question: end it with `?` (`x > 0?`), and the lines under it run when it is true
     x > 0

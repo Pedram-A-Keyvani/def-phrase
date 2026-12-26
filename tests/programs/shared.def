@@ -1,13 +1,5 @@
 Words and the program read and set one shared name.
 ===================================================
-use lib/languages/def
-use lib/statements
-use lib/forms
-use lib/console
-use lib/math
-use lib/lists
-use lib/joined
-use lib/tables
 
 shared total is 0
 shared names is []
@@ -26,3 +18,13 @@ say units["b"]
 total is 10
 count one called "c"
 say total
+
+resources
+    lib/languages/def
+    lib/statements
+    lib/forms
+    lib/console
+    lib/math
+    lib/lists
+    lib/joined
+    lib/tables

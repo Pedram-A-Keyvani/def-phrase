@@ -1,13 +1,6 @@
 the words of a text, and how long they are
 ==========================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/math
-use lib/text
-use lib/lists
-
 def measure A0
     letters is 0
     found is words of A0
@@ -18,3 +11,11 @@ def measure A0
 
 give data
 measure data
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/math
+    lib/text
+    lib/lists

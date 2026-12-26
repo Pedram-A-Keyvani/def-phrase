@@ -1,15 +1,6 @@
 Lists of pieces of one text (split by, letters of) behave as lists of texts: indexed,
 joined, searched, printed, copied and changed, gone through, compared and freed.
 =====================================================================================
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/math
-use lib/text
-use lib/lists
-use lib/joined
-use lib/comparison
-use lib/tables
 
 parts is "a, bb , c,,dd" split by ","
 say parts
@@ -40,3 +31,14 @@ say t at "x"
 w is "one two  three" split by " "
 say w
 say ((("x" split by ",") # 1) split by "x")
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/math
+    lib/text
+    lib/lists
+    lib/joined
+    lib/comparison
+    lib/tables

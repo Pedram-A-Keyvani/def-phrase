@@ -1,6 +1,6 @@
 a use of a library that is not there
 ====================================
 
-use lib/console
-
-use nowhere
+resources
+    lib/console
+    nowhere

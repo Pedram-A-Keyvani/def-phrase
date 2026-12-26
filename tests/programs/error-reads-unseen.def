@@ -1,7 +1,5 @@
 A language names the language that reads its bodies: its file must see it.
 ==========================================================================
-use lib/console
-use lib/math
 
 language recipe
     hook define WORD
@@ -11,3 +9,7 @@ recipe double NUMBER
     NUMBER * 2
 
 say double 21
+
+resources
+    lib/console
+    lib/math

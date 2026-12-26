@@ -1,7 +1,5 @@
 a mistake whose meaning does not read either is not said: the line gets what the compiler finds
 ===============================================================================================
-use lib/languages/def
-use lib/console
 
 mistake double
     words double AMOUNT
@@ -9,3 +7,7 @@ mistake double
     because nothing here triples
 
 double 4
+
+resources
+    lib/languages/def
+    lib/console

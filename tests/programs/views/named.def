@@ -1,13 +1,6 @@
 a library that names the kernel `language`, not `self`
 ======================================================
 
-use lib/languages/def
-use lib/kernel as language
-use lib/forms
-use lib/tables
-use lib/math
-use lib/flags
-
 language["units"] is a new table
 language["units"]["km"] is 1000
 
@@ -16,3 +9,11 @@ def[UNIT is its name] AMOUNT UNIT in meters
 
 def[DEFINITION is its name] alongside DEFINITION
     DEFINITION["has its name"] is language["last word"]["has its name"]
+
+resources
+    lib/languages/def
+    lib/kernel as language
+    lib/forms
+    lib/tables
+    lib/math
+    lib/flags

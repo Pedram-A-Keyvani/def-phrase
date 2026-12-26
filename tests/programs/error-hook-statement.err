@@ -1,2 +1,2 @@
-error-hook-statement.def, line 9: a statement's hook in def-phrase only sets facts, like `LINE["shared c"] is true`
+error-hook-statement.def, line 6: a statement's hook in def-phrase only sets facts, like `LINE["shared c"] is true`
     hook line LINE

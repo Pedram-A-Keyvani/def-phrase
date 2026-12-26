@@ -1,13 +1,14 @@
 Hooks whose C shares a name with those of another file, not `static`: see tests/run.sh.
 =======================================================================================
 
-use lib/languages/def
-use lib/statements
-use lib/console
-
 c for hooks
     const char *said_by_both(void) { return "one"; }
 
 statement tell one
     hook line
         push(&self->replace, line_of(self->line, form("say \"%s\"", said_by_both())));
+
+resources
+    lib/languages/def
+    lib/statements
+    lib/console

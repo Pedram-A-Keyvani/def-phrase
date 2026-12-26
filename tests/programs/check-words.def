@@ -1,11 +1,5 @@
 What `def-phrase check` finds in a program's own words; the library's are not looked at.
 ========================================================================================
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/math
-use lib/tables
-use lib/kernel as self
 
 vocabulary: short, and said more than once
 ------------------------------------------
@@ -42,3 +36,11 @@ say twice 2
 say twice 3
 say the doubled total of 1 and 2 and 3
 say 1 and 2 doubled
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/math
+    lib/tables
+    lib/kernel as self

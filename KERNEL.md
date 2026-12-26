@@ -1,6 +1,6 @@
 # The kernel
 
-The kernel is the part of def-phrase that every language shares. It reads `use` and five words
+The kernel is the part of def-phrase that every language shares. It reads `resources` and five words
 for declaring entries, and it turns a tree of calls into C. Everything else, including the
 language `def` itself, comes from libraries.
 
@@ -11,7 +11,7 @@ The examples use a library called `lib` for everyday words such as `say`, `+` an
 
 | Word | Declares |
 |---|---|
-| `use` | the files whose words and entries this file can use |
+| `resources` | the files whose words and entries this file can use, a line each under it (see [Resources](#resources)) |
 | `language` | a way to start a word, like `def` or `machine` |
 | `modifier` | a word written before a language, like `changes` in `changes def` (see [modifier](#modifier)) |
 | `flag` | something written in `[...]` after a language, like `def[inside ...]` |
@@ -20,6 +20,29 @@ The examples use a library called `lib` for everyday words such as `say`, `+` an
 
 The last five are **entries**. What an entry does is said by its **hooks**, and most hooks only
 set **facts**: `WORD["FACT"] is VALUE`.
+
+## Resources
+
+A file ends with its resources: a line `resources`, and under it what the file uses, a name on each line.
+
+```
+resources
+    lib/math
+    server
+    lib/kernel as self
+    total from counter
+    total as visits from counter
+```
+
+| Line | Brings in |
+|---|---|
+| `lib/math` | the file `math.def` of the package `lib`; a folder's name brings in every file in it |
+| `server` | the file `server.def` beside this one, or at the top of its package |
+| `lib/kernel as self` | the kernel, under the name `self` |
+| `total from counter` | the name `total` that `counter` shares; `total as visits from counter` calls it `visits` here |
+
+They are read before the other lines, so the section can stand at the end of the page, where it is out
+of the way of what the page says.
 
 ## Comments
 
@@ -62,10 +85,6 @@ A language says who reads a word's body. `recipe` is read like `def`, because it
 FACT `"reads"` to `"def"`:
 
 ```
-use lib/languages/def
-use lib/console
-use lib/math
-
 language recipe
     hook define WORD
         WORD["reads"] is "def"
@@ -74,6 +93,11 @@ recipe double NUMBER
     NUMBER * 2
 
 say double 21
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math
 ```
 
 Output: `42`
@@ -81,15 +105,16 @@ Output: `42`
 `machine` sets `WORD["reads"]` to `"c"`: its body is C, which the kernel reads itself.
 
 ```
-use lib/languages/def
-use lib/languages/machine
-use lib/console
-
 machine square NUMBER
     given int gives int
         return NUMBER * NUMBER;
 
 say square 7
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/console
 ```
 
 Output: `49`
@@ -103,11 +128,6 @@ under a word may run again. A word's places, names shared with other words, and 
 word's C reads after its lines, like the item of `for each`, are always copied.
 
 ```
-use lib/languages/def
-use lib/languages/machine
-use lib/forms
-use lib/console
-
 machine put ITEM last in LIST
     given value kept, list
         dl_list_add(LIST, dl_kept(ITEM));
@@ -116,6 +136,12 @@ all is []
 row is [1, 2]
 put row last in all
 say all
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/forms
+    lib/console
 ```
 
 Output: `[[1, 2]]`. `row` is read for the last time, so `all` holds it without a copy.
@@ -135,11 +161,6 @@ it is when nothing else has it, that is when its count is 1, and then it forgets
 text is let go of, its letters are too.
 
 ```
-use lib/languages/def
-use lib/languages/machine
-use lib/console
-use lib/text
-
 machine count of words in STREAM
     given stream gives int
         int64_t n = 0;
@@ -148,6 +169,12 @@ machine count of words in STREAM
 
 say count of words in words of "a b c"
 say words of "a b c"
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/console
+    lib/text
 ```
 
 Output: `3`, then `["a", "b", "c"]`: `say` is given a list.
@@ -168,10 +195,6 @@ each of those kinds, and the call picks the one that fits as the program runs; a
 kinds, or of no items, gets the def made for the rest.
 
 ```
-use lib/languages/def
-use lib/languages/machine
-use lib/console
-
 machine first item of LIST
     given list of int, gives int
         return LIST->items.same[0].i;
@@ -183,6 +206,11 @@ def first of NUMBERS
 
 say first of [7, 8]
 say first of ["a", 1]
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/console
 ```
 
 Output: `7`, then `a`. The first call is to a `first of` made for a list of whole numbers: it has a
@@ -194,10 +222,6 @@ A modifier is written before a language and changes the word that follows it. He
 sets `WORD["has its name"]`, so the word's place NAME is a variable that gets what the word gives:
 
 ```
-use lib/languages/def
-use lib/forms
-use lib/console
-
 modifier changes
     hook define WORD
         WORD["has its name"] is "NAME"
@@ -208,6 +232,11 @@ changes def NAME becomes its name
 x is 5
 x becomes its name
 say x
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
 ```
 
 Output: `x`
@@ -218,10 +247,6 @@ A flag is written in `[...]` after the language. Here `keep` adds to `WORD["lite
 is part of the phrase, not a place:
 
 ```
-use lib/languages/def
-use lib/console
-use lib/math
-
 flag keep NAMES
     hook define WORD
         add "NAMES" to WORD["literal"]
@@ -230,6 +255,11 @@ def[keep KM] AMOUNT KM in meters
     AMOUNT * 1000
 
 say 5 KM in meters
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math
 ```
 
 Output: `5000`
@@ -241,10 +271,6 @@ read. Here the lines under `helpers` become C that the file's C words share, bec
 `LINE["shared c"]`:
 
 ```
-use lib/languages/def
-use lib/languages/machine
-use lib/console
-
 statement helpers
     hook line LINE
         LINE["shared c"] is true
@@ -257,6 +283,11 @@ machine cube of NUMBER
         return cube(NUMBER);
 
 say cube of 3
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/console
 ```
 
 Output: `27`
@@ -269,14 +300,15 @@ When a line looks like that and no word reads it, the compiler stops with the re
 line as it should be, with the places filled in:
 
 ```
-use lib/languages/def
-use lib/console
-
 mistake echo WORDS
     write say WORDS
     because def-phrase shows a value with `say`
 
 echo 5
+
+resources
+    lib/languages/def
+    lib/console
 ```
 
 The compiler stops with:
@@ -360,7 +392,7 @@ These are set in a `hook define WORD` of a language, a modifier or a flag.
 Who reads the word's body. VALUE is one of:
 
 - a language's name, like `"def"`: that language's `hook read` reads the body. The file the entry
-  is written in must `use` that language. See `recipe` under [language](#language).
+  is written in must have that language among its resources. See `recipe` under [language](#language).
 - `"c"`: the body is C, under `given` lines, and the kernel reads it. See `machine` under
   [language](#language).
 - `"nothing"`: the word has no body.
@@ -371,17 +403,18 @@ Names of places, added with `add "NAMES" to WORD["indented"]`. An indented place
 indented under the line, and the word's C puts them where they run. The `indented` flag sets it:
 
 ```
-use lib/languages/def
-use lib/languages/machine
-use lib/console
-use lib/flags
-
 machine[indented BODY] do COUNT times BODY
     given int
         for (int64_t again = 0; again < COUNT; again++) BODY
 
 do 2 times
     say "hi"
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/console
+    lib/flags
 ```
 
 Output: `hi`, then `hi`. An indented place is not written in the line: `do 2 times` is the whole line.
@@ -390,12 +423,6 @@ With two indented places, the second is in the middle of the phrase. The line en
 first one begins, and the rest of the phrase is the line after its lines, at the same indent:
 
 ```
-use lib/languages/def
-use lib/languages/machine
-use lib/flags
-use lib/console
-use lib/comparison
-
 machine[indented THEN ELSE, decides QUESTION] check QUESTION THEN else ELSE
     given bool
         if (QUESTION) THEN else ELSE
@@ -404,6 +431,13 @@ check 2 > 1
     say "bigger"
 else
     say "not bigger"
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/flags
+    lib/console
+    lib/comparison
 ```
 
 Output: `bigger`. `THEN` is the lines under `check 2 > 1`, and `ELSE` the lines under `else`.
@@ -415,14 +449,6 @@ before the word runs. A later place is worked out where the word's C uses it, as
 says. An indented place is always later. The `later` flag sets it:
 
 ```
-use lib/languages/def
-use lib/languages/machine
-use lib/forms
-use lib/flags
-use lib/console
-use lib/comparison
-use lib/math
-
 machine[indented BODY, later QUESTION] as long as QUESTION BODY
     given bool
         while (QUESTION) BODY
@@ -431,6 +457,15 @@ x is 1
 as long as x < 100
     x is x * 3
 say x
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/forms
+    lib/flags
+    lib/console
+    lib/comparison
+    lib/math
 ```
 
 Output: `243`. `x < 100` is asked before each time.
@@ -456,13 +491,6 @@ kind is taken in it: a value that is not `true` or `false` counts as true unless
 value of a later place. This is how a word gives its value before its last line:
 
 ```
-use lib/languages/def
-use lib/languages/machine
-use lib/forms
-use lib/flags
-use lib/console
-use lib/comparison
-
 machine[later VALUE, ends] stop with VALUE
     given value
         END(VALUE);
@@ -475,6 +503,14 @@ def size of N
 say size of 0
 say size of 1
 say size of 7
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/forms
+    lib/flags
+    lib/console
+    lib/comparison
 ```
 
 Output: `none`, `one`, then `many`. The kinds of `VALUE` are kinds that `size of` gives. Such a word
@@ -513,18 +549,19 @@ gives it to a word that changes it sets that name too. The library's flag `[ITEM
 sets it:
 
 ```
-use lib/languages/def
-use lib/forms
-use lib/flags
-use lib/console
-use lib/math
-
 def[ITEM is changed] ITEM exceeds STEP
     ITEM is ITEM + STEP
 
 x is 5
 x exceeds 3
 say x
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/flags
+    lib/console
+    lib/math
 ```
 
 Output: `8`. In the C the def is given where the name is, so a text the name alone has can grow
@@ -549,11 +586,6 @@ Words, added with `add "NAMES" to WORD["inside"]`. When a line can be grouped tw
 is read inside the longer phrase that has one of these words:
 
 ```
-use lib/languages/def
-use lib/flags
-use lib/console
-use lib/math
-
 def COUNT boxes REST
     COUNT * 10 + REST
 
@@ -561,6 +593,12 @@ def[inside boxes] COUNT pairs
     COUNT * 2
 
 say 2 boxes 3 pairs
+
+resources
+    lib/languages/def
+    lib/flags
+    lib/console
+    lib/math
 ```
 
 Output: `26`, which is `2 boxes (3 pairs)`. Without `[inside boxes]`, the line reads two ways and
@@ -572,16 +610,17 @@ A text, `"NAMES in [ITEM, ITEM]"`. The word is made once for each item, with the
 that item in the phrase and the body. Several names take several words from each item:
 
 ```
-use lib/languages/def
-use lib/flags
-use lib/console
-use lib/math
-
 def[for UNIT SIZE in [km 1000, cm 0.01]] AMOUNT UNIT in meters
     AMOUNT * SIZE
 
 say 5 km in meters
 say 250 cm in meters
+
+resources
+    lib/languages/def
+    lib/flags
+    lib/console
+    lib/math
 ```
 
 Output: `5000`, then `2.5`. The flag `for` sets `WORD["one for each"]` to `"UNIT SIZE in [km 1000, cm 0.01]"`.
@@ -597,11 +636,6 @@ in a program. The word is a C function, with no indented, later or naming places
 library's flag `[c NAME]` sets it:
 
 ```
-use lib/languages/def
-use lib/languages/machine
-use lib/flags
-use lib/console
-
 machine[c twice] twice NUMBER
     given int, gives int
         return NUMBER * 2;
@@ -611,6 +645,12 @@ machine four times NUMBER
         return twice(twice(NUMBER, where), where);
 
 say four times 5
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/flags
+    lib/console
 ```
 
 Output: `20`.
@@ -639,7 +679,7 @@ from the file's folder.
 
 #### `LINE["runs first"]` and `LINE["runs last"]`
 
-A name. When a file that uses this one through `use .../kernel` has lines that run while compiling,
+A name. When a file that uses this one through the resource `.../kernel` has lines that run while compiling,
 the lines under the line run before them, or after them. There, the name is written as that file's
 name for the kernel. The kernel knows no words, so this is how a library says, in its own, how
 `self` is filled and given back:
@@ -683,13 +723,6 @@ With `gives YES or NO` after the kinds of a `given` line, the word gives what th
 This word works out only one of two values:
 
 ```
-use lib/languages/def
-use lib/languages/machine
-use lib/flags
-use lib/console
-use lib/comparison
-use lib/joined
-
 machine[later YES NO, decides QUESTION] YES or else NO by QUESTION
     given value, value, bool gives YES or NO
         if (QUESTION) GIVE(YES); else GIVE(NO);
@@ -699,6 +732,14 @@ def loud TEXT
     TEXT
 
 say loud "a" or else loud "b" by 2 < 1
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/flags
+    lib/console
+    lib/comparison
+    lib/joined
 ```
 
 Output: `working out b`, then `b`. `loud "a"` is never worked out.
@@ -715,16 +756,17 @@ in `WORD["text"]` and the places in `WORD["places"]`, and adds def-phrase lines 
 The library's `template` language does this:
 
 ```
-use lib/languages/def
-use lib/console
-use lib/template
-
 template welcome for NAME at NUMBER
     Dear NAME,
         your seat is "NUMBER".
     See you soon.
 
 say welcome for "Ada" at 12
+
+resources
+    lib/languages/def
+    lib/console
+    lib/template
 ```
 
 Output:
@@ -798,9 +840,6 @@ Rules:
 This statement reads its own line twice:
 
 ```
-use lib/languages/def
-use lib/console
-
 statement twice
     words twice WORDS
     hook line
@@ -808,13 +847,17 @@ statement twice
         push(&self->replace, line_of(self->line, self->args[0]));
 
 twice say 5
+
+resources
+    lib/languages/def
+    lib/console
 ```
 
 Output: `5`, then `5`.
 
 ## The language while compiling
 
-A file with `use lib/kernel as self` can read the language as a table while compiling:
+A file with the resource `lib/kernel as self` can read the language as a table while compiling:
 
 | Key | Holds |
 |---|---|
@@ -826,7 +869,7 @@ A file with `use lib/kernel as self` can read the language as a table while comp
 
 ## Reserved
 
-- `use`, and `language`, `modifier`, `statement`, `flag`, `mistake` at the start of a line
+- `resources`, and `language`, `modifier`, `statement`, `flag`, `mistake` at the start of a line
 - under an entry: `words`, `hook ...`, `write`, `because`
 - under a C word: `given`, `gives`, `answers`, `kept` after a kind, and `of` after `list`
 - `"c"` and `"nothing"` as values of `WORD["reads"]`

@@ -1,14 +1,3 @@
-use lib/languages/def
-use lib/console
-use lib/parallel
-use lib/math
-use lib/lists
-use lib/forms
-use lib/joined
-use lib/comparison
-use lib/tables
-use lib/logic
-
 numbers is [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 for each n in numbers in parallel
     say "item " n
@@ -29,3 +18,15 @@ for each e in empty in parallel
     say e
 find e in empty in parallel where e > 1
 say e
+
+resources
+    lib/languages/def
+    lib/console
+    lib/parallel
+    lib/math
+    lib/lists
+    lib/forms
+    lib/joined
+    lib/comparison
+    lib/tables
+    lib/logic

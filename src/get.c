@@ -5,7 +5,7 @@
  *     needs github.com/someone/other v1.2.0 as other
  *     replace github.com/someone/other => ../other        (an app's only)
  * A package has no name of its own: the address is where git finds it, and each `needs` line says
- * what its package calls it, for `use other/NAME`. a version is a tag, `v1.2.3`. An app's package.sum lists the
+ * what its package calls it, for the resource `other/NAME`. a version is a tag, `v1.2.3`. An app's package.sum lists the
  * version of each package it builds with (the highest any package asks for) and a hash of what it
  * holds. Each version is kept once for the machine, in ~/.def-phrase/pkg/ADDRESS@VERSION. Only
  * `new`, `add`, `remove` and `install` fetch anything; compiling never does. */
@@ -438,7 +438,7 @@ void new_package(const char *folder, const char *app) {
     if (!is_there(main)) {
         file = fopen(main, "wb");
         if (!file) fail(NULL, "cannot write %s", main);
-        fputs("use lib/languages/def\nuse lib/console\n\nsay \"Hello world!\"\n", file);
+        fputs("say \"Hello world!\"\n\nresources\n    lib/languages/def\n    lib/console\n", file);
         fclose(file);
     }
 }

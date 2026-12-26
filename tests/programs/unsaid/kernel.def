@@ -1,4 +1,5 @@
 A kernel file that does not say how `self` is filled.
 =====================================================
 
-use lib/languages/def
+resources
+    lib/languages/def

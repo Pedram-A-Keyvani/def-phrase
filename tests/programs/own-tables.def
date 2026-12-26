@@ -1,13 +1,6 @@
 tables: putting, reading and going through their names
 ======================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/joined
-use lib/tables
-use lib/lists
-
 t is a new table
 put 1 in t at "a"
 put 2 in t at "b"
@@ -21,3 +14,11 @@ for each key in t
 copy is t
 put 9 in copy at "b"
 say t at "b"
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/joined
+    lib/tables
+    lib/lists

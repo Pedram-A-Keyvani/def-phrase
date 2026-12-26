@@ -1,12 +1,6 @@
 A def that gives what a def made after it gives
 ===============================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/comparison
-use lib/logic
-
 def outer N
     inner N
 
@@ -15,3 +9,10 @@ def inner N
     true
 
 say outer 2
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/comparison
+    lib/logic

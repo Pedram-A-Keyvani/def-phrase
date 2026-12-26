@@ -1,11 +1,5 @@
 A library's shared name: its words and the files that use it have the same one.
 ===============================================================================
-use views/counter
-use visits from views/counter
-use lib/forms
-use lib/console
-use lib/math
-use lib/languages/def
 
 say visit
 say visits
@@ -16,3 +10,11 @@ def doubled VISITS
     VISITS * 2
 
 say doubled 4
+
+resources
+    views/counter
+    visits from views/counter
+    lib/forms
+    lib/console
+    lib/math
+    lib/languages/def

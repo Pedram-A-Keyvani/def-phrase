@@ -1,15 +1,6 @@
 texts read as numbers, texts compared as texts, and letters by their codes
 ==========================================================================
 
-use lib/languages/def
-use lib/console
-use lib/comparison
-use lib/forms
-use lib/formats
-use lib/math
-use lib/text
-use lib/time
-
 texts read as numbers
 ---------------------
 for each t in [" 42 ", "-7", "+3", "1.5", ".5", "5.", "1e3", "1.5E+2", "2e-1", "-0.0", "9223372036854775807"]
@@ -32,3 +23,13 @@ for each n in [34, 92, 10, 13, 9, 8, 12, 1, 31, 65, 127, 233, 8364, 128512]
 say json text of "plain text, é and 😀"
 say length of time
 say length of today
+
+resources
+    lib/languages/def
+    lib/console
+    lib/comparison
+    lib/forms
+    lib/formats
+    lib/math
+    lib/text
+    lib/time

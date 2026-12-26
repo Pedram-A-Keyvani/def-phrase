@@ -1,12 +1,13 @@
 a count set from a sum, not a number written as text: the check stays
 =====================================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/math
-
 n is 9223372036854775000 + 806
 n is n + 1
 n is n + 1
 say n
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/math

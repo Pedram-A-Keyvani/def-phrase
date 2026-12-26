@@ -1,11 +1,12 @@
 a language read by a language there is not
 ==========================================
 
-use lib/console
-
 language snake
     hook define WORD
         WORD["reads"] is "python"
 
 snake double NUMBER
     return NUMBER * 2
+
+resources
+    lib/console

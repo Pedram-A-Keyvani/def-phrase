@@ -1,12 +1,6 @@
 lists: a list a name keeps is its own, and what is added to a copy is not in the first
 ======================================================================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/math
-use lib/lists
-
 items is [3, 9, 2]
 add 10 to items
 say count of items
@@ -30,3 +24,10 @@ say count of items
 for each inner in nested
     say count of inner
 say count of numbers from 1 to 5
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/math
+    lib/lists

@@ -1,11 +1,12 @@
 the lines under one line indented with tabs and with spaces
 =======================================================
 
-use lib/languages/def
-use lib/console
-
 def greet NAME
     say "hi " NAME
 	say NAME
 
 greet "a"
+
+resources
+    lib/languages/def
+    lib/console

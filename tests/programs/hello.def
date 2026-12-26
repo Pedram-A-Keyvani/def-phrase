@@ -1,7 +1,8 @@
 says hello to the world
 =======================
 
-use lib/languages/def
-use lib/console
-
 say "Hello world!"
+
+resources
+    lib/languages/def
+    lib/console

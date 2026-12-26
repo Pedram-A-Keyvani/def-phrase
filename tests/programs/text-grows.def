@@ -1,14 +1,6 @@
 a text that grows where it is, while no other name, list, table or part has it
 ==============================================================================
 
-use lib/languages/def
-use lib/console
-use lib/text
-use lib/lists
-use lib/forms
-use lib/tables
-use lib/math
-
 def grow OUT
     mine is OUT
     add "!" to the end of mine
@@ -46,3 +38,12 @@ copy bytes 2 to 3 of "wxyz" to the end of out
 copy bytes 0 to 9 of "!" to the end of out
 copy bytes 3 to 2 of "never" to the end of out
 say out
+
+resources
+    lib/languages/def
+    lib/console
+    lib/text
+    lib/lists
+    lib/forms
+    lib/tables
+    lib/math

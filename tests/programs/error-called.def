@@ -1,8 +1,9 @@
 a word written with brackets around its values, as in another language
 =======================================================================
 
-use lib/languages/def
-use lib/console
-use lib/math
-
 say area(16)
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math

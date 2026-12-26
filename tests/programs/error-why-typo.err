@@ -1,4 +1,4 @@
-error-why-typo.def, line 9: no word here has `lenght`: did you mean `length of TEXT`?
+error-why-typo.def, line 3: no word here has `lenght`: did you mean `length of TEXT`?
     say lenght of "abc"
         ^^^^^^
     did you mean:

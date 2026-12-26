@@ -1,16 +1,18 @@
 trip passes on its mile, not the km it borrowed.
 ================================================
-use views/trip
-use lib/kernel as self
-use lib/console
-use lib/forms
-use lib/tables
-use lib/languages/def
-use lib/math
-use lib/flags
 
 def[UNIT is its name] UNIT long
     self["units"][UNIT]
 
 say mile long
 say km long
+
+resources
+    views/trip
+    lib/kernel as self
+    lib/console
+    lib/forms
+    lib/tables
+    lib/languages/def
+    lib/math
+    lib/flags

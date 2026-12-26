@@ -1,9 +1,10 @@
 a word written alike in two files this file uses
 ================================================
 
-use lib/languages/def
-use ties/one
-use ties/two
-use lib/console
-
 say 1 shouted
+
+resources
+    lib/languages/def
+    ties/one
+    ties/two
+    lib/console

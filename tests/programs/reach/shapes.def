@@ -1,8 +1,9 @@
 a file of the folder reach/, which the program cannot reach
 ===========================================================
 
-use lib/languages/def
-use lib/math
-
 def area of SIDE
     SIDE * SIDE
+
+resources
+    lib/languages/def
+    lib/math

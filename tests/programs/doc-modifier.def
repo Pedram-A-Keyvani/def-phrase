@@ -1,10 +1,6 @@
 KERNEL.md: a modifier of the program's own
 ==========================================
 
-use lib/languages/def
-use lib/forms
-use lib/console
-
 modifier changes
     hook define WORD
         WORD["has its name"] is "NAME"
@@ -15,3 +11,8 @@ changes def NAME becomes its name
 x is 5
 x becomes its name
 say x
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console

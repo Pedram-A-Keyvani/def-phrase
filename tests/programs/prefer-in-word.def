@@ -1,10 +1,5 @@
 A choice inside a word: it is read with the word's lines.
 =========================================================
-use lib/languages/def
-use lib/console
-use lib/math
-use lib/joined
-use lib/statements
 
 def LEFT + RIGHT
     LEFT "" RIGHT
@@ -16,3 +11,10 @@ def sums
 
 sums
 say (2 + 5 from prefer-in-word)
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math
+    lib/joined
+    lib/statements

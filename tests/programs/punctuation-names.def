@@ -1,9 +1,5 @@
 Punctuation in variable names is not an operator
 =================================================
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/math
 
 a+b is 11
 a/b is 22
@@ -14,3 +10,9 @@ say a+b
 say a/b
 say a!~;b
 say a + b
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/math

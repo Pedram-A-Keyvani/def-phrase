@@ -1,12 +1,5 @@
 A def-phrase word that calls no other is one function for any kinds it is given.
 ================================================================================
-use lib/languages/def
-use lib/forms
-use lib/console
-use lib/joined
-use lib/comparison
-use lib/math
-use lib/kinds
 
 def THING described
     shown is "a number: " THING
@@ -18,3 +11,12 @@ for each item in [1, "two", 3.5, [4]]
     say (item described)
 for each item in [2, "5", 7]
     say item is between 1 and 6
+
+resources
+    lib/languages/def
+    lib/forms
+    lib/console
+    lib/joined
+    lib/comparison
+    lib/math
+    lib/kinds

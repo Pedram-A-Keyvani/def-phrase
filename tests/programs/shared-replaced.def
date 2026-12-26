@@ -1,13 +1,5 @@
 A word the line calls replaces a shared value the line has already read.
 ========================================================================
-use lib/languages/def
-use lib/statements
-use lib/forms
-use lib/console
-use lib/math
-use lib/lists
-use lib/joined
-use lib/tables
 
 shared items is ["x", "y"]
 shared word is "old " 1
@@ -21,3 +13,13 @@ say word " / " start over " / " word
 say items joined with (start over)
 for each item in items
     say item " " start over
+
+resources
+    lib/languages/def
+    lib/statements
+    lib/forms
+    lib/console
+    lib/math
+    lib/lists
+    lib/joined
+    lib/tables

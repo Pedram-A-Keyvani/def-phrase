@@ -1,11 +1,12 @@
 A shared name has a first value.
 ================================
 
-use lib/languages/def
-use lib/statements
-use lib/forms
-use lib/console
-use lib/math
-
 shared total
 say total
+
+resources
+    lib/languages/def
+    lib/statements
+    lib/forms
+    lib/console
+    lib/math
