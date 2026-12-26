@@ -83,7 +83,7 @@ total=$((total + 1))
 : >"$out"
 for each in 1 2 3; do
     for name in always always clash-one clash-two; do
-        XDG_CACHE_HOME="$cold/cache$each" ../../def-phrase run $name.def >"$cold/ran$each" 2>&1 || echo "$name" >>"$out" &
+        { said=$(XDG_CACHE_HOME="$cold/cache$each" ../../def-phrase run $name.def 2>&1) || echo "$name: $said" >>"$out"; } &
     done
     wait
 done

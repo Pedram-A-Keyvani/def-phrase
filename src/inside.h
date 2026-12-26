@@ -39,6 +39,8 @@ const char *program_file(const char *name);
 const char *found_program(const char *name);
 const char *own(const char *path);
 void write_whole(const char *path, const void *from, size_t length);
+void write_once(const char *path, const void *from, size_t length);
+long long age_of(const char *path);
 void make_folders(const char *path);
 const char *new_folder(const char *start);
 void remove_folder(const char *path);

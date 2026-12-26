@@ -172,6 +172,10 @@ const char *hooks_of(const char *source, const char *include, const char *number
     add(&said, "%s\n%s\n", name, before.length ? (char *)before.at[0] : name);
     for (size_t i = 0; i < set.length; i++) add(&said, "%s\n", (char *)set.at[i]);
     write_whole(latest, said.at, said.length);
-    if (before.length > 1 && strcmp(before.at[1], name) && strcmp(before.at[1], before.at[0])) remove(form("%s/%s", folder, (char *)before.at[1]));
+    List names = names_in(folder); /* the others go, but not one another run may be starting now */
+    for (size_t i = 0; i < names.length; i++) {
+        const char *other = names.at[i], *path = form("%s/%s", folder, other);
+        if (!strncmp(other, "compiler-", 9) && strcmp(other, name) && (!before.length || strcmp(other, before.at[0])) && age_of(path) > 600) remove(path);
+    }
     start_again();
 }

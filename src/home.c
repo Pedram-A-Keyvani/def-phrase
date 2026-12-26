@@ -26,7 +26,7 @@ const char *kernel_home(void) {
         const char *path = form("%s/%s", home, file->name);
         if (is_there(path)) continue;
         make_folders(copy(path, strrchr(path, '/') - path));
-        write_whole(path, file->at, file->length);
+        write_once(path, file->at, file->length);
     }
     return home;
 }

@@ -56,7 +56,7 @@ static const char *run_lines(void *given) {
         result = form("%s%c%s", contents(output), BETWEEN, contents(told));
         remove(file), remove(output), remove(state), remove(told);
         if (status) fail(r->where, "this stopped while running at compile time");
-        write_whole(kept, result, strlen(result));
+        write_once(kept, result, strlen(result));
     }
     return form("%s%c%s", used.at, USED, result);
 }

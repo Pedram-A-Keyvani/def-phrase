@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 #include <utime.h>
 
@@ -101,9 +102,30 @@ bool is_folder(const char *path) {
     struct stat found;
     return !stat(path, &found) && S_ISDIR(found.st_mode);
 }
+/* Windows opens or moves no file while another run moves it, or has it open: that is over in a moment,
+ * so it is tried again, for two seconds at most. */
+#ifdef _WIN32
+#define TRIES 200
+static FILE *opened(const char *path) {
+    for (int i = 0;; i++) {
+        FILE *file = fopen(path, "rb");
+        if (file || errno != EACCES || is_folder(path) || i == TRIES) return file;
+        Sleep(10);
+    }
+}
+static bool put_at(const char *from, const char *to, bool in_its_place) {
+    for (int i = 0; i < TRIES && (in_its_place || !is_there(to)); i++) {
+        if (MoveFileExA(from, to, in_its_place)) return true;
+        Sleep(10);
+    }
+    return false;
+}
+#else
+static FILE *opened(const char *path) { return fopen(path, "rb"); }
+#endif
 /* all that a file holds, its length in *LENGTH, and a 0 after it; NULL when it cannot be read, and errno says why */
 char *bytes_of(const char *path, size_t *length) {
-    FILE *file = fopen(path, "rb");
+    FILE *file = opened(path);
     if (!file) return NULL;
     size_t room = 4096, got;
     char *all = take(room + 1);
@@ -133,29 +155,43 @@ List names_in(const char *folder) {
 /* FROM becomes TO, in the place of what TO was */
 bool moved(const char *from, const char *to) {
 #ifdef _WIN32
-    for (int i = 0; i < 50; i++) { /* it cannot be while another run reads what TO was: only for a moment */
-        if (MoveFileExA(from, to, 1)) return true;
-        Sleep(20);
-    }
-    return false;
+    return put_at(from, to, true);
 #else
     return !rename(from, to);
 #endif
 }
-/* The same, for a PATH made of what it holds: one that another run put there meanwhile is as good. */
+/* The same, for a PATH made of what it holds: one that another run put there meanwhile is as good, and
+ * stays, as that run may be opening it. */
 bool kept_as(const char *mine, const char *path) {
-    if (!is_there(path) && moved(mine, path)) return true;
+#ifdef _WIN32
+    if (put_at(mine, path, false)) return true;
+#else
+    if (!is_there(path) && !rename(mine, path)) return true;
+#endif
     remove(mine);
     return is_there(path);
+}
+/* how many seconds ago a file changed; 0 when it is not there */
+long long age_of(const char *path) {
+    struct stat found;
+    return stat(path, &found) ? 0 : (long long)time(NULL) - (long long)found.st_mtime;
 }
 void used_now(const char *path) { utime(path, NULL); }
 /* a name no other run of the compiler uses, for what becomes PATH when it is whole */
 const char *own(const char *path) { return form("%s.%d", path, (int)getpid()); }
-void write_whole(const char *path, const void *from, size_t length) { /* no one sees a part of it */
+static const char *written(const char *path, const void *from, size_t length) {
     const char *mine = own(path);
     FILE *file = fopen(mine, "wb");
     bool wrote = file && fwrite(from, 1, length, file) == length;
-    if ((file && fclose(file)) || !wrote || !moved(mine, path)) remove(mine), fail(NULL, "cannot write %s", path);
+    if ((file && fclose(file)) || !wrote) remove(mine), fail(NULL, "cannot write %s", path);
+    return mine;
+}
+void write_whole(const char *path, const void *from, size_t length) { /* no one sees a part of it */
+    const char *mine = written(path, from, length);
+    if (!moved(mine, path)) remove(mine), fail(NULL, "cannot write %s", path);
+}
+void write_once(const char *path, const void *from, size_t length) { /* the same, for a PATH made of what it holds */
+    if (!kept_as(written(path, from, length), path)) fail(NULL, "cannot write %s", path);
 }
 static bool make_folder(const char *path) { return !mkdir(path, 0777); }
 void make_folders(const char *path) { /* those over it too */
