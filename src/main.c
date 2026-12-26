@@ -4,7 +4,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
 #include <unistd.h>
 #include <limits.h>
 #include <dirent.h>
@@ -13,6 +12,7 @@
 const char *kernel_home(void) { /* where src/ and runtime/ are */
     const char *set = getenv("DEF_PHRASE_HOME");
     if (set) return set;
+    if (built_home) return built_home;
     char path[PATH_MAX];
     ssize_t length = readlink("/proc/self/exe", path, sizeof path - 1);
     if (length <= 0) return ".";
@@ -36,18 +36,6 @@ static char *temporary_folder(void) {
     char *folder = form("%s/def-phrase-XXXXXX", set && *set ? set : "/tmp");
     if (!mkdtemp(folder)) fail(NULL, "cannot make a temporary folder in %s: set TMPDIR to a folder you can write to", set && *set ? set : "/tmp");
     return folder;
-}
-static int wait_for(char **arguments) {
-    pid_t child = fork();
-    if (child < 0) fail(NULL, "cannot start %s", arguments[0]);
-    if (!child) {
-        execvp(arguments[0], arguments);
-        fprintf(stderr, "cannot run %s\n", arguments[0]);
-        _exit(127);
-    }
-    int status;
-    if (waitpid(child, &status, 0) != child) return 1;
-    return WIFEXITED(status) ? WEXITSTATUS(status) : 128;
 }
 /* Some Intel processors run a loop at half speed when a jump crosses a 32-byte
  * boundary of the code. This asks the assembler to keep jumps clear of them. */
@@ -84,8 +72,7 @@ static int compile(const char *flags, const char **files, size_t count) {
     const char *fixed[] = {"-std=gnu17", "-D_GNU_SOURCE", "-w", "-I", form("%s/runtime", kernel_home())};
     for (size_t i = 0; i < sizeof fixed / sizeof *fixed; i++) push(&arguments, (void *)fixed[i]);
     for (size_t i = 0; i < count; i++) push(&arguments, (void *)files[i]);
-    push(&arguments, NULL);
-    return wait_for((char **)arguments.at);
+    return start(&arguments, NULL);
 }
 /* The runtime, compiled once for these flags and kept: with -flto it is still optimized together
  * with the program when they are linked, so the app is the same as when both are compiled at once.
@@ -95,8 +82,9 @@ static const char *runtime_object(const char *flags) {
     if (!access(object, R_OK)) return object;
     if (access(folder, W_OK)) return NULL;
     const char *temporary = form("%s.%d", object, (int)getpid());
-    const char *files[] = {"-c", form("%s/runtime/dl.c", kernel_home()), "-o", temporary};
-    if (compile(flags, files, 4) || rename(temporary, object)) { unlink(temporary); return NULL; }
+    /* the seed makes it the same each time: another run may put its own in the place of one being linked */
+    const char *files[] = {"-frandom-seed=runtime", "-c", form("%s/runtime/dl.c", kernel_home()), "-o", temporary};
+    if (compile(flags, files, 5) || rename(temporary, object)) { unlink(temporary); return NULL; }
     return object;
 }
 bool build_c(const char *c, const char *out, const char *flags) {
@@ -141,6 +129,7 @@ static const char *kept_app(const char *c, const char *flags) {
 #endif
 
 int main(int count, char **arguments) {
+    done_by_latest(&count, &arguments); /* by the compiler that has the libraries' hooks */
     bool json = count >= 3 && !strcmp(arguments[1], "problems") && !strcmp(arguments[2], "--json");
     if (json) arguments[2] = arguments[1], arguments++, count--; /* `problems --json PROGRAM` is `problems PROGRAM`, as JSON */
     if (count == 2 && (!strcmp(arguments[1], "--version") || !strcmp(arguments[1], "version")))
@@ -233,15 +222,17 @@ int main(int count, char **arguments) {
     }
     const char *kept = kept_app(c, getenv("DEF_PHRASE_CFLAGS"));
     if (kept) {
-        char *run[] = {(char *)kept, NULL};
-        return wait_for(run);
+        List run = {0};
+        push(&run, (void *)kept);
+        become(&run);
     }
     char *folder = temporary_folder();
     const char *out = form("%s/program", folder);
     int status = 1;
     if (build_c(c, out, getenv("DEF_PHRASE_CFLAGS"))) {
-        char *run[] = {(char *)out, NULL};
-        status = wait_for(run);
+        List run = {0};
+        push(&run, (void *)out);
+        status = start(&run, NULL);
         unlink(out);
     }
     if (!getenv("DEF_PHRASE_KEEP_C")) rmdir(folder);

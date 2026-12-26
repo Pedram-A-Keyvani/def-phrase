@@ -1,0 +1,8 @@
+Uses clash/two.def alone.
+========================
+
+use lib/languages/def
+use lib/console
+use clash/two
+
+tell two

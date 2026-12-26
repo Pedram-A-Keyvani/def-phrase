@@ -57,6 +57,7 @@ const char *compile_time(Program *program, const Line *where, List lines, const 
             if (!freopen("/dev/null", "w", stderr) || !freopen("/dev/null", "w", stdout)) _exit(1);
             trial_kept();
         }
+        in_a_copy();
         deep++;
         program->main = all;
         program->reached_only = true;
@@ -118,7 +119,9 @@ const char *compile_time(Program *program, const Line *where, List lines, const 
     while ((got = read(pipes[0], buffer, sizeof buffer)) > 0) add(&got_all, "%.*s", (int)got, buffer);
     close(pipes[0]);
     int status;
-    if (waitpid(child, &status, 0) != child || !WIFEXITED(status) || WEXITSTATUS(status)) fail(where, "this stopped while running at compile time");
+    bool ended = waitpid(child, &status, 0) == child && WIFEXITED(status);
+    if (ended && WEXITSTATUS(status) == START_AGAIN) start_again();
+    if (!ended || WEXITSTATUS(status)) fail(where, "this stopped while running at compile time");
     char *said = strchr(got_all.at, USED);
     if (!said) fail(where, "this stopped while running at compile time");
     *said++ = 0;

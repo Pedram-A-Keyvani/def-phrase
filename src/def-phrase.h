@@ -164,7 +164,7 @@ const char *c_compiler(void); /* main.c: CC, else gcc, else cc */ /* every libra
 const char *phrase_text(const Word *word, size_t k); /* the k-th phrase of a word, as written */
 
 /* hooks: C that an entry (`language`, `modifier`, `statement`, `flag`) of a library runs while
- * the library is read. The libraries' C is compiled once and kept (hooks.c); it sees the kernel
+ * the library is read. The libraries' C is made part of the compiler, once (hooks.c); it sees the kernel
  * through this header, and the kernel's functions above. */
 typedef struct Hook {
     Program *program;
@@ -185,8 +185,17 @@ typedef struct Hook {
 typedef void (*HookFunction)(Hook *);
 /* a copy of `line` with NAME written as VALUE, without its first `skip` lines below */
 Line *hook_substitute(const Line *line, size_t skip, const char *name, const char *value);
-void *plugin_open(const char *source, const char *folder); /* hooks.c: compile (or find compiled) and load C; `#include "..."` finds files in the folder */
-void *plugin_function(void *plugin, const char *name);
+/* hooks.c: the C of hooks, in the compiler itself */
+const char *hooks_of(const char *source, const char *folder, const char *numbers);
+HookFunction hook_function(const char *hooks, int number);
+typedef struct { const char *hash; int number; HookFunction function; } BuiltIn;
+extern const char *const built_home; /* the kernel's folder, for a compiler that is not in it */
+void done_by_latest(int *count, char ***arguments);
+void in_a_copy(void);              /* this is a copy of the compiler: it cannot start again by itself, */
+#define START_AGAIN 99             /* but ends with this, and the one it is a copy of does */
+_Noreturn void start_again(void);
+int start(const List *arguments, const char *errors); /* system.c: runs a program; what it exits with */
+_Noreturn void become(const List *arguments);         /* system.c: a program in the place of this one */
 const char *kernel_home(void);          /* main.c: the folder with src/ and runtime/ */
 bool is_slot(const char *text, int *number);
 /* where the text reaches into the kernel, `NAME[`, for the name its file uses; or NULL */

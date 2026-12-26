@@ -1,12 +1,18 @@
 CC ?= gcc
 CFLAGS ?= -std=gnu17 -O2 -Wall -Wextra -Werror
-SOURCES = src/main.c src/memory.c src/source.c src/words.c src/views.c src/get.c src/hooks.c src/comptime.c src/kinds.c src/emit.c
+OBJECTS = main memory source words views get system hooks comptime kinds emit
+SOURCES = $(OBJECTS:%=src/%.c) src/plain.c
 
 # what `def-phrase --version` says: the tag it was built from, or the commit; `-dirty` with changes not committed
 VERSION := $(shell git -C $(CURDIR) describe --tags --always --dirty 2>/dev/null || echo unknown)
+# tells the compilers made of these objects from those made of others
+BUILD = $(shell cat $(SOURCES) src/def-phrase.h .version | cksum)
 
+# the objects stay in build/: a compiler with the hooks of libraries is made of them too (src/hooks.c)
 def-phrase: $(SOURCES) src/def-phrase.h .version
-	$(CC) $(CFLAGS) -rdynamic -DDEF_PHRASE_VERSION='"$(VERSION)"' $(SOURCES) -ldl -o $@
+	mkdir -p build
+	cd build && $(CC) $(CFLAGS) -DDEF_PHRASE_VERSION='"$(VERSION)"' -DOBJECTS='"$(OBJECTS)"' -DBUILD='"$(BUILD)"' -c $(SOURCES:%=../%)
+	$(CC) $(OBJECTS:%=build/%.o) build/plain.o -o $@
 
 # changes when the version does, so a pull or a new tag builds again
 .version: FORCE
@@ -30,4 +36,4 @@ check: def-phrase
 .PHONY: install uninstall check clean FORCE
 
 clean:
-	rm -f def-phrase .version
+	rm -f def-phrase .version build/*.o

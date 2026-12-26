@@ -58,12 +58,12 @@ done
 total=$((total + 1))
 [ "$(../../def-phrase run app 2>&1)" = top ] && ../../def-phrase read app/parts/part.def >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED app: a file below the app's top does not see it"; }
 # two started at once with nothing kept: each compiles the hooks, and neither takes the other's C away.
-# This C compiler is slow the second time it is asked for the same library, so the first ends before it reads
+# This C compiler is slow the second time it is asked for the same hooks, so the first ends before it reads
 total=$((total + 1))
 cold=$(mktemp -d)
 cat >"$cold/slow-cc" <<'END'
 #!/bin/sh
-for last; do case $last in *.so.*) name=${last##*/} name=${name%.so.*}; esac; done
+for last; do case $last in *.o.*[0-9]) name=${last##*/} name=${name%.o.*}; esac; done
 [ -z "$name" ] || mkdir "${0%/*}/$name" 2>/dev/null || sleep 3
 exec cc "$@"
 END
@@ -74,6 +74,28 @@ done
 wait
 cat "$cold/said1" "$cold/said2" >"$out"
 [ -s "$out" ] && { failed=$((failed + 1)); echo "FAILED two at once with nothing kept"; head -5 "$out"; }
+# and with programs that have other hooks, started together a few times: all of them run
+total=$((total + 1))
+: >"$out"
+for each in 1 2 3; do
+    for name in always always clash-one clash-two; do
+        XDG_CACHE_HOME="$cold/cache$each" ../../def-phrase run $name.def >"$cold/ran$each" 2>&1 || echo "$name" >>"$out" &
+    done
+    wait
+done
+[ -s "$out" ] && { failed=$((failed + 1)); echo "FAILED started together with nothing kept:"; cat "$out"; }
 rm -rf "$cold"
+# hooks of two files with one name for something: each program that uses one works, whichever ran before it, and one
+# that uses both is told why it cannot
+total=$((total + 1))
+both=$(mktemp ./clash-both-XXXXXX.def 2>/dev/null || echo ./clash-both-$$.def)
+printf 'use lib/languages/def\nuse lib/console\nuse clash/one\nuse clash/two\n\ntell one\ntell two\n' >"$both"
+said=$(for each in one two one; do ../../def-phrase run clash-$each.def 2>&1; done; ../../def-phrase run "$both" 2>&1 | grep -c 'the hooks cannot be joined'; ../../def-phrase run clash-two.def 2>&1)
+rm -f "$both"
+[ "$said" = "one
+two
+one
+1
+two" ] || { failed=$((failed + 1)); echo "FAILED hooks with one name: $said"; }
 echo "$total programs, $failed failed"
 [ $failed = 0 ]

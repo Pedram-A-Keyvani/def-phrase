@@ -12,7 +12,7 @@
 
 /* One hook: C that is compiled when first needed, together with the others not yet compiled; or
  * def-phrase, with `name` the table of the word being made (`hook define WORD`). */
-typedef struct { Line *code; int id; HookFunction function; const char *name; const char **arguments; } Slot;
+typedef struct { Line *code; HookFunction function; const char *name; const char **arguments; } Slot;
 typedef struct {
     const char *kind, *name; /* `language`, `modifier`, `statement`, `flag` or `mistake`; one or more words */
     Tokens words;            /* how a statement or flag is written: its name, or its `words` */
@@ -23,7 +23,7 @@ typedef struct {
     const char *write, *because; /* a mistake: what is meant, and why */
     Source *home;            /* the file that declared it: it reaches that file and those that use it */
 } Entry;
-typedef struct { Program *program; List loaded; List entries, pending; int slots; Word *last; /* the word defined last */ const char *app, *app_folder; } Loading;
+typedef struct { Program *program; List loaded; List entries, pending; Word *last; /* the word defined last */ const char *app, *app_folder; } Loading;
 
 bool is_slot(const char *text, int *number) {
     if (text[0] != 'A' || text[1] < '0' || text[1] > '7' || text[2]) return false;
@@ -156,7 +156,7 @@ static Line *with_value(const Line *line, size_t skip, const char *name, const c
 }
 Line *hook_substitute(const Line *line, size_t skip, const char *name, const char *value) { return with_value(line, skip, name, value); }
 
-/* ---- hooks: their C is written out, compiled together, and found by name */
+/* ---- hooks: their C is written out, compiled together, and found by the line it is on */
 static void flatten(Text *out, const List *lines) {
     for (size_t i = 0; i < lines->length; i++) {
         const Line *line = lines->at[i];
@@ -176,20 +176,22 @@ static void build_pending(Loading *loading) {
         add(&source, "#include \"def-phrase.h\"\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n");
         for (size_t i = 0; i < file->hook_c.length; i++) flatten(&source, &((Line *)file->hook_c.at[i])->below);
         List mine = {0};
+        Text numbers = {0};
         for (size_t i = first; i < pending.length; i++) {
             Slot *slot = pending.at[i];
             if (!slot || slot->code->source != file) continue;
-            add(&source, "void hook_%d(Hook *self) {\n", slot->id);
+            add(&source, "void HOOK(%d)(Hook *self) {\n", slot->code->number);
+            add(&numbers, " %d", slot->code->number);
             flatten(&source, &slot->code->below);
             add(&source, "}\n");
             push(&mine, slot);
             if (i > first) pending.at[i] = NULL;
         }
         const char *slash = strrchr(file->path, '/');
-        void *plugin = plugin_open(source.at, slash ? copy(file->path, slash - file->path) : ".");
+        const char *hooks = hooks_of(source.at, slash ? copy(file->path, slash - file->path) : ".", numbers.at);
         for (size_t i = 0; i < mine.length; i++) {
             Slot *slot = mine.at[i];
-            slot->function = plugin_function(plugin, form("hook_%d", slot->id));
+            slot->function = hook_function(hooks, slot->code->number);
             if (!slot->function) fail(slot->code, "the hook did not compile");
         }
     }
@@ -222,7 +224,6 @@ static bool is_hook(Line *line, const char *moment, const char **name) {
 static Slot *slot_of(Loading *loading, Line *line, const char *name, const char **arguments) {
     Slot *slot = take(sizeof *slot);
     slot->code = line, slot->name = name, slot->arguments = arguments;
-    slot->id = loading->slots++;
     if (!line->below.length) fail(line, name ? "a hook needs its def-phrase below it" : "a hook needs its C below it");
     if (!name) push(&loading->pending, slot);
     return slot;
@@ -1301,7 +1302,7 @@ void list_words(Program *program, bool tabbed) {
 }
 
 Program *load_all(void) {
-    Loading loading = {take(sizeof(Program)), {0}, {0}, {0}, 0, NULL, "", ""};
+    Loading loading = {take(sizeof(Program)), {0}, {0}, {0}, NULL, "", ""};
     loading.program->state = loading.program->told = "";
     List packages = package_list();
     for (size_t p = 1; p < packages.length; p++) {
@@ -1330,7 +1331,7 @@ _Noreturn void no_reader(const Line *line) {
 
 Program *load(const char *file, const char *app) {
     use_packages(app_folder(file));
-    Loading loading = {take(sizeof(Program)), {0}, {0}, {0}, 0, NULL, app, app_folder(file)};
+    Loading loading = {take(sizeof(Program)), {0}, {0}, {0}, NULL, app, app_folder(file)};
     loading.program->app = app;
     loading.program->state = loading.program->told = "";
     loading.program->top = load_file(&loading, file, true);
