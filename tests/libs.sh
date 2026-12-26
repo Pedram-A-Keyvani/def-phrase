@@ -3,9 +3,11 @@
 # def-phrase-lib stands in for github.com/Pedram-A-Keyvani/def-phrase-lib.
 cd "$(dirname "$0")" || exit 1
 compiler=$(cd .. && pwd)/def-phrase
-programs=$(pwd)/programs
-lib=$(cd ../../def-phrase-lib && pwd)
-t=$(mktemp -d) && t=$(cd "$t" && { pwd -W 2>/dev/null || pwd -P; }) || exit 1 # its own path, not one through a link, as /var is on a Mac; `C:/...` on Windows
+# a folder's own path, not one through a link, as /var is on a Mac; `C:/...` on Windows
+path_of() { (cd "$1" && { pwd -W 2>/dev/null || pwd -P; }); }
+programs=$(path_of programs)
+lib=$(path_of ../../def-phrase-lib)
+t=$(mktemp -d) && t=$(path_of "$t") || exit 1
 trap 'rm -rf "$t"' EXIT
 export DEF_PHRASE_PKG="$t/cache" GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid \
     GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid \

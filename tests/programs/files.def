@@ -10,7 +10,7 @@ use lib/tables
 use lib/formats
 use lib/files
 
-path is "/tmp/def-phrase-files-test.json"
+path is "../../build/files-test.json"
 book is a new table
 put "Dune" in book at "title"
 put [412, 2.5] in book at "pages"
@@ -19,9 +19,11 @@ say file path exists
 books is (text of file path) read as json
 say "title: " ((first of books) at "title")
 say ((first of books) at "pages")
-log is "/tmp/def-phrase-files-test.log"
+log is "../../build/files-test.log"
 write "" to file log
 append "one" to file log
 append "two" to file log
 say lines of file log
-say count of (lines of file "/dev/null")
+blank is "../../build/files-test-empty.txt"
+write "" to file blank
+say count of (lines of file blank)
