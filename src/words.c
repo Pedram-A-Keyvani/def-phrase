@@ -927,7 +927,13 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
     else if (!strcmp(fact, "ends") && !adding) hook->word->ends = !strcmp(value, "1");
     else if (!strcmp(fact, "own") && !adding) hook->word->own = yes;
     else if (!strcmp(fact, "one for each") && !adding) one_for_each(hook, value);
-    else if (adding || !set_fact(hook->word, fact, value)) fail(line, "a word has no fact `%s` that can be set to `%s`", fact, value);
+    else if (!adding && set_fact(hook->word, fact, value)) return;
+    else if (adding || !strcmp(fact, "c name") || !strcmp(fact, "reads")) fail(line, "a word has no fact `%s` that can be set to `%s`", fact, value);
+    else { /* for the language that reads the program's lines */
+        FactKept *kept = take(sizeof *kept);
+        *kept = (FactKept){copy(fact, strlen(fact)), copy(value, strlen(value)), line};
+        push(&hook->word->facts, kept);
+    }
 }
 /* A hook in def-phrase: NAME is the table of the word being made, or of a statement's line, and
  * the names in capitals of `words` are what they took. Lines that only set facts the kernel does itself, so the words a

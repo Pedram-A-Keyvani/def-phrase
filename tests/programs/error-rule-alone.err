@@ -1,2 +1,2 @@
-error-rule-alone.def, line 6: `otherwise` follows the rules it is the last of: write it under a line like `VALUE when QUESTION.`
+error-rule-alone.def, line 6: `otherwise RULE.` follows the rules it is the last of: write it under a line like `RULE when QUESTION.`
     otherwise "many".

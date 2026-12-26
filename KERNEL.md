@@ -386,6 +386,7 @@ These are set in a `hook define WORD` of a language, a modifier or a flag.
 | [`WORD["is its name"]`](#wordis-its-name) | place names, added | the value of the place is the name written there, as a text |
 | [`WORD["one for each"]`](#wordone-for-each) | `"NAMES in [ITEM, ITEM]"` | the word is made once for each item |
 | [`WORD["c name"]`](#wordc-name) | a C name | what other C calls the word by |
+| [any other](#any-other-wordfact) | any | for the language that reads the program's lines |
 
 #### `WORD["reads"]`
 
@@ -657,6 +658,13 @@ resources
 ```
 
 Output: `20`.
+
+#### Any other `WORD["FACT"]`
+
+The kernel does not know it, so it is kept with the word (`facts` of a `Word`, in a reader's C) for the language
+that reads the program's lines, which decides what it means, and refuses one it does not know either. The library's
+flag `[follows rules]` sets such a fact on `otherwise RULE.`: `def`'s reader then sees that each rule over it ends
+the word.
 
 ### A statement line's facts
 

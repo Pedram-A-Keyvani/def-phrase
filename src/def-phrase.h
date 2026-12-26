@@ -76,6 +76,7 @@ typedef enum { ASKS_NOTHING, ASKS_KIND, ASKS_AND, ASKS_OR, ASKS_NOT } Answers;
 typedef struct { const char *given[8]; const char *gives; List among; Line *line; unsigned gives_places;
                  int adds; /* 1 + the later place whose values its C puts in the list it gives, with ADD(PLACE), or 0 */
                  unsigned set_before; /* the block places whose line in the C comes right after SET(NAME, ...) */ } Version;
+typedef struct { const char *name, *value; const Line *line; /* where a hook says it */ } FactKept;
 typedef struct {
     Does does;
     BodyKind reads;
@@ -104,6 +105,7 @@ typedef struct {
     List block, later; /* of char: place names */
     List changed; /* of char: the places of a def that are the caller's names, which its lines set (`WORD["is changed"]`) */
     const char *decides;
+    List facts; /* of FactKept: those the kernel does not know, for the language that reads the program's lines */
     bool ends;
     bool own;       /* seen only by the files of its own package (`WORD["own"]`): a step of its words */
     int sets_name;  /* 1 + the place its C writes SET(NAME, x) to, the place that has its name: the word sets the name itself; or 0 */
