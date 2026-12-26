@@ -713,6 +713,8 @@ value, an indented place is its lines, and a later place is as its `given` line 
 | Written | Is |
 |---|---|
 | `GIVE(PLACE)` | the word gives the value of the later place PLACE |
+| `GIVE(x)` | the word gives x, any C value of the kind after `gives` |
+| `TRY(PLACE)` | runs the later place PLACE: `1` when it was done, `0` when an error stopped it |
 | `END(PLACE)` | the word it is used in ends, and gives the value of PLACE. Needs `WORD["ends"]` |
 | `END()` | the word it is used in ends, and gives what it has so far. Needs `WORD["ends"]` |
 | `SET(NAME, VALUE)` | the variable named in place NAME gets VALUE. Needs `WORD["has its name"]` to be NAME |
@@ -743,6 +745,38 @@ resources
 ```
 
 Output: `working out b`, then `b`. `loud "a"` is never worked out.
+
+`TRY` is how a library lets a program go on after an error. The C below asks about a step:
+
+```
+machine[later STEP] STEP it broke
+    given nothing, gives bool
+        GIVE(!TRY(STEP));
+
+say 1 / 0
+it broke?
+    say "carried on, though " 2 + 2
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/flags
+    lib/console
+    lib/math
+    lib/joined
+```
+
+Output: `carried on, though 4`. (That `it broke?` asks about the line before it is the language
+`def`'s doing: see def-phrase-lib's READING.md.)
+
+- An error is what C says with `dl_error(where, "...", ...)`, or with `dl_fail(where, TEXT)`, which
+  takes over a `dl_text`. `dl_reason()` gives, as a `dl_text`, what the last one that a `TRY` stopped said.
+- What the def-phrase words in between held is let go of. What C holds itself is not: free it
+  before `dl_error`.
+- What was changed before the error stays changed.
+- A name that is not set yet, and memory that runs out, end the program all the same.
+- A program with no `TRY` in it is the same C as before: only what runs under one is written a second time,
+  with a list of what it holds.
 
 The words a library makes this way are ordinary words, with phrases of its own. A library can name
 them in any language, and its reader reads them like any other word.

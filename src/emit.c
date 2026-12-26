@@ -10,7 +10,11 @@
 
 typedef struct { Program *program; Types *types; Instance *instance; Text out, fixed, setup; Line *line; int next, site, texts; bool through; bool calls; /* the line being written calls a def-phrase word */
                  List open; /* the lists that the loops being written hold */ const Node *root; /* the line's */ bool ends; /* a rule ends the word */
-                 bool *sure; /* by name: set by a line before this one, in this block or one around it */ } Writer;
+                 bool *sure; /* by name: set by a line before this one, in this block or one around it */
+                 bool careful; List slots; size_t held; /* what is written runs under a TRY: where in its frame each value of its own is */
+                 Text tries; /* the functions TRY made, */ Text trying; /* and their prototypes */ int trials;
+                 bool apart; /* what is written is a function of its own, which TRY runs: ending the word is told to where the TRY is */
+                 Kinds gives; /* what the line a question asks about gives its body, or 0 */ } Writer;
 typedef struct { const char *name; bool owned; Kinds kinds; int moves; /* the name n + 1 read for the last time, or 0 */ } Value;
 
 static bool plain(Kinds kinds) { return kinds == INT || kinds == FLOAT || kinds == BOOL; }
@@ -52,22 +56,45 @@ static const char *site(Writer *w) {
     add(&w->fixed, "static const dl_site site%d = {%s, %d, %s, %d, %s};\n", n, quoted(w->line->file), w->line->number, quoted(w->line->text), library, read ? quoted(read) : "0");
     return form("&site%d", n);
 }
+/* Under a TRY, what the C holds is in the frame too, for as long as it holds it: an error lets go
+ * of it from there. `holds`: the value NAME (`t5`) holds something now; `gone`: another has it. */
+static int slot_of(const char *name) {
+    if (*name != 't' || !name[1] || name[1 + strspn(name + 1, "0123456789")]) return -1;
+    return atoi(name + 1);
+}
+static const char *holding(Writer *w, const char *name) {
+    int t = slot_of(name);
+    if (!w->careful || t < 0) return "";
+    while (w->slots.length <= (size_t)t) push(&w->slots, NULL);
+    if (!w->slots.at[t]) w->slots.at[t] = (void *)(++w->held);
+    return form("held[%zu] = %s;\n", (size_t)w->slots.at[t] - 1, name);
+}
+static void holds(Writer *w, const char *name) { add(&w->out, "%s", holding(w, name)); }
+static void gone(Writer *w, const char *name) {
+    int t = slot_of(name);
+    if (w->careful && t >= 0 && (size_t)t < w->slots.length && w->slots.at[t]) add(&w->out, "held[%zu].tag = DL_UNSET;\n", (size_t)w->slots.at[t] - 1);
+}
 static Value fresh(Writer *w, Kinds kinds, const char *value) {
     const char *name = form("t%d", w->next++);
     add(&w->out, "%s %s = %s;\n", held(kinds), name, value);
+    if (!plain(kinds)) holds(w, name);
     return (Value){name, !plain(kinds), kinds, 0};
 }
-static void release(Writer *w, Value v) { if (v.owned && !plain(v.kinds)) add(&w->out, "dl_drop(%s);\n", v.name); }
+static void release(Writer *w, Value v) { if (v.owned && !plain(v.kinds)) gone(w, v.name), add(&w->out, "dl_drop(%s);\n", v.name); }
 /* a value of the caller's own, held as `to` is: at a name's last read, the name's own value */
 static const char *owned(Writer *w, Value v, Kinds to) {
     if (v.moves && !plain(to)) {
         Value got = fresh(w, v.kinds, form("v%d", v.moves - 1));
         add(&w->out, "v%d = dl_unset();\n", v.moves - 1);
+        gone(w, got.name);
         return as(got, to);
     }
     const char *converted = as(v, to);
+    if (v.owned && !plain(to)) gone(w, v.name);
     if (plain(to) || plain(v.kinds) || v.owned) return converted;
-    return fresh(w, to, form("dl_keep(%s)", converted)).name;
+    const char *mine = fresh(w, to, form("dl_keep(%s)", converted)).name;
+    gone(w, mine);
+    return mine;
 }
 static Value text(Writer *w, const char *written) {
     int n = w->texts++;
@@ -106,6 +133,7 @@ static void raw(Text *out, List *lines);
 static void set(Writer *w, int n, Value value) { /* takes `value` over */
     Kinds kinds = variable_kinds(w, n);
     const char *new = as(value, kinds);
+    if (value.owned) gone(w, value.name);
     if (plain(kinds)) add(&w->out, "v%d = %s; has%d = true;\n", n, new, n);
     else add(&w->out, "{ dl_value old = v%d; v%d = %s; dl_drop(old); }\n", n, n, new);
 }
@@ -248,6 +276,12 @@ static const char *test_for(const char *name, Kinds one, Kinds split) {
         for (Kinds k = split; k; k &= k - 1) add(&test, "%sdl_items(%s) != %s", test.length ? " && " : "", name, items_tag(k & -k));
     return test.length ? test.at : "1";
 }
+/* what a call under a TRY goes to: the function written to run there */
+static const char *careful_one(Writer *w, Instance *to) {
+    if (!w->careful) return "";
+    to->careful = true;
+    return "c";
+}
 static Value call(Writer *w, Node *node, Value *values, Kinds result) {
     Word *word = node->word;
     Kinds given[8];
@@ -273,11 +307,12 @@ static Value call(Writer *w, Node *node, Value *values, Kinds result) {
             add(&passed, "%s%s", n || handed ? ", " : "", changed_places(word) & 1u << n ? values[n].name : as(values[n], one[n]));
         }
         if (all > 1 && all <= MOST) add(&w->out, "%sif (%s) ", c ? "else " : "", test.at);
-        Value got = {form("f%d(%s%s)", to->number, handed ? where : "", passed.length ? passed.at : ""), true, to->result, 0};
+        Value got = {form("f%d%s(%s%s)", to->number, careful_one(w, to), handed ? where : "", passed.length ? passed.at : ""), true, to->result, 0};
         add(&w->out, "{ %s got = %s; %s = %s; }\n", held(to->result), got.name, out.name, as((Value){"got", true, to->result, 0}, result));
     }
     if (all > 1 && all <= MOST) add(&w->out, "else dl_error(%s, \"the compiler mistook a kind\");\n", where);
     if (!handed) add(&w->out, "dl_leave();\n");
+    if (!plain(result)) holds(w, out.name);
     return out;
 }
 
@@ -418,16 +453,23 @@ static const char *later_value(Writer *w, Node *node, bool truth_of, Kinds kinds
 }
 /* the C that ends the word being written with the value of NODE: what the word gives, the lists the
  * loops hold dropped, and then its end */
+/* C that leaves the word: what its loops hold is let go of */
+static void leaving(Writer *w) {
+    for (size_t i = w->open.length; i-- > 0;) gone(w, w->open.at[i]), add(&w->out, "dl_drop(%s);\n", (const char *)w->open.at[i]);
+    add(&w->out, "%sgoto end;\n", w->apart ? "*(bool *)names[0] = true;\n" : "");
+    w->ends = true;
+}
 static const char *ending(Writer *w, Node *node) {
     Saved saved = saving(w);
     Value value = node ? emit(w, node, false) : (Value){"dl_nothing()", false, 0, 0}; /* END(): the word gives what it has */
     Kinds result = w->instance->result;
     if (!value.kinds) ;
     else if (plain(result)) add(&w->out, "result = %s;\n", as(value, result));
-    else add(&w->out, "dl_drop(result);\nresult = %s;\n", owned(w, value, ANY));
-    for (size_t i = w->open.length; i-- > 0;) add(&w->out, "dl_drop(%s);\n", (const char *)w->open.at[i]);
-    add(&w->out, "goto end;\n");
-    w->ends = true;
+    else {
+        const char *mine = owned(w, value, ANY);
+        add(&w->out, "dl_drop(result);\nresult = %s;\n", mine);
+    }
+    leaving(w);
     return restoring(w, saved);
 }
 /* where NAME is first written in CODE as a whole word, or NULL */
@@ -454,6 +496,76 @@ static const char *closing(const char *open) {
     return NULL;
 }
 static bool name_char(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'; }
+static void block(Writer *w, List *statements, Kinds result);
+/* BODY, which runs under a TRY, with the frame for what it holds */
+static const char *framed(Writer *w, const char *body) {
+    if (!w->held) return body;
+    return form("dl_value held[%zu];\nmemset(held, 0, sizeof held);\ndl_frame frame = {dl_frames, %zu, held};\ndl_frames = &frame;\n%sdl_frames = frame.outer;\n", w->held, w->held, body);
+}
+static bool in_node(const Node *node, int n) {
+    if (!node) return false;
+    if (node->what == VARIABLE && node->variable == n) return true;
+    for (int i = 0; i < node->length; i++) if (in_node(node->at[i], n)) return true;
+    for (size_t i = 0; i < node->block.length; i++) {
+        List rest = ((Statement *)node->block.at[i])->block;
+        if (in_node(((Statement *)node->block.at[i])->node, n)) return true;
+        Node under = {.what = BLOCK, .block = rest};
+        if (rest.length && in_node(&under, n)) return true;
+    }
+    return false;
+}
+/* C that runs NODE in a function of its own, under a TRY: true when nothing went wrong. That function
+ * gets where each name it reads or sets is, so what it changed stays changed. */
+static const char *tried_apart(Writer *w, Node *node) {
+    const Scope *scope = &w->instance->body->scope;
+    int number = w->trials++;
+    Text names = {0}, open = {0}, shut = {0};
+    bool lines = node->what == BLOCK, main = w->instance == w->types->instances.at[0]; /* a line before: what it gives, and its `finish`, are the body's */
+    Kinds whole = w->instance->result ? w->instance->result : NOTHING;
+    const char *ended = lines ? form("ended%d", number) : NULL;
+    int passed = 0;
+    if (lines) {
+        add(&names, "&%s", ended), passed++;
+        if (!main) add(&open, "#define result (*(%s *)out)\n", held(whole)), add(&shut, "#undef result\n");
+    }
+    for (int n = 0; n < (int)scope->names.length; n++) {
+        if (!in_node(node, n)) continue;
+        if (global_of(scope, n)) { /* the shared one, there as here */
+            int g = global_of(scope, n)->number;
+            add(&open, "#define v%d g%d\n#define has%d has_g%d\n", n, g, n, g), add(&shut, "#undef v%d\n#undef has%d\n", n, n);
+            continue;
+        }
+        Kinds kinds = variable_kinds(w, n);
+        add(&open, "#define v%d (*(%s *)names[%d])\n", n, held(kinds), passed), add(&shut, "#undef v%d\n", n);
+        add(&names, "%s(void *)&v%d", passed++ ? ", " : "", n);
+        if (plain(kinds) && n >= scope->parameters) {
+            add(&open, "#define has%d (*(bool *)names[%d])\n", n, passed), add(&shut, "#undef has%d\n", n);
+            add(&names, ", (void *)&has%d", n), passed++;
+        }
+    }
+    Saved saved = saving(w);
+    bool careful = w->careful; List slots = w->slots; size_t held_now = w->held;
+    w->careful = true, w->slots = (List){0}, w->held = 0;
+    bool apart = w->apart, ends = w->ends, calls = w->calls;
+    List around = w->open; Line *line = w->line; const Node *root = w->root;
+    if (lines) {
+        w->apart = true, w->ends = false, w->open = (List){0};
+        block(w, &node->block, w->gives);
+        if (w->ends) add(&w->out, "end:;\n");
+    } else release(w, emit(w, node, false));
+    const char *made = restoring(w, saved), *body = framed(w, made);
+    bool leaves = lines && w->ends;
+    w->apart = apart, w->ends = ends, w->calls = calls, w->open = around, w->line = line, w->root = root;
+    w->careful = careful, w->slots = slots, w->held = held_now;
+    add(&w->trying, "static void try%d(const dl_site *, void **, void *);\n", number);
+    add(&w->tries, "%sstatic void try%d(const dl_site *where, void **names, void *out) {\n%s}\n%s", open.at ? open.at : "", number, body, shut.at ? shut.at : "");
+    const char *run = form("dl_tried(try%d, %s, (void *[]){%s}, %s)", number, w->through ? "where" : "0", names.at ? names.at : "0", lines && !main ? "&result" : "0");
+    if (!lines) return run;
+    Saved here = saving(w);
+    if (leaves) leaving(w);
+    const char *left = restoring(w, here);
+    return leaves ? form("({ bool %s = false, went = %s; if (%s) {\n%s} went; })", ended, run, ended, left) : form("({ bool %s = false; %s; })", ended, run);
+}
 static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
     Word *word = node->word;
     unsigned later = later_places(word), blocks = block_places(word), skipped = unchosen_places(w->instance, node);
@@ -463,9 +575,10 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
     if (k < 0) fail(w->line, "the compiler cannot tell which `given` line of `%s` fits here: add one for `value`", phrase_text(word, 0));
     Version *version = word->versions.at[k];
     const char *where = NULL; /* made when the C names it */
-    Value out = version->gives_places ? fresh(w, result, empty(result)) : (Value){"dl_nothing()", false, NOTHING, 0};
     Text code = {0}, done = {0};
     raw(&code, &version->line->below);
+    bool given_so = !version->gives_places && version->gives && code.at && written(code.at, "GIVE");
+    Value out = version->gives_places || given_so ? fresh(w, result, empty(result)) : (Value){"dl_nothing()", false, NOTHING, 0};
     /* a value the C uses after a block is kept: the block may set the name it came from */
     const char *after = NULL;
     for (int n = 0; n < word->takes && code.at; n++)
@@ -474,8 +587,10 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
             if (at && (!after || at < after)) after = at;
         }
     for (int n = 0; after && n < word->takes; n++)
-        if (!(later & 1u << n) && n != word->sets_name - 1 && !plain(values[n].kinds) && !values[n].owned && written(after, word->names[n]))
+        if (!(later & 1u << n) && n != word->sets_name - 1 && !plain(values[n].kinds) && !values[n].owned && written(after, word->names[n])) {
             values[n] = (Value){owned(w, values[n], values[n].kinds), true, values[n].kinds, 0};
+            holds(w, values[n].name);
+        }
     for (const char *at = code.at ? code.at : ""; *at;) {
         if (*at == '"' || *at == '\'') { /* a C text or letter, as it is */
             const char *end = at + 1;
@@ -491,6 +606,10 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
         const char *said = copy(at, end - at);
         at = end;
         if (!strcmp(said, "where")) { add(&done, "%s", where ? where : (where = site(w))); continue; }
+        if (given_so && !strcmp(said, "GIVE")) { /* GIVE(x): the C works x out */
+            add(&done, "%s = ", out.name);
+            continue;
+        }
         if (!strcmp(said, "GIVE")) { /* GIVE(PLACE): the place's value is what the word gives */
             const char *open = at, *close;
             while (*open == ' ') open++;
@@ -502,7 +621,23 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
                 if (!strcmp(inner, word->names[p]) && version->gives_places & 1u << p) n = p;
             if (n < 0) fail(version->line, "GIVE takes a place that `gives` names: GIVE(%s)", inner);
             if (skipped & 1u << n) add(&done, "(void)0");
-            else add(&done, "%s = %s", out.name, later_value(w, node->at[n], false, result));
+            else {
+                const char *value = later_value(w, node->at[n], false, result), *now = plain(result) ? "" : holding(w, out.name);
+                add(&done, *now ? "({ %s = %s; %s})" : "%s = %s", out.name, value, now);
+            }
+            continue;
+        }
+        if (!strcmp(said, "TRY")) { /* TRY(PLACE): works the place out, and is true; or that went wrong, and it is false */
+            const char *open = at, *close;
+            while (*open == ' ') open++;
+            if (*open != '(' || !(close = strchr(open, ')'))) fail(version->line, "write TRY(PLACE)");
+            const char *inner = copy(open + 1, close - open - 1);
+            at = close + 1;
+            int n = -1;
+            for (int p = 0; p < word->takes; p++)
+                if (!strcmp(inner, word->names[p]) && later & ~blocks & 1u << p) n = p;
+            if (n < 0) fail(version->line, "TRY takes a later place: TRY(%s)", inner);
+            add(&done, "%s", tried_apart(w, node->at[n]));
             continue;
         }
         if (!strcmp(said, "SET") || !strcmp(said, "SETS")) { /* SET(NAME, x): the name gets x; SETS(NAME): whether a block sets it */
@@ -602,7 +737,8 @@ static Value emit(Writer *w, Node *node, bool ranges) {
         int n = node->variable;
         Kinds held_as = variable_kinds(w, n);
         if (n >= w->instance->body->scope.parameters && !w->sure[n]) {
-            if (plain(held_as)) add(&w->out, "if (!has%d) dl_error(%s, \"%%s is not set yet\", %s);\n", n, site(w), quoted(node->text));
+            if (w->careful) add(&w->out, plain(held_as) ? "if (!has%d) dl_never_set(%s, %s);\n" : "if (v%d.tag == DL_UNSET) dl_never_set(%s, %s);\n", n, site(w), quoted(node->text));
+            else if (plain(held_as)) add(&w->out, "if (!has%d) dl_error(%s, \"%%s is not set yet\", %s);\n", n, site(w), quoted(node->text));
             else add(&w->out, "dl_need(v%d, %s, %s);\n", n, site(w), quoted(node->text));
         }
         /* a word the line calls may set a shared name: the line holds on to what it read */
@@ -661,7 +797,7 @@ static Value emit(Writer *w, Node *node, bool ranges) {
     for (int i = 0; i < word->takes; i++)
         if (!(later & 1u << i)) release(w, values[i]);
     if (!ranges && (result.kinds & AS_READ)) /* only `for each` sees a range or stream */
-        result = fresh(w, listed(result.kinds), form("dl_listed(%s)", result.name));
+        gone(w, result.name), result = fresh(w, listed(result.kinds), form("dl_listed(%s)", result.name));
     if (node->naming && !word->sets_name) {
         set(w, node->at[node->naming - 1]->variable, result);
         return (Value){"dl_nothing()", false, NOTHING, 0};
@@ -687,6 +823,7 @@ static void block(Writer *w, List *statements, Kinds result) {
         Statement *s = statements->at[i];
         w->line = s->line, w->root = s->node;
         w->calls = calls_def(s->node);
+        w->gives = line_before(s) ? result : 0;
         add(&w->out, "{\n");
         Value value = emit(w, s->node, false);
         if (s->question) {
@@ -719,6 +856,7 @@ static void declare(Writer *w) {
             continue;
         }
         if (plain(kinds)) add(&w->out, "%s v%zu = 0; bool has%zu = false;\n", held(kinds), n, n);
+        else if (w->careful) add(&w->out, "#define v%zu held[%zu]\n", n, w->held++);
         else add(&w->out, "dl_value v%zu = dl_unset();\n", n);
     }
 }
@@ -731,12 +869,13 @@ static void undeclare(Writer *w) {
     Scope *scope = &w->instance->body->scope;
     for (size_t n = scope->parameters; n < scope->names.length; n++)
         if (global_of(scope, n)) add(&w->out, "#undef v%zu\n#undef has%zu\n", n, n);
+        else if (w->careful && !plain(variable_kinds(w, n))) add(&w->out, "#undef v%zu\n", n);
 }
 static const char *signature(Writer *w, Instance *instance) {
     Text out = {0};
     bool handed = through(w, instance);
     /* a word that calls no def-phrase word is small and cannot recurse: the caller takes it in */
-    add(&out, "static %s%s f%d(%s", thin(w->program, instance->word) ? "inline " : "", held(instance->result), instance->number, handed ? "const dl_site *where" : "");
+    add(&out, "static %s%s f%d%s(%s", thin(w->program, instance->word) ? "inline " : "", held(instance->result), instance->number, w->careful ? "c" : "", handed ? "const dl_site *where" : "");
     for (int n = 0; n < instance->word->takes; n++)
         if (changed_places(instance->word) & 1u << n) add(&out, "%s%s *p%d", n || handed ? ", " : "", held(instance->variables[n]), n);
         else add(&out, "%s%s v%d", n || handed ? ", " : "", held(instance->given[n]), n);
@@ -778,14 +917,25 @@ static void define(Writer *w, Instance *instance) {
     w->instance = instance, w->next = 0, w->through = through(w, instance), w->ends = false;
     w->sure = take(instance->body->scope.names.length + 1);
     Kinds result = instance->result ? instance->result : NOTHING;
-    add(&w->out, "%s {\n%s result = %s;\n", signature(w, instance), held(result), empty(result));
+    Text before = w->out;
+    if (w->careful) {
+        w->out = (Text){0}, w->slots = (List){0}, w->held = 0;
+        if (!plain(result)) w->held = 1, add(&w->out, "#define result held[0]\nresult = dl_nothing();\n");
+        else add(&w->out, "%s result = 0;\n", held(result));
+    } else add(&w->out, "%s {\n%s result = %s;\n", signature(w, instance), held(result), empty(result));
     for (int n = 0; n < instance->word->takes; n++) /* the caller's name, read and set where it is */
         if (changed & 1u << n) add(&w->out, "#define v%d (*p%d)\nbool has%d = true; (void)has%d;\n", n, n, n, n);
     declare(w);
     block(w, &instance->body->lines, result);
     if (w->ends) add(&w->out, "end:;\n");
     drop_all(w);
+    if (w->careful) {
+        const char *body = w->out.at;
+        w->out = before;
+        add(&w->out, "%s {\n%s", signature(w, instance), framed(w, body));
+    }
     add(&w->out, "return result;\n}\n");
+    if (w->careful && !plain(result)) add(&w->out, "#undef result\n");
     for (int n = 0; n < instance->word->takes; n++)
         if (changed & 1u << n) add(&w->out, "#undef v%d\n", n);
     undeclare(w);
@@ -966,6 +1116,8 @@ char *translate(Program *program) {
         else add(&w.out, "static dl_value g%d;\n", global->number);
     }
     for (size_t i = 1; i < found; i++) add(&w.out, "%s;\n", signature(&w, w.types->instances.at[i]));
+    Text said_first = w.out;
+    w.out = (Text){0};
     for (size_t i = 1; i < found; i++) define(&w, w.types->instances.at[i]);
     if (w.types->instances.length != found) fail(NULL, "the compiler found a call it had not worked out");
     w.instance = w.types->instances.at[0], w.next = 0;
@@ -992,6 +1144,20 @@ char *translate(Program *program) {
     }
     undeclare(&w);
     add(&w.out, "}\n");
+    /* the functions that run under a TRY, and those they call, and so on */
+    w.careful = true;
+    for (bool more = true; more;) {
+        more = false;
+        for (size_t i = 1; i < found; i++) {
+            Instance *instance = w.types->instances.at[i];
+            if (!instance->careful || instance->written) continue;
+            instance->written = more = true;
+            add(&w.trying, "%s;\n", signature(&w, instance));
+            define(&w, instance);
+        }
+    }
+    add(&said_first, "%s%s%s", w.trying.at ? w.trying.at : "", w.out.at, w.tries.at ? w.tries.at : "");
+    w.out = said_first;
     Text all = {0};
     add(&all, "%s%s#line 1 \"words\"\n%s#line 1 \"program\"\n%sint main(void) {\n%sreturn dl_run(program);\n}\n", head.at, w.fixed.at ? w.fixed.at : "", natives.at ? natives.at : "", w.out.at, w.setup.at ? w.setup.at : "");
     return all.at;

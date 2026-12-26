@@ -221,6 +221,7 @@ struct Node {
     bool last;     /* a name read for the last time: what takes its value over gets it, uncopied */
 };
 typedef struct { Line *line; Node *node; bool question; List block; } Statement;
+Node *line_before(const Statement *s); /* what a question asks about, when it is the line before it (`it did not work?`), or NULL */
 int node_numbered(void); /* kinds.c: the number of a node made now; a reader numbers each node it makes */
 int node_count(void);    /* how many there are */
 
@@ -240,7 +241,8 @@ enum { NOTHING = 1 << 1, BOOL = 1 << 2, INT = 1 << 3, FLOAT = 1 << 4, TEXT = 1 <
 #define AS_READ (RANGE | STREAM) /* made as it is gone through: a list anywhere but in `for each` */
 typedef struct Body { List lines; Scope scope; int first, last; } Body; /* its nodes are numbered first..last */
 /* a word for one kind of value in each argument */
-typedef struct { Word *word; Body *body; Kinds *given, *variables, *nodes, result; int number; } Instance;
+typedef struct { Word *word; Body *body; Kinds *given, *variables, *nodes, result; int number;
+                 bool careful, written; /* one to run under a TRY is wanted, and is written */ } Instance;
 typedef struct { Program *program; List instances; /* the program's own lines first */ bool changed; } Types;
 Types *work_out(Program *program);
 Body *read_all(Program *program); /* reads every body; gives the program's own */

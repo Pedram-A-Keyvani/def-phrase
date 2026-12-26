@@ -1,24 +1,43 @@
 # def-phrase
 
-def-phrase is a small kernel, written in C, that compiles programs into one native app. It is an
-umbrella for languages: it has no words of its own. The words, and even the language `def`
-that programs are written in, come from libraries. The examples use one called `lib`.
+**Code like a story.** A program in def-phrase is told, not coded: each line says one thing that
+happens, in plain words, and the next line says what happens then.
 
 ```
-Two times NUMBER.
------------------
-def double NUMBER
-    NUMBER * 2
+Sharing a pizza, told as it happens.
+====================================
 
-say double 21
+The slices each of PEOPLE gets of SLICES.
+-----------------------------------------
+def share of SLICES for PEOPLE
+    give up because "nobody came" when PEOPLE = 0
+    SLICES / PEOPLE
+
+for each guests in [4, 0]
+    slices is share of 8 for guests
+    it did not work?
+        say "I ate alone, because " the reason
+        slices is 8
+    say "Slices for each: " slices
 
 resources
     lib/languages/def
+    lib/forms
     lib/console
+    lib/errors
+    lib/lists
+    lib/joined
+    lib/comparison
     lib/math
 ```
 
-It says 42. A comment is plain lines with `---` under them, or `===` under what the file is.
+It says `Slices for each: 2`, then `I ate alone, because nobody came`, then `Slices for each: 8`.
+
+def-phrase is a small kernel, written in C, that compiles programs into one native app. It is an
+umbrella for languages: it has no words of its own. The words, and even the language `def`
+that programs are written in, come from libraries. The examples use one called `lib`. `def` tells
+what a new phrase means. A comment is plain lines with `---` under them, or `===` under what the
+file is.
 
 ## Install
 

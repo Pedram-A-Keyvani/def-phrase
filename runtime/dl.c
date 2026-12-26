@@ -2,6 +2,7 @@
 #include "dl.h"
 #include <math.h>
 #include <pthread.h>
+#include <setjmp.h>
 #include <stdarg.h>
 #include <unistd.h>
 #ifdef __linux__
@@ -19,16 +20,66 @@ const dl_site *dl_user;
 
 static void flush(void) { if (fflush(stdout)) _exit(1); }
 static bool unfit; /* a word was given what it does not take: how the line was grouped may be why */
+#ifdef _WIN32
+#define MARK_BACK setjmp
+#define GO_BACK longjmp
+#else /* the plain ones may save the signals too, which is slow */
+#define MARK_BACK _setjmp
+#define GO_BACK _longjmp
+#endif
+typedef struct dl_trial { jmp_buf back; struct dl_trial *outer; dl_frame *frames; const dl_site *user; long depth; } dl_trial;
+static dl_trial *trial; /* the inner one */
+dl_frame *dl_frames;
+static dl_text reason;       /* what the last error that was caught said */
+static bool only_why;        /* a part in parallel says only why: the program says the rest */
+bool dl_is_tried(void) { return trial; }
+void dl_apart(void) { only_why = trial, trial = NULL; }
+dl_text dl_reason(void) { return reason ? dl_keep(dl_of_text(reason)).as.text : dl_text_new("", 0); }
+bool dl_tried(void (*work)(const dl_site *, void **, void *), const dl_site *where, void **names, void *out) {
+    dl_trial this = {.outer = trial, .frames = dl_frames, .user = dl_user, .depth = dl_depth};
+    if (MARK_BACK(this.back)) return false;
+    trial = &this;
+    work(where, names, out);
+    trial = this.outer;
+    return true;
+}
+/* back to where it is tried, once what the functions in between hold is let go of */
+__attribute__((cold)) static _Noreturn void caught(dl_text made) {
+    if (reason) dl_drop(dl_of_text(reason));
+    reason = made;
+    dl_trial *to = trial;
+    for (dl_frame *f = dl_frames; f != to->frames; f = f->outer)
+        for (size_t i = f->count; i-- > 0;) dl_drop(f->held[i]);
+    trial = to->outer, dl_frames = to->frames, dl_user = to->user, dl_depth = to->depth;
+    GO_BACK(to->back, 1);
+}
+_Noreturn void dl_never_set(const dl_site *where, const char *name) { trial = NULL; dl_error(where, "%s is not set yet", name); }
 _Noreturn void dl_error(const dl_site *where, const char *format, ...) {
+    if (trial && where) {
+        va_list said; va_start(said, format);
+        int length = vsnprintf(NULL, 0, format, said);
+        va_end(said), va_start(said, format);
+        char *made = dl_allocate(NULL, (size_t)length + 1, 1);
+        vsnprintf(made, (size_t)length + 1, format, said);
+        va_end(said);
+        dl_text text = dl_text_new(made, (size_t)length);
+        free(made), unfit = false;
+        caught(text);
+    }
     flush();
     /* a fault in a library's line is the fault of the line of the program that called it */
     if (where && where->library && dl_user) where = dl_user;
+    if (only_why) where = NULL;
     if (where) fprintf(stderr, "%s, line %d: ", where->file, where->line);
     va_list rest; va_start(rest, format); vfprintf(stderr, format, rest); va_end(rest);
     if (where) fprintf(stderr, "\n    %s", where->text);
     if (unfit && where && where->read) fprintf(stderr, "\n    read as: %s", where->read);
-    fputc('\n', stderr);
+    if (!only_why) fputc('\n', stderr);
     _exit(1); /* what is still held is the system's to take back */
+}
+_Noreturn void dl_fail(const dl_site *where, dl_text said) {
+    if (trial && where) caught(said);
+    dl_error(where, "%.*s", (int)said->length, said->at);
 }
 const char *dl_kind(dl_value v) {
     static const char *kinds[] = {"nothing", "nothing", "a truth", "a whole number", "a number", "a text", "a list", "a table", "a list", "a list"};
@@ -523,6 +574,7 @@ int dl_run(void (*program)(void)) {
     if (pthread_attr_init(&attributes) || pthread_attr_setstacksize(&attributes, (size_t)1 << 28) || pthread_create(&t, &attributes, thread, (void *)program) || pthread_join(t, NULL))
         dl_error(NULL, "the program could not start");
     flush();
+    if (reason) dl_drop(dl_of_text(reason));
     if (getenv("DEF_PHRASE_COUNT_OBJECTS")) fprintf(stderr, "objects left: %ld\n", dl_live);
     return 0;
 }

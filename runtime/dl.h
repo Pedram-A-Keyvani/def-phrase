@@ -50,6 +50,17 @@ extern long dl_live; /* objects made and not yet freed */
 extern long dl_depth;
 extern const dl_site *dl_user; /* the line of the program that last called a word of a library */
 
+/* `TRY(PLACE)`: work that may go wrong is run in a function of its own, and an error in it goes back
+ * to where it is tried, not out of the program. A function that runs under one keeps what it holds
+ * in a frame, `held`, so that the error can let go of it. */
+typedef struct dl_frame { struct dl_frame *outer; size_t count; dl_value *held; } dl_frame;
+extern dl_frame *dl_frames;
+bool dl_tried(void (*work)(const dl_site *where, void **names, void *out), const dl_site *where, void **names, void *out); /* false: it went wrong */
+bool dl_is_tried(void); /* an error now would go back to where it is tried */
+void dl_apart(void);    /* this is a process of its own now: an error ends it, and says only what went wrong when it was tried */
+dl_text dl_reason(void); /* what the last error that was caught said */
+_Noreturn void dl_never_set(const dl_site *where, const char *name); /* a mistake in the program, which is never caught */
+_Noreturn void dl_fail(const dl_site *where, dl_text said); /* an error that says it; takes it over */
 _Noreturn void dl_error(const dl_site *where, const char *format, ...) __attribute__((format(printf, 2, 3)));
 _Noreturn void dl_unfit(const dl_site *where, const char *phrase, int count, const dl_value *values);
 void *dl_allocate(void *old, size_t count, size_t each);

@@ -442,10 +442,15 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
 }
 
 /* what a body can give, going in with `result`: the value of the last line that has one */
+Node *line_before(const Statement *s) {
+    const Node *node = s->question ? s->node : NULL;
+    return node && node->what == CALL && node->length && node->at[0] && node->at[0]->what == BLOCK && later_places(node->word) & ~block_places(node->word) & 1 ? node->at[0] : NULL;
+}
 static Kinds statements(Types *types, Instance *instance, List *lines, Kinds result) {
     for (size_t i = 0; i < lines->length; i++) {
         Statement *s = lines->at[i];
         Kinds kinds = expression(types, instance, s->node, false);
+        if (line_before(s)) result |= statements(types, instance, &line_before(s)->block, result); /* what that line gives */
         if (s->question) result |= statements(types, instance, &s->block, result);
         else if (surely_ends(instance, s->node)) return 0; /* the lines below it never run */
         else if (!(kinds & NOTHING)) result = kinds; /* 0: not known yet, as a word called for the first time */

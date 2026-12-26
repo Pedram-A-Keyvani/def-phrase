@@ -1,0 +1,18 @@
+KERNEL.md: TRY, a word that goes on after an error
+==================================================
+
+machine[later STEP] STEP it broke
+    given nothing, gives bool
+        GIVE(!TRY(STEP));
+
+say 1 / 0
+it broke?
+    say "carried on, though " 2 + 2
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/flags
+    lib/console
+    lib/math
+    lib/joined

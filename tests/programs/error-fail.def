@@ -1,7 +1,7 @@
-`fail with` stops the program with its message
+`give up because` stops the program with its message
 ==============================================
 
-fail with "no " 1 + 1
+give up because "no " 1 + 1
 
 resources
     lib/languages/def
