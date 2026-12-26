@@ -24,7 +24,8 @@ static const char *temporary_folder(void) {
 #else
 #define FASTER ""
 #endif
-static const char *flags_of(const char *flags) { return flags ? flags : "-O3 -flto=auto -falign-jumps=32 -falign-loops=32" FASTER; }
+/* Where a function starts can make the same code an eighth slower: each starts where 32 bytes do, as its loops do. */
+static const char *flags_of(const char *flags) { return flags ? flags : "-O3 -flto=auto -falign-functions=32 -falign-jumps=32 -falign-loops=32" FASTER; }
 
 /* the C compiler as it is now: its file and when it changed, so a new one builds again */
 static const char *compiler_stamp(void) {
