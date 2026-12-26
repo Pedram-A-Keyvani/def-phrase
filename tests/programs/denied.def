@@ -10,6 +10,12 @@ def HAND beats OTHER
 def the values A and B are alike
     A = B
 
+def HAND matches OTHER
+    HAND = OTHER
+
+def HAND carries LOAD
+    HAND > LOAD
+
 def the state of NAME
     "unknown" when NAME is not known.
     otherwise "known".
@@ -26,6 +32,9 @@ say text does not contain "c"
 say text does not start with "a"
 say text does not end with "c"
 say 3 does not beat 2
+say 3 does not match 2
+say 3 does not carry 2
+say (a new table) does not have "x"
 say the values 1 and 2 are not alike
 say both n is not nothing and text is not empty
 say "no file" when file "none.txt" does not exist
@@ -45,3 +54,4 @@ resources
     lib/text
     lib/kinds
     lib/math
+    lib/tables
