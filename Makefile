@@ -1,25 +1,29 @@
 CC ?= gcc
 CFLAGS ?= -std=gnu17 -O2 -Wall -Wextra -Werror
-OBJECTS = main memory source words views get system hooks comptime kinds emit
+OBJECTS = main memory source words views get system home hooks comptime kinds emit
 SOURCES = $(OBJECTS:%=src/%.c) src/plain.c
 
 # what `def-phrase --version` says: the tag it was built from, or the commit; `-dirty` with changes not committed
 VERSION := $(shell git -C $(CURDIR) describe --tags --always --dirty 2>/dev/null || echo unknown)
-# tells the compilers made of these objects from those made of others
-BUILD = $(shell cat $(SOURCES) src/def-phrase.h .version | cksum)
+# what the compiler carries inside it, so that it works wherever it is put (src/home.c): what the C of apps and
+# hooks is compiled with, and its own objects, for a compiler with the hooks of libraries (src/hooks.c)
+CARRIED = runtime/dl.c runtime/dl.h src/def-phrase.h src/inside.h KERNEL.md
+# tells what one compiler keeps from what another does
+BUILD = $(shell { cat $(SOURCES) $(CARRIED) .version; echo '$(CC) $(CFLAGS)'; } | cksum)
 
-# the objects stay in build/: a compiler with the hooks of libraries is made of them too (src/hooks.c)
-def-phrase: $(SOURCES) src/def-phrase.h .version
+def-phrase: $(SOURCES) src/pack.c $(CARRIED) .version
 	mkdir -p build
 	cd build && $(CC) $(CFLAGS) -DDEF_PHRASE_VERSION='"$(VERSION)"' -DOBJECTS='"$(OBJECTS)"' -DBUILD='"$(BUILD)"' -c $(SOURCES:%=../%)
-	$(CC) $(OBJECTS:%=build/%.o) build/plain.o -o $@
+	$(CC) $(CFLAGS) src/pack.c -o build/pack
+	build/pack $(foreach file,$(CARRIED) $(OBJECTS:%=build/%.o),$(file)=$(file)) > build/carried.c
+	$(CC) $(OBJECTS:%=build/%.o) build/plain.o build/carried.c -o $@
 
 # changes when the version does, so a pull or a new tag builds again
 .version: FORCE
 	@[ "$$(cat $@ 2>/dev/null)" = "$(VERSION)" ] || echo "$(VERSION)" > $@
 FORCE:
 
-# `def-phrase` as a command: a link to this folder's, so that it finds runtime/
+# `def-phrase` as a command: a link to this folder's, so that building it again is enough
 BIN ?= $(HOME)/.local/bin
 install: def-phrase
 	mkdir -p $(BIN)
@@ -36,4 +40,4 @@ check: def-phrase
 .PHONY: install uninstall check clean FORCE
 
 clean:
-	rm -f def-phrase .version build/*.o
+	rm -f def-phrase .version build/*.o build/carried.c build/pack

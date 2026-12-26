@@ -5,21 +5,11 @@
  * In the cache folder, `hooks-ID/` is for this compiler: HASH.o, the hooks of one file, under a name made
  * from their C; `compiler-HASH`, a compiler with some of them; and `latest`, which says the last one
  * made, the one before it, and what hooks the last one has, a line for each: HASH and its numbers. */
-#include "def-phrase.h"
+#include "inside.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
-const char *cache_folder(void) {
-    const char *set = getenv("DEF_PHRASE_CACHE"), *xdg = getenv("XDG_CACHE_HOME"), *home = getenv("HOME");
-    const char *folder = set ? set : xdg ? form("%s/def-phrase", xdg) : home ? form("%s/.cache/def-phrase", home) : "/tmp/def-phrase-cache";
-    for (const char *c = folder + 1; *c; c++)
-        if (*c == '/') mkdir(copy(folder, c - folder), 0777);
-    mkdir(folder, 0777);
-    return folder;
-}
 unsigned long long hash_of(const char *text, unsigned long long hash) {
     for (const unsigned char *c = (const unsigned char *)text; *c; c++) hash = (hash ^ *c) * 1099511628211ull;
     return hash;
@@ -51,6 +41,7 @@ static unsigned long long included(const char *c, const char *folder, unsigned l
 /* ---- the hooks this compiler has: written for each one made (`table`); none in the one `make` makes */
 extern const BuiltIn built_in[];
 static List used; /* of char: the hashes of those this run asked for */
+void hooks_remember(void) { remember(&used, sizeof used); }
 static const BuiltIn *has(const char *hash) {
     for (const BuiltIn *b = built_in; b->hash; b++)
         if (!strcmp(b->hash, hash)) return b;
@@ -63,13 +54,13 @@ HookFunction hook_function(const char *hash, int number) {
 }
 
 /* ---- starting again, as a compiler that has them */
-static char **arguments; /* as this one was started, without its name */
+static List arguments;   /* as this one was started, without its name: main may move its own */
 static int turns;        /* how many compilers were started for this, one by another: each has the hooks of one more file */
-static bool in_copy;     /* a copy of the compiler, that runs something while compiling */
-void in_a_copy(void) { in_copy = true; }
+static const char *itself;
+const char *this_compiler(void) { return itself; }
 static const char *made_folder(void) {
-    const char *folder = form("%s/hooks-%016llx", cache_folder(), hash_of(kernel_home(), hash_of(BUILD, HASH)));
-    mkdir(folder, 0777);
+    const char *folder = form("%s/hooks-%016llx", cache_folder(), hash_of(home_name(), hash_of(BUILD, HASH)));
+    make_folders(folder);
     return folder;
 }
 static List lines_in(const char *path) {
@@ -77,37 +68,27 @@ static List lines_in(const char *path) {
     for (char *line = strtok(contents(path), "\n"); line; line = strtok(NULL, "\n")) push(&lines, line);
     return lines;
 }
-static bool is_there(const char *path) {
-    FILE *file = fopen(path, "rb");
-    if (file) fclose(file);
-    return file;
-}
-static void write_whole(const char *path, const char *text) { /* no one sees a part of it */
-    const char *own = form("%s.%d", path, (int)getpid());
-    FILE *file = fopen(own, "wb");
-    if (!file || fputs(text, file) < 0 || fclose(file) || rename(own, path)) fail(NULL, "cannot write %s", path);
-}
 static _Noreturn void as(const char *compiler) {
     List all = {0};
     push(&all, (void *)compiler), push(&all, "--with-hooks"), push(&all, form("%d", turns + 1));
-    for (char **a = arguments; *a; a++) push(&all, *a);
+    for (size_t i = 0; i < arguments.length; i++) push(&all, arguments.at[i]);
     become(&all);
 }
-_Noreturn void start_again(void) {
-    if (in_copy) fflush(NULL), _exit(START_AGAIN); /* the compiler it is a copy of does */
+static _Noreturn void start_again(void) {
     List latest = lines_in(form("%s/latest", made_folder()));
     if (turns > 1000 || !latest.length) fail(NULL, "the compiler cannot be started with the hooks it needs, in %s", made_folder());
     as(form("%s/%s", made_folder(), (char *)latest.at[0]));
 }
 /* The whole command, by the compiler made last; it comes back when this one is to do it. */
 void done_by_latest(int *count, char ***given) {
+    itself = **given;
     if (*count > 2 && !strcmp((*given)[1], "--with-hooks")) turns = atoi((*given)[2]), *given += 2, *count -= 2; /* started by another */
-    arguments = *given + 1;
+    for (int i = 1; i < *count; i++) push(&arguments, (*given)[i]);
     if (built_in[0].hash || (*count == 2 && !strcmp((*given)[1], "--version"))) return;
     List latest = lines_in(form("%s/latest", made_folder()));
     if (!latest.length) return;
     const char *compiler = form("%s/%s", made_folder(), (char *)latest.at[0]);
-    if (is_there(compiler)) as(compiler);
+    if (is_there(compiler)) kernel_home(), as(compiler); /* with the files it works with there */
 }
 
 /* ---- making one */
@@ -122,7 +103,7 @@ static const char *in_c(const char *text) { /* a text, as C writes it */
 /* the C that says what hooks there are, for SET: a line of `latest` for each file */
 static const char *table(const List *set) {
     Text functions = {0}, rows = {0};
-    add(&functions, "#include \"def-phrase.h\"\n"), add(&rows, "%s", "");
+    add(&functions, "#include \"inside.h\"\n"), add(&rows, "%s", "");
     for (size_t i = 0; i < set->length; i++) {
         const char *hash = copy(set->at[i], strcspn(set->at[i], " "));
         for (const char *n = strchr(set->at[i], ' '); n; n = strchr(n + 1, ' ')) {
@@ -130,26 +111,26 @@ static const char *table(const List *set) {
             add(&rows, "    {\"%s\", %d, hook_%s_%d},\n", hash, atoi(n + 1), hash, atoi(n + 1));
         }
     }
-    add(&functions, "const BuiltIn built_in[] = {\n%s    {0}};\nconst char *const built_home = %s;\n", rows.at, in_c(kernel_home()));
+    add(&functions, "const BuiltIn built_in[] = {\n%s    {0}};\nconst char *const built_home = %s;\nconst Packed packed[] = {{0}};\n", rows.at, in_c(kernel_home()));
     return functions.at;
 }
 /* the compiler that has SET, linked unless it is there; NULL when it cannot be, with why in *WHY */
 static const char *linked(const List *set, const char **why) {
     const char *folder = made_folder(), *c = table(set), *name = form("compiler-%016llx", hash_of(c, HASH));
-    const char *path = form("%s/%s", folder, name), *own = form("%s.%d", path, (int)getpid());
+    const char *path = form("%s/%s", folder, name), *mine = own(path);
     if (is_there(path)) return name;
-    const char *source = form("%s.c", own), *errors = form("%s.errors", own);
-    write_whole(source, c);
+    const char *source = form("%s.c", mine), *errors = form("%s.errors", mine);
+    write_whole(source, c, strlen(c));
     List link = {0};
     push(&link, (void *)c_compiler()), push(&link, "-I"), push(&link, form("%s/src", kernel_home())), push(&link, (char *)source);
     char *objects = copy(OBJECTS, strlen(OBJECTS));
     for (char *object = strtok(objects, " "); object; object = strtok(NULL, " ")) push(&link, form("%s/build/%s.o", kernel_home(), object));
     for (size_t i = 0; i < set->length; i++) push(&link, form("%s/%.*s.o", folder, (int)strcspn(set->at[i], " "), (char *)set->at[i]));
-    push(&link, "-o"), push(&link, (char *)own);
-    bool made = !start(&link, errors) && !rename(own, path);
+    push(&link, "-o"), push(&link, (char *)mine);
+    bool made = !start(&link, NULL, errors) && !rename(mine, path);
     *why = contents(errors);
     remove(source), remove(errors);
-    if (!made) remove(own);
+    if (!made) remove(mine);
     return made ? name : NULL;
 }
 static bool with_hash(const List *set, const char *line) {
@@ -170,16 +151,16 @@ const char *hooks_of(const char *source, const char *include, const char *number
     }
     const char *folder = made_folder(), *object = form("%s/%s.o", folder, hash);
     if (!is_there(object)) {
-        const char *own = form("%s.%d", object, (int)getpid()), *c = form("%s.c", own);
-        write_whole(c, form("#define HOOK(number) hook_%s_##number\n%s", hash, source));
+        const char *made_here = own(object), *c = form("%s.c", made_here), *all_c = form("#define HOOK(number) hook_%s_##number\n%s", hash, source);
+        write_whole(c, all_c, strlen(all_c));
         List compile = {0};
-        const char *const all[] = {c_compiler(), "-std=gnu17", "-D_GNU_SOURCE", "-O1", "-w", "-I", form("%s/src", kernel_home()), "-I", include, "-c", c, "-o", own};
+        const char *const all[] = {c_compiler(), "-std=gnu17", "-D_GNU_SOURCE", "-O1", "-w", "-I", form("%s/src", kernel_home()), "-I", include, "-c", c, "-o", made_here};
         for (size_t i = 0; i < sizeof all / sizeof *all; i++) push(&compile, (void *)all[i]);
-        bool made = !start(&compile, NULL);
+        bool made = !start(&compile, NULL, NULL);
         if (getenv("DEF_PHRASE_KEEP_C")) rename(c, form("%s/%s.c", folder, hash));
         else remove(c);
-        if (!made) remove(own), fail(NULL, "the C of the hooks does not compile");
-        if (rename(own, object)) fail(NULL, "cannot keep %s", object);
+        if (!made) remove(made_here), fail(NULL, "the C of the hooks does not compile");
+        if (rename(made_here, object)) fail(NULL, "cannot keep %s", object);
     }
     /* with those of the last one made, so that programs of other libraries find theirs in it too */
     const char *latest = form("%s/latest", folder), *why = "";
@@ -195,7 +176,7 @@ const char *hooks_of(const char *source, const char *include, const char *number
     Text said = {0};
     add(&said, "%s\n%s\n", name, before.length ? (char *)before.at[0] : name);
     for (size_t i = 0; i < set.length; i++) add(&said, "%s\n", (char *)set.at[i]);
-    write_whole(latest, said.at);
+    write_whole(latest, said.at, said.length);
     if (before.length > 1 && strcmp(before.at[1], name) && strcmp(before.at[1], before.at[0])) remove(form("%s/%s", folder, (char *)before.at[1]));
     start_again();
 }

@@ -1,7 +1,7 @@
 /* Everything the compiler keeps is in one place: large blocks, given out from the start of each to its
  * end. So what it knows at some moment can be saved and put back, which is how something is tried
  * (`tried`): work that may fail is done in the compiler itself, and then nothing of it is left. */
-#include "def-phrase.h"
+#include "inside.h"
 #include <setjmp.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -33,21 +33,21 @@ void *take(size_t size) {
 }
 
 /* ---- trying */
-/* the variables outside the blocks that change while lines are read: each file says its own */
-typedef struct { void *at; size_t size; } Variable;
+/* the variables outside the blocks that change while lines are read: each file says its own, before it
+ * changes them. FIRST is what was in one then, for a trial it was not known at the start of. */
+typedef struct { void *at, *first; size_t size; } Variable;
 static Variable *variables;
 static size_t variables_length;
 void remember(void *at, size_t size) {
     for (size_t i = 0; i < variables_length; i++)
         if (variables[i].at == at) return;
     variables = sure(realloc(variables, (variables_length + 1) * sizeof *variables));
-    variables[variables_length++] = (Variable){at, size};
+    variables[variables_length++] = (Variable){at, memcpy(sure(malloc(size)), at, size), size};
 }
 typedef struct Trial { jmp_buf back; struct Trial *outer; } Trial;
 static Trial *trial; /* the one going on, or NULL */
 bool trying(void) { return trial; }
 void give_up(void) { longjmp(trial->back, 1); }
-void trial_kept(void) { trial = NULL; }
 /* what was saved, kept for the next trial: the inner trials' after the outer one's */
 static char *saved;
 static size_t saved_length, saved_room;
@@ -59,31 +59,48 @@ static void save(const void *from, size_t size) {
     memcpy(saved + saved_length, from, size);
     saved_length += size;
 }
+typedef struct { size_t length, used, start, known; } Moment;
+static Moment now(void) {
+    source_remembers(), kinds_remember(), get_remembers(), hooks_remember();
+    Moment m = {blocks_length, blocks_length ? blocks[blocks_length - 1].used : 0, saved_length, variables_length};
+    for (size_t i = 0; i < m.length; i++) save(blocks[i].at, blocks[i].used);
+    for (size_t i = 0; i < m.known; i++) save(variables[i].at, variables[i].size);
+    return m;
+}
+static void put_back(Moment m) {
+    while (blocks_length > m.length) free(blocks[--blocks_length].at);
+    Block *last = m.length ? &blocks[m.length - 1] : NULL;
+    if (last) memset(last->at + m.used, 0, last->used - m.used), last->used = m.used;
+    const char *from = saved + m.start;
+    for (size_t i = 0; i < m.length; i++) memcpy(blocks[i].at, from, blocks[i].used), from += blocks[i].used;
+    for (size_t i = 0; i < m.known; i++) memcpy(variables[i].at, from, variables[i].size), from += variables[i].size;
+    for (size_t i = m.known; i < variables_length; i++) memcpy(variables[i].at, variables[i].first, variables[i].size);
+    saved_length = m.start;
+}
+/* a text where putting back does not reach, and then where all else is */
+static char *kept_out(const char *text) { return text ? strcpy(sure(malloc(strlen(text) + 1)), text) : NULL; }
+static const char *kept_in(char *text) {
+    if (!text) return NULL;
+    const char *kept = copy(text, strlen(text));
+    free(text);
+    return kept;
+}
 const char *tried(const char *(*work)(void *), void *given) {
-    source_remembers(), kinds_remember(), get_remembers();
-    const size_t length = blocks_length, used = length ? blocks[length - 1].used : 0, start = saved_length;
-    for (size_t i = 0; i < length; i++) save(blocks[i].at, blocks[i].used);
-    for (size_t i = 0; i < variables_length; i++) save(variables[i].at, variables[i].size);
-    const size_t known = variables_length;
+    const Moment before = now();
     Trial this;
     this.outer = trial;
     trial = &this;
-    char *volatile said = NULL; /* what the work gave, where putting back does not reach */
-    if (!setjmp(this.back)) {
-        const char *gave = work(given);
-        if (gave) said = strcpy(sure(malloc(strlen(gave) + 1)), gave);
-    }
+    char *volatile said = NULL;
+    if (!setjmp(this.back)) said = kept_out(work(given));
     trial = this.outer;
-    while (blocks_length > length) free(blocks[--blocks_length].at);
-    if (length) memset(blocks[length - 1].at + used, 0, blocks[length - 1].used - used), blocks[length - 1].used = used;
-    const char *from = saved + start;
-    for (size_t i = 0; i < length; i++) memcpy(blocks[i].at, from, blocks[i].used), from += blocks[i].used;
-    for (size_t i = 0; i < known; i++) memcpy(variables[i].at, from, variables[i].size), from += variables[i].size;
-    saved_length = start;
-    if (!said) return NULL;
-    const char *kept = copy(said, strlen(said));
-    free(said);
-    return kept;
+    put_back(before);
+    return kept_in(said);
+}
+const char *apart(const char *(*work)(void *), void *given) {
+    const Moment before = now();
+    char *said = kept_out(work(given));
+    put_back(before);
+    return kept_in(said);
 }
 
 static void *grown(void *old, size_t length, size_t room, size_t each) {

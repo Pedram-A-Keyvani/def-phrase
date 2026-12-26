@@ -1,7 +1,7 @@
 /* Writing C. Where a value can only be a whole number, a number or a truth, it is a
  * plain C one; anything else is a dl_value. A function borrows what it is given, and
  * what it gives is the caller's. */
-#include "def-phrase.h"
+#include "inside.h"
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>

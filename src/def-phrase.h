@@ -21,8 +21,6 @@ const char *tried(const char *(*work)(void *), void *given);
 void remember(void *at, size_t size);
 bool trying(void);             /* something is being tried: an error only ends that */
 _Noreturn void give_up(void);  /* ends it */
-void trial_kept(void);         /* in a copy of the compiler: what is tried is all it does, so an error ends the copy */
-void source_remembers(void), kinds_remember(void), get_remembers(void);
 
 /* source.c */
 typedef struct Line Line;
@@ -185,18 +183,7 @@ typedef struct Hook {
 typedef void (*HookFunction)(Hook *);
 /* a copy of `line` with NAME written as VALUE, without its first `skip` lines below */
 Line *hook_substitute(const Line *line, size_t skip, const char *name, const char *value);
-/* hooks.c: the C of hooks, in the compiler itself */
-const char *hooks_of(const char *source, const char *folder, const char *numbers);
-HookFunction hook_function(const char *hooks, int number);
-typedef struct { const char *hash; int number; HookFunction function; } BuiltIn;
-extern const char *const built_home; /* the kernel's folder, for a compiler that is not in it */
-void done_by_latest(int *count, char ***arguments);
-void in_a_copy(void);              /* this is a copy of the compiler: it cannot start again by itself, */
-#define START_AGAIN 99             /* but ends with this, and the one it is a copy of does */
-_Noreturn void start_again(void);
-int start(const List *arguments, const char *errors); /* system.c: runs a program; what it exits with */
-_Noreturn void become(const List *arguments);         /* system.c: a program in the place of this one */
-const char *kernel_home(void);          /* main.c: the folder with src/ and runtime/ */
+const char *kernel_home(void);          /* home.c: the folder with src/, runtime/ and KERNEL.md */
 bool is_slot(const char *text, int *number);
 /* where the text reaches into the kernel, `NAME[`, for the name its file uses; or NULL */
 const char *reaching(const char *text, const char *name);

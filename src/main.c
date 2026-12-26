@@ -1,26 +1,13 @@
 /* def-phrase: `run` and `build` translate a program to C and compile it with gcc. */
-#include "def-phrase.h"
+#include "inside.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include <limits.h>
 #include <dirent.h>
 #include <sys/time.h>
 
-const char *kernel_home(void) { /* where src/ and runtime/ are */
-    const char *set = getenv("DEF_PHRASE_HOME");
-    if (set) return set;
-    if (built_home) return built_home;
-    char path[PATH_MAX];
-    ssize_t length = readlink("/proc/self/exe", path, sizeof path - 1);
-    if (length <= 0) return ".";
-    path[length] = 0;
-    char *slash = strrchr(path, '/');
-    if (slash) *slash = 0;
-    return copy(path, strlen(path));
-}
 /* the C compiler: CC, else gcc, else cc (Termux, and systems where only clang is there) */
 const char *c_compiler(void) {
     const char *set = getenv("CC"), *path = getenv("PATH");
@@ -31,10 +18,9 @@ const char *c_compiler(void) {
     return "cc";
 }
 /* a folder for what is built and run once: in TMPDIR (Termux has no /tmp), else /tmp */
-static char *temporary_folder(void) {
-    const char *set = getenv("TMPDIR");
-    char *folder = form("%s/def-phrase-XXXXXX", set && *set ? set : "/tmp");
-    if (!mkdtemp(folder)) fail(NULL, "cannot make a temporary folder in %s: set TMPDIR to a folder you can write to", set && *set ? set : "/tmp");
+static const char *temporary_folder(void) {
+    const char *set = getenv("TMPDIR"), *folder = new_folder(form("%s/def-phrase-", set && *set ? set : "/tmp"));
+    if (!folder) fail(NULL, "cannot make a temporary folder in %s: set TMPDIR to a folder you can write to", set && *set ? set : "/tmp");
     return folder;
 }
 /* Some Intel processors run a loop at half speed when a jump crosses a 32-byte
@@ -72,7 +58,7 @@ static int compile(const char *flags, const char **files, size_t count) {
     const char *fixed[] = {"-std=gnu17", "-D_GNU_SOURCE", "-w", "-I", form("%s/runtime", kernel_home())};
     for (size_t i = 0; i < sizeof fixed / sizeof *fixed; i++) push(&arguments, (void *)fixed[i]);
     for (size_t i = 0; i < count; i++) push(&arguments, (void *)files[i]);
-    return start(&arguments, NULL);
+    return start(&arguments, NULL, NULL);
 }
 /* The runtime, compiled once for these flags and kept: with -flto it is still optimized together
  * with the program when they are linked, so the app is the same as when both are compiled at once.
@@ -81,7 +67,7 @@ static const char *runtime_object(const char *flags) {
     const char *folder = cache_folder(), *object = form("%s/runtime-%016llx.o", folder, made_with(flags));
     if (!access(object, R_OK)) return object;
     if (access(folder, W_OK)) return NULL;
-    const char *temporary = form("%s.%d", object, (int)getpid());
+    const char *temporary = own(object);
     /* the seed makes it the same each time: another run may put its own in the place of one being linked */
     const char *files[] = {"-frandom-seed=runtime", "-c", form("%s/runtime/dl.c", kernel_home()), "-o", temporary};
     if (compile(flags, files, 5) || rename(temporary, object)) { unlink(temporary); return NULL; }
@@ -105,7 +91,7 @@ static const char *kept_app(const char *c, const char *flags) {
     const char *folder = cache_folder(), *app = form("%s/app-%016llx", folder, hash_of(c, made_with(flags)));
     if (access(folder, W_OK)) return NULL;
     if (!access(app, X_OK)) { utimes(app, NULL); return app; } /* used now: kept longest */
-    const char *temporary = form("%s.%d", app, (int)getpid());
+    const char *temporary = own(app);
     if (!build_c(c, temporary, flags)) { unlink(temporary); fail(NULL, "%s could not compile the program", c_compiler()); }
     if (rename(temporary, app)) { unlink(temporary); return NULL; }
     DIR *dir = opendir(folder); /* the apps run longest ago go */
@@ -226,13 +212,13 @@ int main(int count, char **arguments) {
         push(&run, (void *)kept);
         become(&run);
     }
-    char *folder = temporary_folder();
+    const char *folder = temporary_folder();
     const char *out = form("%s/program", folder);
     int status = 1;
     if (build_c(c, out, getenv("DEF_PHRASE_CFLAGS"))) {
         List run = {0};
         push(&run, (void *)out);
-        status = start(&run, NULL);
+        status = start(&run, NULL, NULL);
         unlink(out);
     }
     if (!getenv("DEF_PHRASE_KEEP_C")) rmdir(folder);

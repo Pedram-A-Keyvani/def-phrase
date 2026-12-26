@@ -1,7 +1,7 @@
 /* Working out kinds. It knows nothing about particular words: a C word says what it
  * takes and gives in its `given` lines, and a def-phrase word is followed into its body,
  * once for each combination of kinds it is given. It repeats until nothing is new. */
-#include "def-phrase.h"
+#include "inside.h"
 #include <string.h>
 
 Kinds takes(const char *kind) {

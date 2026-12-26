@@ -85,6 +85,18 @@ for each in 1 2 3; do
 done
 [ -s "$out" ] && { failed=$((failed + 1)); echo "FAILED started together with nothing kept:"; cat "$out"; }
 rm -rf "$cold"
+# the compiler that is started with the hooks is asked the same
+total=$((total + 1))
+cold=$(mktemp -d)
+said=$(XDG_CACHE_HOME="$cold" ../../def-phrase problems --json always.def 2>&1)
+[ "$said" = "[]" ] || { failed=$((failed + 1)); echo "FAILED problems --json with nothing kept: $said"; }
+# and one file, wherever it is put and whatever its name, is the whole compiler
+total=$((total + 1))
+mkdir "$cold/else where"
+cp ../../def-phrase "$cold/else where/dp"
+said=$(XDG_CACHE_HOME="$cold/new" "$cold/else where/dp" run clash-one.def 2>&1)
+[ "$said" = one ] || { failed=$((failed + 1)); echo "FAILED the compiler in another place: $said"; }
+rm -rf "$cold"
 # hooks of two files with one name for something: each program that uses one works, whichever ran before it, and one
 # that uses both is told why it cannot
 total=$((total + 1))

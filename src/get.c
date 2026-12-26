@@ -9,13 +9,11 @@
  * version of each package it builds with (the highest any package asks for) and a hash of what it
  * holds. Each version is kept once for the machine, in ~/.def-phrase/pkg/ADDRESS@VERSION. Only
  * `new`, `add`, `remove` and `install` fetch anything; compiling never does. */
-#include "def-phrase.h"
-#include <fcntl.h>
+#include "inside.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #define STARTER "github.com/Pedram-A-Keyvani/def-phrase-lib"
@@ -87,58 +85,29 @@ static const char *short_name(const char *path) {
     return copy(from, path + length - from);
 }
 
-/* ---- git, run without a shell; only the usual ways of fetching are allowed */
-static bool git(const char *const *arguments, char *said, size_t room) {
-    int end[2];
-    if (said && pipe(end)) fail(NULL, "cannot start git");
-    fflush(NULL);
-    pid_t child = fork();
-    if (child < 0) fail(NULL, "cannot start git");
-    if (!child) {
-        if (said) dup2(end[1], 1), close(end[0]), close(end[1]);
-        else { /* what git says is not for the person; what goes wrong still is, on stderr */
-            int nowhere = open("/dev/null", O_WRONLY);
-            if (nowhere >= 0) dup2(nowhere, 1), close(nowhere);
-        }
-        setenv("GIT_ALLOW_PROTOCOL", "https:ssh:git:file", 1);
-        setenv("GIT_TERMINAL_PROMPT", "0", 1);
-        execvp("git", (char *const *)arguments);
-        perror("git");
-        _exit(127);
-    }
-    if (said) {
-        close(end[1]);
-        size_t length = 0;
-        ssize_t got;
-        while (length + 1 < room && (got = read(end[0], said + length, room - 1 - length)) > 0) length += (size_t)got;
-        said[length] = 0;
-        close(end[0]);
-    }
+/* ---- git; only the usual ways of fetching are allowed */
+/* git with these arguments, ended by NULL: whether all went well, and what it said in *SAID. What goes wrong it says itself. */
+static bool git(const char *const *arguments, const char **said) {
+    List all = {0};
+    push(&all, "git");
+    for (; *arguments; arguments++) push(&all, (void *)*arguments);
+    environment("GIT_ALLOW_PROTOCOL", "https:ssh:git:file");
+    environment("GIT_TERMINAL_PROMPT", "0");
     int status;
-    return waitpid(child, &status, 0) == child && WIFEXITED(status) && !WEXITSTATUS(status);
-}
-static void make_folders(const char *folder) {
-    char *path = (char *)copy(folder, strlen(folder));
-    for (char *c = path + 1; *c; c++)
-        if (*c == '/') *c = 0, mkdir(path, 0755), *c = '/';
-    mkdir(path, 0755);
-}
-static void thrown_away(const char *folder) {
-    const char *remove[] = {"rm", "-rf", "--", folder, NULL};
-    pid_t child = fork();
-    if (!child) execvp("rm", (char *const *)remove), _exit(127);
-    if (child > 0) waitpid(child, NULL, 0);
+    const char *text = said_by(&all, false, &status);
+    if (said) *said = text;
+    return !status;
 }
 static const char *url_of(const char *path) { return form("https://%s.git", path); }
 static const char *kept(const char *path, const char *version) { return form("%s/%s@%s", package_cache(), path, version); }
 
 /* the newest version of a package, from its tags */
 static const char *latest(const char *path) {
-    static char said[1 << 16];
-    const char *ask[] = {"git", "ls-remote", "--tags", "--refs", "--", url_of(path), NULL};
-    if (!git(ask, said, sizeof said)) fail(NULL, "git could not reach %s", url_of(path));
+    const char *said;
+    const char *ask[] = {"ls-remote", "--tags", "--refs", "--", url_of(path), NULL};
+    if (!git(ask, &said)) fail(NULL, "git could not reach %s", url_of(path));
     const char *best = NULL;
-    for (char *line = strtok(said, "\n"); line; line = strtok(NULL, "\n")) {
+    for (char *line = strtok((char *)said, "\n"); line; line = strtok(NULL, "\n")) {
         const char *tag = strstr(line, "refs/tags/");
         if (!tag) continue;
         const char *version = copy(tag + 10, strlen(tag + 10));
@@ -148,11 +117,10 @@ static const char *latest(const char *path) {
     return best;
 }
 static const char *tree_of(const char *folder) {
-    static char said[128];
-    const char *ask[] = {"git", "-C", folder, "rev-parse", "HEAD^{tree}", NULL};
-    if (!git(ask, said, sizeof said)) fail(NULL, "cannot read %s", folder);
-    said[strcspn(said, "\n")] = 0;
-    return copy(said, strlen(said));
+    const char *said;
+    const char *ask[] = {"-C", folder, "rev-parse", "HEAD^{tree}", NULL};
+    if (!git(ask, &said)) fail(NULL, "cannot read %s", folder);
+    return copy(said, strcspn(said, "\n"));
 }
 static List recorded; /* of Need: package.sum as it was, to tell a tag that was moved */
 static const char *tree_of(const char *folder);
@@ -169,26 +137,26 @@ static const char *fetch(const char *path, const char *version) {
     if (there(folder)) return folder;
     printf("fetching %s %s\n", path, version);
     make_folders(package_cache());
-    char *clone = (char *)form("%s/.new-XXXXXX", package_cache());
-    if (!mkdtemp(clone)) fail(NULL, "cannot make a folder in %s", package_cache());
-    const char *cloning[] = {"git", "clone", "-q", "--no-checkout", "--", url_of(path), clone, NULL};
-    if (!git(cloning, NULL, 0)) rmdir(clone), fail(NULL, "git could not fetch %s", url_of(path));
-    const char *known[] = {"git", "-C", clone, "rev-parse", "-q", "--verify", form("refs/tags/%s^{commit}", version), NULL};
-    if (!git(known, NULL, 0)) thrown_away(clone), fail(NULL, "%s has no tag %s: push it (`git push origin %s`), or ask for another version", path, version, version);
-    const char *checkout[] = {"git", "-C", clone, "-c", "advice.detachedHead=false", "checkout", "-q", "--detach", form("refs/tags/%s", version), NULL};
-    if (!git(checkout, NULL, 0)) thrown_away(clone), fail(NULL, "%s has no version %s", path, version);
+    const char *clone = new_folder(form("%s/.new-", package_cache()));
+    if (!clone) fail(NULL, "cannot make a folder in %s", package_cache());
+    const char *cloning[] = {"clone", "-q", "--no-checkout", "--", url_of(path), clone, NULL};
+    if (!git(cloning, NULL)) rmdir(clone), fail(NULL, "git could not fetch %s", url_of(path));
+    const char *known[] = {"-C", clone, "rev-parse", "-q", "--verify", form("refs/tags/%s^{commit}", version), NULL};
+    if (!git(known, NULL)) remove_folder(clone), fail(NULL, "%s has no tag %s: push it (`git push origin %s`), or ask for another version", path, version, version);
+    const char *checkout[] = {"-C", clone, "-c", "advice.detachedHead=false", "checkout", "-q", "--detach", form("refs/tags/%s", version), NULL};
+    if (!git(checkout, NULL)) remove_folder(clone), fail(NULL, "%s has no version %s", path, version);
     if (recorded.length) { /* before it is kept */
         const char *moved = NULL;
         for (size_t i = 0; i < recorded.length && !moved; i++) {
             const Need *before = recorded.at[i];
             if (!strcmp(before->path, path) && !strcmp(before->version, version) && strcmp(before->hash, tree_of(clone))) moved = before->hash;
         }
-        if (moved) thrown_away(clone), fail(NULL, "%s %s is not what package.sum recorded: its tag was moved", path, version);
+        if (moved) remove_folder(clone), fail(NULL, "%s %s is not what package.sum recorded: its tag was moved", path, version);
     }
     char *parent = (char *)copy(folder, strlen(folder));
     *strrchr(parent, '/') = 0;
     make_folders(parent);
-    if (rename(clone, folder)) thrown_away(clone), fail(NULL, "cannot keep %s in %s", path, package_cache());
+    if (rename(clone, folder)) remove_folder(clone), fail(NULL, "cannot keep %s in %s", path, package_cache());
     return folder;
 }
 

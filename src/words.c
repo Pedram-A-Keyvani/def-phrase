@@ -2,7 +2,7 @@
  * declare an entry (`language`, `modifier`, `statement`, `flag`, `mistake`); every other word of a line is an
  * entry some library declared, and what it does is the C of its hooks. A word defined earlier is
  * looser: a line is split by it first. */
-#include "def-phrase.h"
+#include "inside.h"
 #include <stdio.h>
 #include <dirent.h>
 #include <stdlib.h>

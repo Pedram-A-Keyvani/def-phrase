@@ -1,12 +1,11 @@
 /* Files become lines, indented lines go under the line above them, and a line
  * becomes tokens when someone reads it as def-phrase. */
-#include "def-phrase.h"
+#include "inside.h"
 #include <errno.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #define DEEPEST 40
@@ -348,27 +347,14 @@ const char *more_uses(const char *file, int number, const char *said) {
         if (at >= lines.length) for (size_t u = 0; u < uses.length; u++) fprintf(out, "%s\n", (char *)uses.at[u]);
         fclose(out);
         /* `def-phrase problems` of it, by this same compiler */
-        int pipes[2];
-        if (pipe(pipes)) break;
-        fflush(NULL);
-        pid_t child = fork();
-        if (child < 0) { close(pipes[0]), close(pipes[1]); break; }
-        if (!child) {
-            dup2(pipes[1], 1), close(pipes[0]), close(pipes[1]);
-            if (!freopen("/dev/null", "w", stderr)) _exit(1);
-            setenv("DEF_PHRASE_ONE_USE", "1", 1);
-            execl("/proc/self/exe", "def-phrase", "problems", trial, (char *)NULL);
-            _exit(1);
-        }
-        close(pipes[1]);
-        Text said_there = {0};
-        char buffer[4096];
-        ssize_t got;
-        while ((got = read(pipes[0], buffer, sizeof buffer)) > 0) add(&said_there, "%.*s", (int)got, buffer);
-        close(pipes[0]);
-        waitpid(child, NULL, 0);
+        List ask = {0};
+        push(&ask, (void *)this_compiler()), push(&ask, "problems"), push(&ask, (void *)trial);
+        int status;
+        environment("DEF_PHRASE_ONE_USE", "1");
+        const char *said_there = said_by(&ask, true, &status);
+        environment("DEF_PHRASE_ONE_USE", NULL);
         size_t before = uses.length;
-        const char *message = said_there.length ? strchr(said_there.at, '\t') : NULL;
+        const char *message = strchr(said_there, '\t');
         int there = message ? atoi(message + 1) : 0; /* the line that failed is wrong for more than a `use` */
         if (there == number + (number - 1 >= (int)at ? (int)uses.length : 0)) break;
         if (message) message = strchr(message + 1, '\t');
