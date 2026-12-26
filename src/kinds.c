@@ -105,17 +105,18 @@ Global *global_of(const Scope *scope, size_t n) {
 }
 /* ---- how often each word is used, by its number; a word made for one use counts for its own */
 static int *uses;
+static void count_lines(const Program *program, const List *statements);
 static void count_node(const Program *program, const Node *node) {
     if (!node) return;
     if (node->word && node->word->number >= 0 && (size_t)node->word->number < program->words.length) uses[node->word->number]++;
     for (int i = 0; i < node->length; i++) count_node(program, node->at[i]);
+    count_lines(program, &node->block); /* the lines under it, a place of a phrase */
 }
 static void count_lines(const Program *program, const List *statements) {
     for (size_t i = 0; i < statements->length; i++) {
         const Statement *statement = statements->at[i];
         count_node(program, statement->node);
         count_lines(program, &statement->block);
-        if (statement->node) count_lines(program, &statement->node->block);
     }
 }
 /* the uses in MAIN and in every body that has been read: all of them here, and while compiling

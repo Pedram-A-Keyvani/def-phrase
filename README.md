@@ -1,7 +1,8 @@
 # def-phrase
 
 **Code like a story.** A program in def-phrase is told, not coded: each line says one thing that
-happens, in plain words, and the next line says what happens then.
+happens, in plain words, and the next line says what happens then. What we believe, and how we decide, is in
+the [manifesto](MANIFESTO.md).
 
 ```
 Sharing a pizza, told as it happens.
@@ -148,7 +149,7 @@ A package is a folder with a `package.txt`, in a git repository. A version is a 
 
 ```
 start my-app.def
-needs github.com/Pedram-A-Keyvani/def-phrase-lib v0.11.0 as lib
+needs github.com/Pedram-A-Keyvani/def-phrase-lib v0.51.0 as lib
 ```
 
 - `start FILE` is the file the app begins in. A package without it is a library.
@@ -165,6 +166,7 @@ needs github.com/Pedram-A-Keyvani/def-phrase-lib v0.11.0 as lib
 
 | Page | About |
 |---|---|
+| [MANIFESTO.md](MANIFESTO.md) | what the language is for, and how a word or a line is judged |
 | [KERNEL.md](KERNEL.md) | the kernel's words, and how to add words or a whole language |
 
 ## Working on the kernel

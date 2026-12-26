@@ -477,6 +477,9 @@ The `given` line says what a later place is:
   followed by `;`.
 - any other kind: a value. The C uses it with `GIVE(PLACE)`, below.
 
+A word may have a `given` line with a step in a place and another with a value in the same place. What is written
+there picks one: `say "hi"` the step, `"hi"` the value.
+
 #### `WORD["decides"]`
 
 The name of a place, set with `WORD["decides"] is "NAME"`. The word runs only one of its later
@@ -715,6 +718,7 @@ value, an indented place is its lines, and a later place is as its `given` line 
 | `GIVE(PLACE)` | the word gives the value of the later place PLACE |
 | `GIVE(x)` | the word gives x, any C value of the kind after `gives` |
 | `TRY(PLACE)` | runs the later place PLACE: `1` when it was done, `0` when an error stopped it |
+| `ADD(PLACE)` | the value of the later place PLACE goes at the end of the list the word gives |
 | `END(PLACE)` | the word it is used in ends, and gives the value of PLACE. Needs `WORD["ends"]` |
 | `END()` | the word it is used in ends, and gives what it has so far. Needs `WORD["ends"]` |
 | `SET(NAME, VALUE)` | the variable named in place NAME gets VALUE. Needs `WORD["has its name"]` to be NAME |
@@ -780,6 +784,27 @@ Output: `carried on, though 4`. (That `it broke?` asks about the line before it 
 
 The words a library makes this way are ordinary words, with phrases of its own. A library can name
 them in any language, and its reader reads them like any other word.
+
+`ADD` makes a list one value at a time, each worked out where the C says:
+
+```
+machine[later MADE] COUNT tries at MADE
+    given int, value, gives list
+        for (int64_t n = 0; n < COUNT; n++) ADD(MADE);
+
+tries is 3 tries at (6 * 7)
+say tries
+
+resources
+    lib/languages/def
+    lib/languages/machine
+    lib/flags
+    lib/forms
+    lib/console
+    lib/math
+```
+
+Output: `[42, 42, 42]`.
 
 ## A new language
 
@@ -917,7 +942,7 @@ A file with the resource `lib/kernel as self` can read the language as a table w
   `_U` and its number, so `X₂` is `X_U2082` and `1Δβ` would be `_1_U0394_U03B2`
 - a line of three or more `=` or of three or more `-`, and nothing else, ends a comment; `//` outside a text, and `#`
   with a space or `#` after it at the start of a line, are errors; so none of them is part of a phrase
-- in the C of a word that holds lines: `GIVE`, `END`, `SET`, `SETS` and `where`
+- in the C of a word that holds lines: `GIVE`, `ADD`, `TRY`, `END`, `SET`, `SETS` and `where`
 
 `def`, `machine`, `is` and `say` are not reserved. Neither is the language `def`.
 

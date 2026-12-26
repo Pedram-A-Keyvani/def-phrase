@@ -31,7 +31,8 @@ def-phrase is for not losing it. **The story is the program.**
    nothing. A word you write is as good as one that came with the language.
 
 9. **A line means one thing.** Sounding natural is no excuse for being vague. A line that can be read
-   two ways is not guessed at: the language shows both, and asks.
+   two ways is not guessed at: the language shows both, and asks. And a line hides nothing: what it makes
+   happen, it says.
 
 10. **The story explains itself.** A comment says why, or shows an example. When it says better what the
     lines under it do, the lines should be changed to say it.
@@ -43,7 +44,7 @@ def-phrase is for not losing it. **The story is the program.**
 
 - One meaning comes before a natural sound.
 - A natural sound comes before fewer letters.
-- A new word comes before a new rule of the language, and no change before either.
+- A new word comes before a new rule of the language.
 
 ## How we decide
 
