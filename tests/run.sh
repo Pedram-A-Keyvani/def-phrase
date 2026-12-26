@@ -7,7 +7,7 @@
 cd "$(dirname "$0")/programs" || exit 1
 export DEF_PHRASE_TEST_VALUE="hello from the environment"
 unset DEF_PHRASE_TEST_MISSING
-windows=$([ "$OS" = Windows_NT ] && echo yes)
+windows=$(case $(uname -s) in *_NT*) echo yes ;; esac)
 out=$(mktemp) err=$(mktemp)
 trap 'rm -f "$out" "$err"' EXIT
 total=0 failed=0
