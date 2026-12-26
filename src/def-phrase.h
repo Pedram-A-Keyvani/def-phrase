@@ -14,6 +14,15 @@ typedef struct { char *at; size_t length, room; } Text;
 void add(Text *text, const char *format, ...) __attribute__((format(printf, 2, 3)));
 char *copy(const char *from, size_t length);
 char *form(const char *format, ...) __attribute__((format(printf, 1, 2)));
+/* What WORK gives, a text, or NULL when it gives none or an error stops it: the error is not said.
+ * Nothing it did is left: all the compiler keeps is as it was. A variable outside `take` that
+ * reading lines can change is one to `remember` before, so that it is put back too. */
+const char *tried(const char *(*work)(void *), void *given);
+void remember(void *at, size_t size);
+bool trying(void);             /* something is being tried: an error only ends that */
+_Noreturn void give_up(void);  /* ends it */
+void trial_kept(void);         /* in a copy of the compiler: what is tried is all it does, so an error ends the copy */
+void source_remembers(void), kinds_remember(void), get_remembers(void);
 
 /* source.c */
 typedef struct Line Line;

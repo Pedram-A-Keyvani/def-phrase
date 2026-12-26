@@ -92,6 +92,7 @@ static Kinds *variable(Instance *instance, size_t n) {
 
 /* ---- the tree's numbers: every node a reader makes is numbered, a body's from first to last */
 static int made;
+void kinds_remember(void) { remember(&made, sizeof made); }
 int node_numbered(void) { return ++made; }
 int node_count(void) { return made; }
 Global *global_of(const Scope *scope, size_t n) {

@@ -319,6 +319,7 @@ static void choose(const char *folder, const Manifest *app) {
 /* ---- what a program is built with, read without any fetching */
 static List built;       /* of Package, the app's own first */
 static const char *built_for;
+void get_remembers(void) { remember(&recorded, sizeof recorded), remember(&built, sizeof built), remember(&built_for, sizeof built_for); }
 const Package *app_package(void) { return built.length ? built.at[0] : NULL; }
 List package_list(void) { return built; }
 

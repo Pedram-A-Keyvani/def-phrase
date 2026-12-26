@@ -782,6 +782,12 @@ Useful functions:
 | `rewrite(line, "text")` | before `fail`: the line written another way that fixes the error; `problems --json` lists each as `{"line", "text"}` in `rewrites` |
 | `node_numbered()` | the number for a node a reader makes |
 
+A C hook that needs to know whether something works, such as whether a line reads another way, can
+try it: `tried(work, given)` runs `work(given)` and gives the text it gives, or `NULL` when an error
+stops it. The error is not said, and nothing the work did to what the compiler keeps is left. C that
+changes a variable of its own while something is tried calls `remember(&it, sizeof it)` before, so
+that it is put back too.
+
 Rules:
 
 - Never free memory in a hook.

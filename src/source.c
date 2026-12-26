@@ -91,6 +91,7 @@ static void problem(const Line *line, const char *message) {
 }
 
 _Noreturn void fail(const Line *line, const char *format, ...) {
+    if (trying()) give_up();
     va_list rest; va_start(rest, format);
     if (structured) {
         char message[2000];
@@ -143,7 +144,11 @@ static Raw *raw_lines(const char *path, FILE *file, int *count) {
     while ((got = getline(&buffer, &size, file)) >= 0) {
         while (got && strchr("\r\n \t", buffer[got - 1])) got--;
         if (memchr(buffer, 0, got)) fail(NULL, "%s, line %d: a zero byte", path, length + 1);
-        if (length == room) raw = realloc(raw, (room = room ? 2 * room : 256) * sizeof *raw);
+        if (length == room) {
+            Raw *more = take((room = room ? 2 * room : 256) * sizeof *raw);
+            if (length) memcpy(more, raw, length * sizeof *raw);
+            raw = more;
+        }
         int indent = 0;
         while (indent < got && (buffer[indent] == ' ' || buffer[indent] == '\t')) indent++;
         raw[length] = (Raw){copy(buffer, got), indent, false};
@@ -202,24 +207,26 @@ static List read_stream(const char *path, FILE *file) {
         margin[depth] = mine;
         open[depth++] = line;
     }
-    free(raw);
     return top;
 }
 
 /* the lines of the comment just over line NUMBER of the file PATH, without their indentation: what
  * its writer says the line is; none when there is no comment there */
+static const char *path_read;
+static Raw *raw_read;
+static int raw_length;
+void source_remembers(void) {
+    remember(&after, sizeof after), remember(&rewrites, sizeof rewrites);
+    remember(&path_read, sizeof path_read), remember(&raw_read, sizeof raw_read), remember(&raw_length, sizeof raw_length);
+}
 static Raw *raw_of(const char *path, int *count) {
-    static const char *path_read;
-    static Raw *raw;
-    static int length;
     if (!path_read || strcmp(path_read, path)) {
         FILE *file = fopen(path, "rb");
         if (!file) return *count = 0, NULL;
-        free(raw);
-        raw = raw_lines(path, file, &length), path_read = copy(path, strlen(path));
+        raw_read = raw_lines(path, file, &raw_length), path_read = copy(path, strlen(path));
     }
-    *count = length;
-    return raw;
+    *count = raw_length;
+    return raw_read;
 }
 List comment_over(const char *path, int number) {
     int count;
@@ -251,7 +258,8 @@ static bool in_word(unsigned char c) { return c == '_' || c >= 0x80 || (c >= 'a'
 static bool digit(char c) { return c >= '0' && c <= '9'; }
 
 Tokens tokens_of(const Line *line, const char *text) {
-    Tokens tokens = {take(LONGEST * sizeof(Token)), 0};
+    Token found[LONGEST];
+    Tokens tokens = {found, 0};
     for (const char *s = text; *s;) {
         if (*s == ' ' || *s == '\t') { s++; continue; }
         if (!strncmp(s, "//", 2))
@@ -280,6 +288,8 @@ Tokens tokens_of(const Line *line, const char *text) {
         const char *word = kind == STRING ? copy(start + 1, s - start - 2) : copy(start, s - start);
         tokens.at[tokens.length++] = (Token){kind, word, (int)(start - text), (int)(s - start)};
     }
+    tokens.at = take((tokens.length + 1) * sizeof(Token)); /* only the room it needs, and one empty after the last */
+    if (tokens.length) memcpy(tokens.at, found, tokens.length * sizeof(Token));
     return tokens;
 }
 
@@ -301,6 +311,7 @@ static void uses_named(const char *text, List *uses) {
  * line asks for another. One build tells them all, not one a build. "" when there are none; it runs
  * only when a build has failed already. */
 const char *more_uses(const char *file, int number, const char *said) {
+    if (trying()) return ""; /* no one reads it */
     if (getenv("DEF_PHRASE_ONE_USE")) return ""; /* the reading in the other process: it says only its own */
     const char *text = contents(file);
     if (!*text) return "";

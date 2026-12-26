@@ -53,6 +53,10 @@ const char *compile_time(Program *program, const Line *where, List lines, const 
     if (child < 0) fail(where, "cannot run this while compiling");
     if (!child) {
         close(pipes[0]);
+        if (trying()) { /* a line tried in the compiler this is a copy of: what goes wrong here is not said either */
+            if (!freopen("/dev/null", "w", stderr) || !freopen("/dev/null", "w", stdout)) _exit(1);
+            trial_kept();
+        }
         deep++;
         program->main = all;
         program->reached_only = true;
