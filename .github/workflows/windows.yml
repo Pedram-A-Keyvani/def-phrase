@@ -1,0 +1,76 @@
+# The compiler and the library, built and tested on Windows: Actions > Windows > Run workflow.
+# Started by hand, on main or another branch; it changes nothing and a release does not wait for it.
+name: Windows
+on:
+  workflow_dispatch:
+    inputs:
+      library:
+        description: The branch of def-phrase-lib to test with
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      MSYSTEM: UCRT64 # which of MSYS2's C compilers
+      CHERE_INVOKING: 1 # its shell stays in the folder of the step
+      MSYS2_PATH_TYPE: inherit # and finds the git that is there
+      PYTHONUTF8: 1
+    defaults:
+      run:
+        shell: C:\msys64\usr\bin\bash.exe -leo pipefail {0}
+    steps:
+      # the tests compare what is said letter for letter
+      - name: Files as they are, with no line end changed
+        shell: cmd
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v5
+        with:
+          path: def-phrase
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ github.repository_owner }}/def-phrase-lib
+          ref: ${{ inputs.library }}
+          path: def-phrase-lib
+          persist-credentials: false
+      # MSYS2 is on GitHub's Windows already
+      - name: The C compiler
+        run: |
+          pacman -Sy --noconfirm --needed make diffutils mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-python
+          uname -a; which gcc git make python3; gcc --version
+      # a checkout writes files in any order, and an index older than a .def file is refused
+      - run: touch def-phrase-lib/find.index
+      - name: Build
+        id: build
+        run: make -C def-phrase
+      # each of these runs even when one before it failed, so that one run tells everything
+      - name: One program
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: def-phrase/tests/programs
+        run: ../../def-phrase run always.def
+      - name: The same, from Windows' own command line
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: def-phrase/tests/programs
+        shell: cmd
+        run: |
+          set PATH=C:\msys64\ucrt64\bin;%PATH%
+          ..\..\def-phrase run .\always.def
+          ..\..\def-phrase build always.def %TEMP%\always
+          %TEMP%\always
+      - name: The test programs
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: def-phrase
+        run: sh tests/run.sh
+      - name: The packages
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: def-phrase
+        run: sh tests/libs.sh
+      - name: The library's examples
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: def-phrase
+        run: python3 tests/examples.py

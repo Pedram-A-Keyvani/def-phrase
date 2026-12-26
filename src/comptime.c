@@ -16,18 +16,6 @@ Line *line_of(const Line *where, const char *text) {
     return line;
 }
 
-static const char *whole_file(const char *path) {
-    FILE *file = fopen(path, "rb");
-    if (!file) return NULL;
-    Text out = {0};
-    add(&out, "%s", "");
-    char buffer[4096];
-    size_t got;
-    while ((got = fread(buffer, 1, sizeof buffer, file)) > 0) add(&out, "%.*s", (int)got, buffer);
-    fclose(file);
-    return out.at;
-}
-
 /* what is said and what is told, with this between them in the cache */
 #define BETWEEN '\035'
 #define USED '\036' /* ends the numbers of the words used */
@@ -50,9 +38,10 @@ static const char *run_lines(void *given) {
     for (size_t i = 0; i < program->words.length; i++)
         if (uses[i]) add(&used, "%zu ", i);
     unsigned long long hash = hash_of(r->state, hash_of(c, hash_of(contents(form("%s/runtime/dl.c", kernel_home())), hash_of(contents(form("%s/runtime/dl.h", kernel_home())), HASH))));
-    const char *kept = form("%s/run-%016llx", cache_folder(), hash), *result = whole_file(kept);
+    size_t length;
+    const char *kept = form("%s/run-%016llx", cache_folder(), hash), *result = bytes_of(kept, &length);
     if (!result) {
-        const char *file = own(kept), *output = form("%s.out", file), *state = form("%s.state", file), *told = form("%s.told", file);
+        const char *file = program_file(own(kept)), *output = form("%s.out", file), *state = form("%s.state", file), *told = form("%s.told", file);
         if (!build_c(c, file, "-O0")) fail(r->where, "this does not compile while compiling");
         write_whole(state, r->state, strlen(r->state));
         List run = {0};

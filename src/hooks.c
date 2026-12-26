@@ -15,14 +15,9 @@ unsigned long long hash_of(const char *text, unsigned long long hash) {
     return hash;
 }
 char *contents(const char *path) {
-    FILE *file = fopen(path, "rb");
-    if (!file) return "";
-    Text out = {0};
-    char buffer[4096];
-    size_t got;
-    while ((got = fread(buffer, 1, sizeof buffer, file)) > 0) add(&out, "%.*s", (int)got, buffer);
-    fclose(file);
-    return out.at ? out.at : "";
+    size_t length;
+    char *all = bytes_of(path, &length);
+    return all ? all : "";
 }
 
 /* the files C includes from the folder, `#include "NAME"`, and those they include: their text is
@@ -116,7 +111,7 @@ static const char *table(const List *set) {
 }
 /* the compiler that has SET, linked unless it is there; NULL when it cannot be, with why in *WHY */
 static const char *linked(const List *set, const char **why) {
-    const char *folder = made_folder(), *c = table(set), *name = form("compiler-%016llx", hash_of(c, HASH));
+    const char *folder = made_folder(), *c = table(set), *name = program_file(form("compiler-%016llx", hash_of(c, HASH)));
     const char *path = form("%s/%s", folder, name), *mine = own(path);
     if (is_there(path)) return name;
     const char *source = form("%s.c", mine), *errors = form("%s.errors", mine);
@@ -127,7 +122,7 @@ static const char *linked(const List *set, const char **why) {
     for (char *object = strtok(objects, " "); object; object = strtok(NULL, " ")) push(&link, form("%s/build/%s.o", kernel_home(), object));
     for (size_t i = 0; i < set->length; i++) push(&link, form("%s/%.*s.o", folder, (int)strcspn(set->at[i], " "), (char *)set->at[i]));
     push(&link, "-o"), push(&link, (char *)mine);
-    bool made = !start(&link, NULL, errors) && !rename(mine, path);
+    bool made = !start(&link, NULL, errors) && kept_as(mine, path);
     *why = contents(errors);
     remove(source), remove(errors);
     if (!made) remove(mine);
@@ -157,10 +152,10 @@ const char *hooks_of(const char *source, const char *include, const char *number
         const char *const all[] = {c_compiler(), "-std=gnu17", "-D_GNU_SOURCE", "-O1", "-w", "-I", form("%s/src", kernel_home()), "-I", include, "-c", c, "-o", made_here};
         for (size_t i = 0; i < sizeof all / sizeof *all; i++) push(&compile, (void *)all[i]);
         bool made = !start(&compile, NULL, NULL);
-        if (getenv("DEF_PHRASE_KEEP_C")) rename(c, form("%s/%s.c", folder, hash));
+        if (getenv("DEF_PHRASE_KEEP_C")) moved(c, form("%s/%s.c", folder, hash));
         else remove(c);
         if (!made) remove(made_here), fail(NULL, "the C of the hooks does not compile");
-        if (rename(made_here, object)) fail(NULL, "cannot keep %s", object);
+        if (!kept_as(made_here, object)) fail(NULL, "cannot keep %s", object);
     }
     /* with those of the last one made, so that programs of other libraries find theirs in it too */
     const char *latest = form("%s/latest", folder), *why = "";

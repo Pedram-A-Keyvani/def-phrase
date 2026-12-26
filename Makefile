@@ -1,3 +1,10 @@
+ifeq ($(OS),Windows_NT)
+# its C library writes a number as big as a pointer (`%zu`) as ours does only when asked, and gcc warns of it all the same
+CFLAGS ?= -std=gnu17 -D__USE_MINGW_ANSI_STDIO=1 -O2 -Wall -Wextra -Wno-format -Wno-format-extra-args
+ifeq ($(origin CC),default)
+CC = gcc
+endif
+endif
 CC ?= gcc
 CFLAGS ?= -std=gnu17 -O2 -Wall -Wextra -Werror
 OBJECTS = main memory source words views get system home hooks comptime kinds emit

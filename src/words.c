@@ -4,11 +4,9 @@
  * looser: a line is split by it first. */
 #include "inside.h"
 #include <stdio.h>
-#include <dirent.h>
 #include <stdlib.h>
 #include <ctype.h>
 #include <string.h>
-#include <unistd.h>
 
 /* One hook: C that is compiled when first needed, together with the others not yet compiled; or
  * def-phrase, with `name` the table of the word being made (`hook define WORD`). */
@@ -47,20 +45,15 @@ static bool is_argument(Token token) {
     return true;
 }
 /* the libraries of a package's folder, by name: its .def files, in order */
-static int by_name(const void *a, const void *b) { return strcmp(*(const char *const *)a, *(const char *const *)b); }
 static const char *libraries_in(const char *folder) {
-    List names = {0};
-    DIR *dir = opendir(folder);
-    for (struct dirent *entry; dir && (entry = readdir(dir));) {
-        size_t length = strlen(entry->d_name);
-        if (length > 4 && !strcmp(entry->d_name + length - 4, ".def")) push(&names, copy(entry->d_name, length - 4));
-    }
-    if (dir) closedir(dir);
-    if (!names.length) return "none";
-    qsort(names.at, names.length, sizeof *names.at, by_name);
+    List names = names_in(folder);
     Text out = {0};
-    for (size_t i = 0; i < names.length; i++) add(&out, "%s%s", i ? ", " : "", (char *)names.at[i]);
-    return out.at;
+    for (size_t i = 0; i < names.length; i++) {
+        const char *name = names.at[i];
+        size_t length = strlen(name);
+        if (length > 4 && !strcmp(name + length - 4, ".def")) add(&out, "%s%.*s", out.length ? ", " : "", (int)length - 4, name);
+    }
+    return out.length ? out.at : "none";
 }
 /* a def line with nothing indented under it, and no def line after it to share a body with. With only a
  * comment under it, its body is still to write, as the comment says: a language's command reads the program
@@ -327,7 +320,7 @@ static bool reaches(const Entry *entry, const Line *line) {
  * the package (a folder gives its name), one of another package by that package's name first */
 static const char *use_of(const char *from, const char *path, bool file) {
     const Package *in = package_of(path), *where = package_of(from);
-    const char *whole = realpath(path, NULL);
+    const char *whole = real_path(path);
     if (!in || !whole) return copy(strrchr(path, '/') + 1, strlen(strrchr(path, '/') + 1) - 4);
     const char *inside = whole + strlen(in->folder) + 1, *slash = file ? NULL : strchr(inside, '/');
     const char *name = slash ? copy(inside, slash - inside) : copy(inside, strlen(inside) - 4);
@@ -424,12 +417,10 @@ static bool held(const List *list, const void *item) {
 }
 /* the .def files of a folder, in order; the file a package starts in is a program, so it is not one of them */
 static List files_in(const char *folder) {
-    List files = {0};
-    struct dirent **found;
-    int count = scandir(folder, &found, NULL, alphasort);
+    List files = {0}, names = names_in(folder);
     const char *start = start_of(folder);
-    for (int i = 0; i < count; i++) {
-        const char *name = found[i]->d_name;
+    for (size_t i = 0; i < names.length; i++) {
+        const char *name = names.at[i];
         size_t length = strlen(name);
         if (length > 4 && !strcmp(name + length - 4, ".def") && (!start || strcmp(name, start))) push(&files, (void *)form("%s/%s", folder, name));
     }
@@ -439,11 +430,12 @@ static List files_in(const char *folder) {
  * only read, in a package that needs nothing and so has none, is of the repository it is in. */
 const char *app_folder(const char *file) {
     const char *slash = strrchr(file, '/'), *here = slash ? copy(file, slash - file) : ".";
-    char *folder = realpath(here, NULL), *repository = NULL;
+    const char *folder = real_path(here), *repository = NULL;
     while (folder && *folder) {
-        if (!access(form("%s/package.txt", folder), F_OK)) return folder;
-        if (!repository && !access(form("%s/.git", folder), F_OK)) repository = copy(folder, strlen(folder));
-        *strrchr(folder, '/') = 0;
+        if (is_there(form("%s/package.txt", folder))) return folder;
+        if (!repository && is_there(form("%s/.git", folder))) repository = folder;
+        const char *over = strrchr(folder, '/');
+        folder = over ? copy(folder, over - folder) : NULL;
     }
     return reading_only && repository ? repository : here;
 }
@@ -454,7 +446,7 @@ const char *app_folder(const char *file) {
  * A file never means itself. */
 typedef struct { const char *self, *name; const Line *line; const char *file, *folder; List files; } Search;
 static void has_file(Search *search, const char *path) {
-    const char *whole = realpath(path, NULL);
+    const char *whole = real_path(path);
     if (!whole || !strcmp(whole, search->self)) return;
     if (search->file || search->folder) fail(search->line, "two libraries are called %s: %s and %s", search->name, search->file ? search->file : search->folder, path);
     search->file = path;
@@ -463,7 +455,7 @@ static void has_file(Search *search, const char *path) {
 static void has_folder(Search *search, const char *folder) {
     List found = files_in(folder);
     for (size_t f = 0; f < found.length; f++) {
-        if (!strcmp(realpath(found.at[f], NULL), search->self)) continue;
+        if (!strcmp(real_path(found.at[f]), search->self)) continue;
         if (search->file) fail(search->line, "two libraries are called %s: %s and %s", search->name, search->file, folder);
         search->folder = folder;
         push(&search->files, found.at[f]);
@@ -481,9 +473,9 @@ static List named(const Line *line, const char *name) {
     const Package *owner = package_of(line->file);
     const char *places[] = {here, owner->folder};
     List seen = {0};
-    Search search = {realpath(line->file, NULL), name, line, NULL, NULL, {0}};
+    Search search = {real_path(line->file), name, line, NULL, NULL, {0}};
     for (int i = 0; i < 2; i++) {
-        const char *place = realpath(places[i], NULL);
+        const char *place = real_path(places[i]);
         bool again = !place;
         for (size_t s = 0; !again && s < seen.length; s++) again = !strcmp(seen.at[s], place);
         if (again) continue;
@@ -499,7 +491,7 @@ static List named(const Line *line, const char *name) {
         has_folder(&search, *rest ? form("%s/%s", package->folder, rest) : package->folder);
         if (!search.files.length) fail(line, "%s has no library %s; its libraries are %s", package->path, rest, libraries_in(package->folder));
     }
-    const char *itself = search.files.length ? NULL : realpath(form("%s/%s.def", here, name), NULL);
+    const char *itself = search.files.length ? NULL : real_path(form("%s/%s.def", here, name));
     if (itself && search.self && !strcmp(itself, search.self)) fail(line, "a file does not use itself: %s is this file", name);
     if (!search.files.length) fail(line, strchr(name, '/') ? "there is no library %s: is its package in package.txt? (`def-phrase add`)" : "there is no library %s", name);
     return search.files;
@@ -1104,7 +1096,7 @@ static void translate_body(Word *word, const Entry *language) {
     word->line->below = lines;
 }
 static Source *load_file(Loading *loading, const char *path, bool is_program) {
-    const char *whole = realpath(path, NULL); /* one file, however it is reached */
+    const char *whole = real_path(path); /* one file, however it is reached */
     for (size_t i = 0; i < loading->loaded.length; i++)
         if (!strcmp(((Source *)loading->loaded.at[i])->path, whole ? whole : path)) return loading->loaded.at[i];
     Source *source = take(sizeof *source);
@@ -1307,11 +1299,11 @@ Program *load_all(void) {
     List packages = package_list();
     for (size_t p = 1; p < packages.length; p++) {
         const char *folder = ((Package *)packages.at[p])->folder;
-        struct dirent **found;
-        int count = scandir(folder, &found, NULL, alphasort);
-        for (int i = -1; i < count; i++) { /* the folder itself, then each folder in it */
-            if (i >= 0 && found[i]->d_name[0] == '.') continue;
-            List files = files_in(i < 0 ? folder : form("%s/%s", folder, found[i]->d_name));
+        List names = names_in(folder);
+        for (size_t i = 0; i <= names.length; i++) { /* the folder itself, then each folder in it */
+            const char *name = i ? names.at[i - 1] : NULL;
+            if (name && *name == '.') continue;
+            List files = files_in(name ? form("%s/%s", folder, name) : folder);
             for (size_t f = 0; f < files.length; f++) load_file(&loading, files.at[f], false);
         }
     }

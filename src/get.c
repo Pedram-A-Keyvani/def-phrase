@@ -13,7 +13,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 #define STARTER "github.com/Pedram-A-Keyvani/def-phrase-lib"
@@ -23,16 +22,11 @@ typedef struct { const char *path, *folder; } Replace;
 typedef struct { const char *file, *start, *index; List needs, replaces, lines; /* of Need, Replace, char: the file's lines */ } Manifest;
 
 const char *package_cache(void) {
-    const char *set = getenv("DEF_PHRASE_PKG"), *home = getenv("HOME");
+    const char *set = slashed(getenv("DEF_PHRASE_PKG")), *home = home_folder();
     if (set) return set;
     if (!home) fail(NULL, "there is no HOME folder: set DEF_PHRASE_PKG");
     return form("%s/.def-phrase/pkg", home);
 }
-static bool there(const char *folder) {
-    struct stat found;
-    return !stat(folder, &found) && S_ISDIR(found.st_mode);
-}
-static bool exists(const char *file) { return !access(file, F_OK); }
 
 /* ---- addresses and versions */
 static bool address_ok(const char *path) {
@@ -134,7 +128,7 @@ static void same_as_recorded(const char *path, const char *version, const char *
 /* the folder of a package version, fetched if it is not there yet */
 static const char *fetch(const char *path, const char *version) {
     const char *folder = kept(path, version);
-    if (there(folder)) return folder;
+    if (is_folder(folder)) return folder;
     printf("fetching %s %s\n", path, version);
     make_folders(package_cache());
     const char *clone = new_folder(form("%s/.new-", package_cache()));
@@ -170,12 +164,11 @@ static bool name_ok(const char *name) {
 /* a package that needs nothing has no package.txt, unless it is the app (`required`) */
 static Manifest manifest_of(const char *folder, bool required) {
     Manifest m = {form("%s/package.txt", folder), NULL, NULL, {0}, {0}, {0}};
-    FILE *file = fopen(m.file, "r");
-    if (!file && !required) return m;
-    if (!file) fail(NULL, "there is no %s: `def-phrase new` makes one", m.file);
-    char *buffer = NULL;
-    size_t room = 0;
-    for (int number = 1; getline(&buffer, &room, file) >= 0; number++) {
+    if (!required && !is_there(m.file)) return m;
+    if (!is_there(m.file)) fail(NULL, "there is no %s: `def-phrase new` makes one", m.file);
+    const char *at = contents(m.file);
+    char *buffer;
+    for (int number = 1; (buffer = next_line(&at)); number++) {
         push(&m.lines, copy(buffer, strlen(buffer)));
         char *rest, *part[5];
         int parts = 0;
@@ -195,12 +188,10 @@ static Manifest manifest_of(const char *folder, bool required) {
             push(&m.needs, need);
         } else if (!strcmp(part[0], "replace") && parts == 4 && !strcmp(part[2], "=>") && address_ok(part[1])) {
             Replace *replace = take(sizeof *replace);
-            *replace = (Replace){copy(part[1], strlen(part[1])), copy(part[3], strlen(part[3]))};
+            *replace = (Replace){copy(part[1], strlen(part[1])), slashed(copy(part[3], strlen(part[3])))};
             push(&m.replaces, replace);
         } else fail(NULL, "%sa line is `start FILE`, `index FILE`, `needs ADDRESS vX.Y.Z as NAME` or `replace ADDRESS => FOLDER`", say);
     }
-    free(buffer);
-    fclose(file);
     return m;
 }
 static Manifest manifest(const char *folder) { return manifest_of(folder, true); }
@@ -209,14 +200,15 @@ static const Replace *replacement(const Manifest *app, const char *path) {
         if (!strcmp(((Replace *)app->replaces.at[i])->path, path)) return app->replaces.at[i];
     return NULL;
 }
+/* a folder after `=>` is from where package.txt is, or where it says when it is a whole path */
+static const char *replaced(const char *folder, const Replace *replace) {
+    return from_the_top(replace->folder) ? replace->folder : form("%s/%s", folder, replace->folder);
+}
 static List sum_of(const char *folder) {
     List found = {0};
-    const char *path = form("%s/package.sum", folder);
-    FILE *file = fopen(path, "r");
-    if (!file) return found;
-    char *buffer = NULL;
-    size_t room = 0;
-    for (int number = 1; getline(&buffer, &room, file) >= 0; number++) {
+    const char *path = form("%s/package.sum", folder), *at = contents(path);
+    char *buffer;
+    for (int number = 1; (buffer = next_line(&at)); number++) {
         char *rest, *part[4];
         int parts = 0;
         for (char *one = strtok_r(buffer, " \t\r\n", &rest); one && parts < 4; one = strtok_r(NULL, " \t\r\n", &rest)) part[parts++] = one;
@@ -226,8 +218,6 @@ static List sum_of(const char *folder) {
         *need = (Need){copy(part[0], strlen(part[0])), copy(part[1], strlen(part[1])), copy(part[2], strlen(part[2])), NULL};
         push(&found, need);
     }
-    free(buffer);
-    fclose(file);
     return found;
 }
 static void write_sum(const char *folder, List sum) {
@@ -237,14 +227,14 @@ static void write_sum(const char *folder, List sum) {
             void *swap = sum.at[j];
             sum.at[j] = sum.at[j - 1], sum.at[j - 1] = swap;
         }
-    if (!sum.length) { unlink(path); return; }
-    FILE *file = fopen(path, "w");
+    if (!sum.length) { remove(path); return; }
+    FILE *file = fopen(path, "wb");
     if (!file) fail(NULL, "cannot write %s", path);
     for (size_t i = 0; i < sum.length; i++) fprintf(file, "%s %s %s\n", ((Need *)sum.at[i])->path, ((Need *)sum.at[i])->version, ((Need *)sum.at[i])->hash);
     if (fclose(file)) fail(NULL, "cannot write %s", path);
 }
 static void write_manifest(const Manifest *m) {
-    FILE *file = fopen(m->file, "w");
+    FILE *file = fopen(m->file, "wb");
     if (!file) fail(NULL, "cannot write %s", m->file);
     for (size_t i = 0; i < m->lines.length; i++) fputs(m->lines.at[i], file);
     if (fclose(file)) fail(NULL, "cannot write %s", m->file);
@@ -262,7 +252,7 @@ static void choose(const char *folder, const Manifest *app) {
         for (size_t j = 0; j < i; j++) seen |= !strcmp(((Need *)all.at[j])->path, need->path) && !strcmp(((Need *)all.at[j])->version, need->version);
         if (seen) continue;
         const Replace *replace = replacement(app, need->path);
-        const char *where = replace ? form("%s/%s", folder, replace->folder) : fetch(need->path, need->version);
+        const char *where = replace ? replaced(folder, replace) : fetch(need->path, need->version);
         Manifest dependency = manifest_of(where, false);
         for (size_t n = 0; n < dependency.needs.length; n++) push(&all, dependency.needs.at[n]);
     }
@@ -314,15 +304,14 @@ void use_packages(const char *folder) {
     Manifest m = manifest_of(folder, !reading_only);
     List sum = sum_of(folder);
     Package *own = take(sizeof *own);
-    const char *whole = realpath(folder, NULL);
+    const char *whole = real_path(folder);
     *own = (Package){strrchr(whole, '/') + 1, "", whole, NULL, {0}, {0}};
     own->index = index_of(&m);
     push(&built, own);
     for (size_t i = 0; i < m.replaces.length; i++) {
         const Replace *replace = m.replaces.at[i];
-        /* a folder after `=>` is beside package.txt, or where it says when it starts with `/` */
-        const char *asked = replace->folder[0] == '/' ? replace->folder : form("%s/%s", folder, replace->folder);
-        const char *where = realpath(asked, NULL);
+        const char *asked = replaced(folder, replace);
+        const char *where = real_path(asked);
         if (!where) fail(NULL, "%s: `replace %s => %s`: there is no folder %s", m.file, replace->path, replace->folder, asked);
         Package *package = take(sizeof *package);
         *package = (Package){replace->path, "", where, NULL, {0}, {0}};
@@ -331,7 +320,7 @@ void use_packages(const char *folder) {
     for (size_t i = 0; i < sum.length; i++) {
         const Need *one = sum.at[i];
         if (replacement(&m, one->path)) continue; /* a replaced package is only its folder */
-        const char *where = realpath(kept(one->path, one->version), NULL);
+        const char *where = real_path(kept(one->path, one->version));
         if (!where) fail(NULL, "%s %s is not installed: run `def-phrase install %s` to fetch it", one->path, one->version, folder);
         Package *package = take(sizeof *package);
         *package = (Package){one->path, one->version, where, NULL, {0}, {0}};
@@ -347,7 +336,7 @@ void use_packages(const char *folder) {
 }
 /* the package a file is in: the app, for what is not in another */
 const Package *package_of(const char *file) {
-    const char *whole = realpath(file, NULL);
+    const char *whole = real_path(file);
     const Package *found = NULL;
     for (size_t i = 0; whole && i < built.length; i++) {
         const Package *package = built.at[i];
@@ -431,23 +420,23 @@ void remove_package(const char *folder, const char *app, const char *path) {
 }
 /* the file a package starts in, as its `start FILE` line says (a path inside the package), or NULL */
 const char *start_of(const char *folder) {
-    if (access(form("%s/package.txt", folder), F_OK)) return NULL;
+    if (!is_there(form("%s/package.txt", folder))) return NULL;
     return manifest(folder).start;
 }
 void new_package(const char *folder, const char *app) {
     make_folders(folder);
-    if (exists(form("%s/package.txt", folder))) fail(NULL, "%s/package.txt is there already", folder);
+    if (is_there(form("%s/package.txt", folder))) fail(NULL, "%s/package.txt is there already", folder);
     const char *name = app_name(app);
     if (!file_ok(form("%s.def", name))) fail(NULL, "%s is not a name for an app: use letters, digits, - and _", name);
-    FILE *file = fopen(form("%s/package.txt", folder), "w");
+    FILE *file = fopen(form("%s/package.txt", folder), "wb");
     if (!file) fail(NULL, "cannot write %s/package.txt", folder);
     const char *start = form("%s.def", name);
     fprintf(file, "start %s\n", start);
     fclose(file);
     add_package(folder, app, STARTER, "lib");
     const char *main = form("%s/%s", folder, start);
-    if (!exists(main)) {
-        file = fopen(main, "w");
+    if (!is_there(main)) {
+        file = fopen(main, "wb");
         if (!file) fail(NULL, "cannot write %s", main);
         fputs("use lib/languages/def\nuse lib/console\n\nsay \"Hello world!\"\n", file);
         fclose(file);

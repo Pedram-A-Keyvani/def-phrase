@@ -7,11 +7,13 @@
 cd "$(dirname "$0")/programs" || exit 1
 export DEF_PHRASE_TEST_VALUE="hello from the environment"
 unset DEF_PHRASE_TEST_MISSING
+windows=$([ "$OS" = Windows_NT ] && echo yes)
 out=$(mktemp) err=$(mktemp)
 trap 'rm -f "$out" "$err"' EXIT
 total=0 failed=0
 for program in *.def; do
     name=${program%.def}
+    [ "$windows" ] && [ $name = parallel-own ] && continue # there, a part is not a process of its own
     total=$((total + 1))
     input=/dev/null
     [ -f "$name.in" ] && input=$name.in
@@ -59,8 +61,9 @@ total=$((total + 1))
 [ "$(../../def-phrase run app 2>&1)" = top ] && ../../def-phrase read app/parts/part.def >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED app: a file below the app's top does not see it"; }
 # two started at once with nothing kept: each compiles the hooks, and neither takes the other's C away.
 # This C compiler is slow the second time it is asked for the same hooks, so the first ends before it reads
-total=$((total + 1))
 cold=$(mktemp -d)
+[ "$windows" ] || { # where a script is no program
+total=$((total + 1))
 cat >"$cold/slow-cc" <<'END'
 #!/bin/sh
 for last; do case $last in *.o.*[0-9]) name=${last##*/} name=${name%.o.*}; esac; done
@@ -74,6 +77,7 @@ done
 wait
 cat "$cold/said1" "$cold/said2" >"$out"
 [ -s "$out" ] && { failed=$((failed + 1)); echo "FAILED two at once with nothing kept"; head -5 "$out"; }
+}
 # and with programs that have other hooks, started together a few times: all of them run
 total=$((total + 1))
 : >"$out"

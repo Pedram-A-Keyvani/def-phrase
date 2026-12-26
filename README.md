@@ -21,7 +21,7 @@ It says 42. A comment is plain lines with `---` under them, or `===` under what 
 
 ## Install
 
-You need Linux, a Mac or Termux on Android, with `git`, `make` and a C compiler (`gcc`, `clang` or `cc`).
+You need Linux, a Mac, Windows or Termux on Android, with `git`, `make` and a C compiler (`gcc`, `clang` or `cc`).
 
 ```console
 git clone https://github.com/Pedram-A-Keyvani/def-phrase.git
@@ -36,6 +36,17 @@ command `def-phrase` is then not found, `~/.local/bin` is not on your PATH: add 
 ```console
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
 ```
+
+On Windows, install [MSYS2](https://www.msys2.org), open its **UCRT64** window, and run this first.
+Then do the two steps above in that window.
+
+```console
+pacman -S git make mingw-w64-ucrt-x86_64-gcc
+```
+
+To use `def-phrase` from another window too, add these to your PATH: `C:\msys64\ucrt64\bin`, and the folder
+`def-phrase` you cloned. After you build it again, run `make -C def-phrase install` again: Windows gets a
+copy, not a link.
 
 In Termux, run `pkg install git make clang` first, and keep your folders in Termux's home (`~`),
 not in shared storage: Android runs no program from there.
@@ -153,7 +164,9 @@ needs github.com/Pedram-A-Keyvani/def-phrase-lib v0.11.0 as lib
 
 ## Not there yet
 
-- It does not run on Windows.
+- Windows is new: its tests are run by hand (Actions > Windows). There, `in parallel` goes through the items one
+  after another, in the program itself, so what else its lines change stays changed. The names of files
+  given to `def-phrase` are best kept to English letters.
 - Kinds are not followed into lists and tables.
 - Packages have no `update` or `tidy` command.
 - Capital letters: `in upper case` and `in lower case` change English letters only.

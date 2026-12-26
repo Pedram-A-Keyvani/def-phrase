@@ -5,22 +5,16 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include <dirent.h>
-#include <sys/time.h>
 
 /* the C compiler: CC, else gcc, else cc (Termux, and systems where only clang is there) */
 const char *c_compiler(void) {
-    const char *set = getenv("CC"), *path = getenv("PATH");
-    if (set && *set) return set;
-    char *folders = copy(path ? path : "", strlen(path ? path : ""));
-    for (char *folder = strtok(folders, ":"); folder; folder = strtok(NULL, ":"))
-        if (*folder && !access(form("%s/gcc", folder), X_OK)) return "gcc";
-    return "cc";
+    const char *set = getenv("CC");
+    return set && *set ? set : found_program("gcc") ? "gcc" : "cc";
 }
-/* a folder for what is built and run once: in TMPDIR (Termux has no /tmp), else /tmp */
+/* a folder for what is built and run once */
 static const char *temporary_folder(void) {
-    const char *set = getenv("TMPDIR"), *folder = new_folder(form("%s/def-phrase-", set && *set ? set : "/tmp"));
-    if (!folder) fail(NULL, "cannot make a temporary folder in %s: set TMPDIR to a folder you can write to", set && *set ? set : "/tmp");
+    const char *in = folder_for_a_while(), *folder = new_folder(form("%s/def-phrase-", in));
+    if (!folder) fail(NULL, "cannot make a temporary folder in %s: set TMPDIR to a folder you can write to", in);
     return folder;
 }
 /* Some Intel processors run a loop at half speed when a jump crosses a 32-byte
@@ -34,13 +28,9 @@ static const char *flags_of(const char *flags) { return flags ? flags : "-O3 -fl
 
 /* the C compiler as it is now: its file and when it changed, so a new one builds again */
 static const char *compiler_stamp(void) {
-    const char *name = c_compiler(), *path = getenv("PATH");
-    char *folders = copy(path ? path : "", strlen(path ? path : ""));
+    const char *name = c_compiler(), *file = found_program(name);
     struct stat found;
-    if (strchr(name, '/') && !stat(name, &found)) return form("%s %lld %lld", name, (long long)found.st_mtime, (long long)found.st_size);
-    for (char *folder = strtok(folders, ":"); folder; folder = strtok(NULL, ":"))
-        if (*folder && !stat(form("%s/%s", folder, name), &found)) return form("%s/%s %lld %lld", folder, name, (long long)found.st_mtime, (long long)found.st_size);
-    return name;
+    return file && !stat(file, &found) ? form("%s %lld %lld", file, (long long)found.st_mtime, (long long)found.st_size) : name;
 }
 /* what a build is made of besides the program's C: the C compiler, its flags and the runtime */
 static unsigned long long made_with(const char *flags) {
@@ -65,22 +55,22 @@ static int compile(const char *flags, const char **files, size_t count) {
  * NULL when it cannot be kept: then dl.c is compiled with the program. */
 static const char *runtime_object(const char *flags) {
     const char *folder = cache_folder(), *object = form("%s/runtime-%016llx.o", folder, made_with(flags));
-    if (!access(object, R_OK)) return object;
+    if (is_there(object)) return object;
     if (access(folder, W_OK)) return NULL;
     const char *temporary = own(object);
     /* the seed makes it the same each time: another run may put its own in the place of one being linked */
     const char *files[] = {"-frandom-seed=runtime", "-c", form("%s/runtime/dl.c", kernel_home()), "-o", temporary};
-    if (compile(flags, files, 5) || rename(temporary, object)) { unlink(temporary); return NULL; }
+    if (compile(flags, files, 5) || !kept_as(temporary, object)) { remove(temporary); return NULL; }
     return object;
 }
 bool build_c(const char *c, const char *out, const char *flags) {
     const char *source = form("%s.c", out);
-    FILE *file = fopen(source, "w");
+    FILE *file = fopen(source, "wb");
     if (!file || fputs(c, file) < 0 || fclose(file)) fail(NULL, "cannot write %s", source);
     const char *runtime = runtime_object(flags);
     const char *files[] = {source, runtime ? runtime : form("%s/runtime/dl.c", kernel_home()), "-o", out, "-lm", "-pthread"};
     int status = compile(flags, files, 6);
-    if (!getenv("DEF_PHRASE_KEEP_C")) unlink(source);
+    if (!getenv("DEF_PHRASE_KEEP_C")) remove(source);
     return !status;
 }
 /* The app `run` builds, kept under a name made of its C and what it is built with, so running
@@ -88,23 +78,23 @@ bool build_c(const char *c, const char *out, const char *flags) {
 #define KEPT_APPS 20
 static const char *kept_app(const char *c, const char *flags) {
     if (getenv("DEF_PHRASE_KEEP_C")) return NULL; /* the C is asked for: build it where it can be seen */
-    const char *folder = cache_folder(), *app = form("%s/app-%016llx", folder, hash_of(c, made_with(flags)));
+    const char *folder = cache_folder(), *app = program_file(form("%s/app-%016llx", folder, hash_of(c, made_with(flags))));
     if (access(folder, W_OK)) return NULL;
-    if (!access(app, X_OK)) { utimes(app, NULL); return app; } /* used now: kept longest */
+    if (is_there(app)) { used_now(app); return app; } /* used now: kept longest */
     const char *temporary = own(app);
-    if (!build_c(c, temporary, flags)) { unlink(temporary); fail(NULL, "%s could not compile the program", c_compiler()); }
-    if (rename(temporary, app)) { unlink(temporary); return NULL; }
-    DIR *dir = opendir(folder); /* the apps run longest ago go */
-    List apps = {0};
-    for (struct dirent *entry; dir && (entry = readdir(dir));)
-        if (!strncmp(entry->d_name, "app-", 4) && !strchr(entry->d_name, '.')) push(&apps, form("%s/%s", folder, entry->d_name));
-    if (dir) closedir(dir);
+    if (!build_c(c, temporary, flags)) { remove(temporary); fail(NULL, "%s could not compile the program", c_compiler()); }
+    if (!kept_as(temporary, app)) return NULL;
+    List names = names_in(folder), apps = {0}; /* the apps run longest ago go */
+    for (size_t i = 0; i < names.length; i++) {
+        const char *name = names.at[i], *whole = program_file(copy(name, strcspn(name, "."))); /* not one being made */
+        if (!strncmp(name, "app-", 4) && !strcmp(name, whole)) push(&apps, form("%s/%s", folder, name));
+    }
     while (apps.length > KEPT_APPS) {
         size_t oldest = 0;
         struct stat a, b;
         for (size_t i = 1; i < apps.length; i++)
             if (!stat(apps.at[i], &a) && !stat(apps.at[oldest], &b) && a.st_mtime < b.st_mtime) oldest = i;
-        unlink(apps.at[oldest]);
+        remove(apps.at[oldest]);
         apps.at[oldest] = apps.at[--apps.length];
     }
     return app;
@@ -115,6 +105,7 @@ static const char *kept_app(const char *c, const char *flags) {
 #endif
 
 int main(int count, char **arguments) {
+    system_ready();
     done_by_latest(&count, &arguments); /* by the compiler that has the libraries' hooks */
     bool json = count >= 3 && !strcmp(arguments[1], "problems") && !strcmp(arguments[2], "--json");
     if (json) arguments[2] = arguments[1], arguments++, count--; /* `problems --json PROGRAM` is `problems PROGRAM`, as JSON */
@@ -135,7 +126,7 @@ int main(int count, char **arguments) {
     if (!known && count >= 2 && arguments[1][0] != '-') {
         struct stat at;
         bool given = count >= 3 && !stat(arguments[count - 1], &at);
-        const char *app = given ? arguments[count - 1] : ".", *path = app;
+        const char *app = given ? slashed(arguments[count - 1]) : ".", *path = app;
         reading_only = bodies_to_write = true;
         report_problems(false, false);
         if (!given || S_ISDIR(at.st_mode)) {
@@ -163,7 +154,7 @@ int main(int count, char **arguments) {
         fputs("       def-phrase --version\n", stderr);
         return 2;
     }
-    const char *app = left_out ? "." : arguments[2], *path = app;
+    const char *app = left_out ? "." : slashed(arguments[2]), *path = app;
     struct stat found;
     bool package = !stat(path, &found) && S_ISDIR(found.st_mode); /* a folder means the package in it */
     const char *command = arguments[1];
@@ -213,13 +204,13 @@ int main(int count, char **arguments) {
         become(&run);
     }
     const char *folder = temporary_folder();
-    const char *out = form("%s/program", folder);
+    const char *out = program_file(form("%s/program", folder));
     int status = 1;
     if (build_c(c, out, getenv("DEF_PHRASE_CFLAGS"))) {
         List run = {0};
         push(&run, (void *)out);
         status = start(&run, NULL, NULL);
-        unlink(out);
+        remove(out);
     }
     if (!getenv("DEF_PHRASE_KEEP_C")) rmdir(folder);
     return status;

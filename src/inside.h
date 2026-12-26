@@ -15,12 +15,28 @@ typedef struct { const char *hash; int number; HookFunction function; } BuiltIn;
 extern const char *const built_home; /* the kernel's folder, for a compiler that is not in it */
 void done_by_latest(int *count, char ***arguments);
 const char *this_compiler(void); /* what starts it */
+/* source.c */
+char *next_line(const char **at);
 /* home.c: the files the compiler carries inside it */
 typedef struct { const char *name; const unsigned char *at; size_t length; } Packed;
 extern const Packed packed[]; /* make writes it, with pack.c */
 const char *home_name(void);
 /* system.c: all that is asked of the system */
+void system_ready(void);
+const char *slashed(const char *path);
+bool from_the_top(const char *path);
+const char *real_path(const char *path);
+const char *home_folder(void);
+const char *folder_for_a_while(void);
 bool is_there(const char *path);
+bool is_folder(const char *path);
+char *bytes_of(const char *path, size_t *length);
+List names_in(const char *folder);
+bool moved(const char *from, const char *to);
+bool kept_as(const char *mine, const char *path);
+void used_now(const char *path);
+const char *program_file(const char *name);
+const char *found_program(const char *name);
 const char *own(const char *path);
 void write_whole(const char *path, const void *from, size_t length);
 void make_folders(const char *path);

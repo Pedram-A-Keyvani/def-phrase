@@ -15,12 +15,17 @@ fails. A result that says more (`like 4`, `, when ...`, `(not checked)`) is only
 DIR is the library (def-phrase-lib, beside def-phrase, when left out). Every checked example runs in one program; one that fails runs alone.
 The example of a word only its package sees (`[own]`) runs in a program inside the package.
 """
-import json, os, re, subprocess, sys, tempfile
+import json, os, re, shutil, subprocess, sys, tempfile
 
 here = os.path.dirname(os.path.abspath(__file__))
 compiler = os.path.join(here, '..', 'def-phrase')
 package = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', '..', 'def-phrase-lib'))
 named = 'lib'
+
+
+def slashed(path):
+    """A path as def-phrase writes it, on Windows too."""
+    return path.replace(os.sep, '/')
 
 
 def value(text):
@@ -41,13 +46,13 @@ def value(text):
 examples = []  # (file, line, expression, expected, error message or None, whether its word is its package's own)
 files = []
 for root, _, names in os.walk(package):
-    if '/.' in root:
+    if '/.' in slashed(root):
         continue
     for name in sorted(names):
         if not name.endswith('.def'):
             continue
         path = os.path.join(root, name)
-        files.append(os.path.relpath(path, package)[:-4])
+        files.append(slashed(os.path.relpath(path, package))[:-4])
         lines = open(path, encoding='utf-8').read().split('\n')
         for n, line in enumerate(lines):
             found = re.match(r'\s*Example: (.*)$', line)
@@ -59,7 +64,7 @@ for root, _, names in os.walk(package):
             said = result.group(1)
             header = next((l for l in lines[n:] if re.match(r'(def|machine)\b', l)), '')
             own = re.match(r'\w+\[[^\]]*\bown\b', header) is not None
-            where = (os.path.relpath(path, package), n + 1)
+            where = (slashed(os.path.relpath(path, package)), n + 1)
             if said.startswith('error: '):
                 examples.append(where + (found.group(1), None, said[7:], own))
             elif value(said) is not None or said in ('null',):
@@ -69,15 +74,15 @@ uses = ''.join('use %s/%s\n' % (named, f) for f in sorted(files))
 own_uses = ''.join('use %s\n' % f for f in sorted(files))
 work, inside = os.path.realpath(tempfile.mkdtemp()), tempfile.mkdtemp(prefix='.examples-', dir=package)
 with open(os.path.join(work, 'package.txt'), 'w') as f:
-    f.write('needs example.invalid/checked v0.0.0 as %s\nreplace example.invalid/checked => %s\n' % (named, os.path.relpath(package, work)))
+    f.write('needs example.invalid/checked v0.0.0 as %s\nreplace example.invalid/checked => %s\n' % (named, slashed(package)))
 
 
 def run(lines, own=False):
     """What a program of these lines says, and whether it ran: inside the package for its own words."""
     folder = inside if own else work
-    with open(os.path.join(folder, 'examples.def'), 'w') as f:
+    with open(os.path.join(folder, 'examples.def'), 'w', encoding='utf-8') as f:
         f.write((own_uses if own else uses) + ''.join(l + '\n' for l in lines))
-    done = subprocess.run([compiler, 'run', 'examples.def'], cwd=folder, capture_output=True, text=True,
+    done = subprocess.run([compiler, 'run', 'examples.def'], cwd=folder, capture_output=True, encoding='utf-8',
                           env=dict(os.environ, NO_COLOR='1'))
     return done.stdout, done.stderr, done.returncode == 0
 
@@ -122,6 +127,6 @@ for e in examples:
         print('FAILED %s, line %d: %s\n    should fail with "%s", but %s' % (
             e[0], e[1], e[2], e[4], ('says ' + one.strip()) if ok else why.strip()))
 
-subprocess.run(['rm', '-rf', work, inside])
+shutil.rmtree(work), shutil.rmtree(inside)
 print('%d examples, %d failed' % (len(examples), failed))
 sys.exit(1 if failed else 0)

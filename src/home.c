@@ -7,14 +7,14 @@
 #include <string.h>
 
 const char *cache_folder(void) {
-    const char *set = getenv("DEF_PHRASE_CACHE"), *xdg = getenv("XDG_CACHE_HOME"), *home = getenv("HOME");
-    const char *folder = set ? set : xdg ? form("%s/def-phrase", xdg) : home ? form("%s/.cache/def-phrase", home) : "/tmp/def-phrase-cache";
+    const char *set = slashed(getenv("DEF_PHRASE_CACHE")), *xdg = slashed(getenv("XDG_CACHE_HOME")), *home = home_folder();
+    const char *folder = set ? set : xdg ? form("%s/def-phrase", xdg) : home ? form("%s/.cache/def-phrase", home) : form("%s/def-phrase-cache", folder_for_a_while());
     make_folders(folder);
     return folder;
 }
 /* where they are, or will be */
 const char *home_name(void) {
-    const char *set = getenv("DEF_PHRASE_HOME");
+    const char *set = slashed(getenv("DEF_PHRASE_HOME"));
     return set ? set : built_home ? built_home : form("%s/home-%016llx", cache_folder(), hash_of(BUILD, HASH));
 }
 const char *kernel_home(void) {

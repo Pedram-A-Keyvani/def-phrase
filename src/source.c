@@ -6,7 +6,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
 #define DEEPEST 40
 #define LONGEST 200 /* tokens in a line */
@@ -113,17 +112,23 @@ static const char *indented_with(const char *margin) {
     return !strchr(margin, '\t') ? "spaces" : strchr(margin, ' ') ? "tabs and spaces" : "tabs";
 }
 
-static List read_stream(const char *path, FILE *file);
+/* the next line of a text, with what ends it, and *AT past it; NULL after the last */
+char *next_line(const char **at) {
+    const char *line = *at;
+    if (!*line) return NULL;
+    size_t length = strcspn(line, "\n");
+    *at += length += line[length] == '\n';
+    return copy(line, length);
+}
+
+static List read_lines(const char *path, const char *text, size_t length);
 List read_file(const char *path) {
-    FILE *file = fopen(path, "rb");
-    if (!file) fail(NULL, errno == ENOENT ? "there is no file or folder called %s here" : "cannot open %s: %s", path, strerror(errno));
-    return read_stream(path, file);
+    size_t length;
+    const char *text = bytes_of(path, &length);
+    if (!text) fail(NULL, errno == ENOENT ? "there is no file or folder called %s here" : "cannot read %s: %s", path, strerror(errno));
+    return read_lines(path, text, length);
 }
-List read_text(const char *path, const char *text) {
-    FILE *file = fmemopen((void *)text, strlen(text), "rb");
-    if (!file) fail(NULL, "cannot read the lines made for %s", path);
-    return read_stream(path, file);
-}
+List read_text(const char *path, const char *text) { return read_lines(path, text, strlen(text)); }
 /* A comment is plain lines with a line of three marks or more under them: === under what the file
  * is, --- under any other. Its lines are the ones just above that line, back to an empty line or a
  * line less indented than it. */
@@ -133,14 +138,14 @@ static char marks_line(const char *text) {
 }
 
 typedef struct { const char *text; int indent; bool comment; } Raw;
-/* the lines of a file, each marked when it is a line of a comment or the marks under one */
-static Raw *raw_lines(const char *path, FILE *file, int *count) {
+/* the lines of a text, each marked when it is a line of a comment or the marks under one */
+static Raw *raw_lines(const char *path, const char *text, size_t size, int *count) {
     Raw *raw = NULL;
     int length = 0, room = 0;
-    char *buffer = NULL;
-    size_t size = 0;
-    ssize_t got;
-    while ((got = getline(&buffer, &size, file)) >= 0) {
+    for (const char *buffer = text, *end = text + size, *next; buffer < end; buffer = next) {
+        const char *stop = memchr(buffer, '\n', end - buffer);
+        int got = (stop ? stop : end) - buffer;
+        next = stop ? stop + 1 : end;
         while (got && strchr("\r\n \t", buffer[got - 1])) got--;
         if (memchr(buffer, 0, got)) fail(NULL, "%s, line %d: a zero byte", path, length + 1);
         if (length == room) {
@@ -164,21 +169,18 @@ static Raw *raw_lines(const char *path, FILE *file, int *count) {
         }
         length++;
     }
-    if (ferror(file)) fail(NULL, "cannot read %s", path);
-    fclose(file);
-    free(buffer);
     *count = length;
     return raw;
 }
 
-static List read_stream(const char *path, FILE *file) {
+static List read_lines(const char *path, const char *all, size_t length) {
     /* A line is under the line above it when its indentation starts with that line's and goes on:
      * any number of spaces or tabs, or both, as long as the lines of a block are indented alike. */
     List top = {0};
     Line *open[DEEPEST], *first[DEEPEST + 1] = {0}; /* the first line of the block at each depth */
     const char *margin[DEEPEST + 1];                 /* the indentation of the last line at each depth */
     int depth = 0, count;
-    Raw *raw = raw_lines(path, file, &count);
+    Raw *raw = raw_lines(path, all, length, &count);
     for (int n = 0; n < count; n++) {
         const char *text = raw[n].text;
         int indent = raw[n].indent;
@@ -220,9 +222,10 @@ void source_remembers(void) {
 }
 static Raw *raw_of(const char *path, int *count) {
     if (!path_read || strcmp(path_read, path)) {
-        FILE *file = fopen(path, "rb");
-        if (!file) return *count = 0, NULL;
-        raw_read = raw_lines(path, file, &raw_length), path_read = copy(path, strlen(path));
+        size_t length;
+        const char *text = bytes_of(path, &length);
+        if (!text) return *count = 0, NULL;
+        raw_read = raw_lines(path, text, length, &raw_length), path_read = copy(path, strlen(path));
     }
     *count = raw_length;
     return raw_read;
@@ -319,8 +322,7 @@ const char *more_uses(const char *file, int number, const char *said) {
     size_t first = uses.length;
     if (!first) return "";
     const char *slash = strrchr(file, '/');
-    const char *trial = slash ? form("%.*s.%s-uses-%d.def", (int)(slash - file + 1), file, slash + 1, (int)getpid())
-                              : form(".%s-uses-%d.def", file, (int)getpid());
+    const char *trial = form("%s.def", own(slash ? form("%.*s.%s-uses", (int)(slash - file + 1), file, slash + 1) : form(".%s-uses", file)));
     for (int round = 0; round < 16; round++) {
         /* the file with the `use` lines found, after its last `use` (else after what the file is, over ===) */
         List lines = {0};
@@ -338,7 +340,7 @@ const char *more_uses(const char *file, int number, const char *said) {
         else
             for (size_t i = 0; i < lines.length; i++)
                 if (marks_line(lines.at[i]) == '=') at = i + 1;
-        FILE *out = fopen(trial, "w");
+        FILE *out = fopen(trial, "wb");
         if (!out) return "";
         for (size_t i = 0; i < lines.length; i++) {
             if (i == at) for (size_t u = 0; u < uses.length; u++) fprintf(out, "%s\n", (char *)uses.at[u]);
@@ -361,7 +363,7 @@ const char *more_uses(const char *file, int number, const char *said) {
         if (message && asks_use(message + 1)) uses_named(message + 1, &uses);
         if (uses.length == before) break;
     }
-    unlink(trial);
+    remove(trial);
     Text more = {0};
     for (size_t u = first; u < uses.length; u++)
         add(&more, "%s`%s`", u == first ? "" : u + 1 == uses.length ? " and " : ", ", (char *)uses.at[u]);

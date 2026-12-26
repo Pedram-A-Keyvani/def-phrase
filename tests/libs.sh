@@ -5,12 +5,13 @@ cd "$(dirname "$0")" || exit 1
 compiler=$(cd .. && pwd)/def-phrase
 programs=$(pwd)/programs
 lib=$(cd ../../def-phrase-lib && pwd)
-t=$(mktemp -d) && t=$(cd "$t" && pwd -P) || exit 1 # its own path, not one through a link, as /var is on a Mac
+t=$(mktemp -d) && t=$(cd "$t" && { pwd -W 2>/dev/null || pwd -P; }) || exit 1 # its own path, not one through a link, as /var is on a Mac; `C:/...` on Windows
 trap 'rm -rf "$t"' EXIT
 export DEF_PHRASE_PKG="$t/cache" GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid \
     GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid \
     GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$t/git/.insteadOf" GIT_CONFIG_VALUE_0="https://"
 cd "$t" || exit 1
+export MSYS2_ARG_CONV_EXCL=* MSYS2_ENV_CONV_EXCL=GIT_CONFIG # on Windows, its shell would take a / in what is asked for a path
 total=0 failed=0
 # check NAME TEXT COMMAND...: what the command prints must hold TEXT
 check() {

@@ -4,7 +4,15 @@
 #include <pthread.h>
 #include <stdarg.h>
 #include <unistd.h>
-#include <sys/mman.h>
+#ifdef __linux__
+#include <sys/mman.h> /* for huge pages, which make a program faster; it is the same without them */
+#endif
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#include <locale.h>
+__declspec(dllimport) int __stdcall SetConsoleOutputCP(unsigned);
+#endif
 
 long dl_live, dl_depth;
 const dl_site *dl_user;
@@ -60,8 +68,8 @@ static dl_text spare; /* chained through `owner` */
 static dl_text part_new(void) {
     if (!spare) {
         enum { DL_PARTS = 2 << 20, DL_MANY = DL_PARTS / sizeof(struct dl_text_object) }; /* one huge page, where there are some: they make the splitting faster */
-        struct dl_text_object *block = aligned_alloc(DL_PARTS, DL_PARTS); /* the size is a multiple of the alignment: some systems give nothing otherwise */
-        if (!block) dl_error(NULL, "out of memory");
+        char *room = dl_allocate(NULL, 2, DL_PARTS); /* what is before and after the page is never touched */
+        struct dl_text_object *block = (void *)(room + (DL_PARTS - (uintptr_t)room % DL_PARTS) % DL_PARTS);
 #ifdef MADV_HUGEPAGE
         madvise(block, DL_PARTS, MADV_HUGEPAGE);
 #endif
@@ -437,62 +445,79 @@ static size_t number_text(char s[DL_NUMBER_ROOM], double f) {
     }
     return (size_t)length;
 }
-static void write_number(FILE *out, double f) {
-    char s[DL_NUMBER_ROOM];
-    fwrite(s, 1, number_text(s, f), out);
+/* where a value is written: a text that grows, or the room before a file, which gets it when that is full */
+typedef struct { FILE *file; char *data; size_t length, room; } dl_out;
+__attribute__((noinline)) static void more_room(dl_out *out, size_t length) {
+    if (!out->file) out->data = dl_allocate(out->data, out->room = (out->length + length) * 2 + 64, 1);
+    else fwrite(out->data, 1, out->length, out->file), out->length = 0;
 }
-static void write_value(FILE *out, dl_value v, bool inside) {
+static inline void put(dl_out *out, const char *data, size_t length) {
+    if (length > out->room - out->length) more_room(out, length);
+    if (length > out->room) { fwrite(data, 1, length, out->file); return; }
+    if (length) memcpy(out->data + out->length, data, length);
+    out->length += length;
+}
+#define PUT(out, text) put(out, text, sizeof text - 1)
+static size_t whole_text(char s[DL_NUMBER_ROOM], int64_t i) { return (size_t)snprintf(s, DL_NUMBER_ROOM, "%lld", (long long)i); }
+static void write_value(dl_out *out, dl_value v, bool inside) {
+    char number[DL_NUMBER_ROOM];
     switch (v.tag) {
-    case DL_BOOL: fputs(v.as.i ? "True" : "False", out); break;
-    case DL_INT: fprintf(out, "%lld", (long long)v.as.i); break;
-    case DL_FLOAT: write_number(out, v.as.f); break;
+    case DL_BOOL: if (v.as.i) PUT(out, "True"); else PUT(out, "False"); break;
+    case DL_INT: put(out, number, whole_text(number, v.as.i)); break;
+    case DL_FLOAT: put(out, number, number_text(number, v.as.f)); break;
     case DL_TEXT:
-        if (inside) fputc('"', out);
-        fwrite(v.as.text->at, 1, v.as.text->length, out);
-        if (inside) fputc('"', out);
+        if (inside) PUT(out, "\"");
+        put(out, v.as.text->at, v.as.text->length);
+        if (inside) PUT(out, "\"");
         break;
     case DL_LIST:
-        fputc('[', out);
-        for (size_t i = 0; i < v.as.list->length; i++) { if (i) fputs(", ", out); write_value(out, dl_list_at(v.as.list, i), true); }
-        fputc(']', out);
+        PUT(out, "[");
+        for (size_t i = 0; i < v.as.list->length; i++) { if (i) PUT(out, ", "); write_value(out, dl_list_at(v.as.list, i), true); }
+        PUT(out, "]");
         break;
     case DL_TABLE:
-        fputc('{', out);
+        PUT(out, "{");
         for (size_t i = 0; i < v.as.table->length; i++) {
-            if (i) fputs(", ", out);
+            if (i) PUT(out, ", ");
             write_value(out, dl_of_text(v.as.table->keys[i]), true);
-            fputs(": ", out);
+            PUT(out, ": ");
             write_value(out, v.as.table->values[i], true);
         }
-        fputc('}', out);
+        PUT(out, "}");
         break;
-    default: if (inside) fputs("nothing", out);
+    default: if (inside) PUT(out, "nothing");
     }
 }
 dl_text dl_shown_made(dl_value v) {
-    /* a number needs no stream */
     if (v.tag == DL_INT || v.tag == DL_FLOAT) {
         char s[DL_NUMBER_ROOM];
-        return dl_text_new(s, v.tag == DL_INT ? (size_t)snprintf(s, sizeof s, "%lld", (long long)v.as.i) : number_text(s, v.as.f));
+        return dl_text_new(s, v.tag == DL_INT ? whole_text(s, v.as.i) : number_text(s, v.as.f));
     }
-    char *data = NULL;
-    size_t length = 0;
-    FILE *out = open_memstream(&data, &length);
-    if (!out) dl_error(NULL, "out of memory");
-    write_value(out, v, false);
-    if (fclose(out)) dl_error(NULL, "out of memory");
-    dl_text t = dl_text_new(data, length);
-    free(data);
+    dl_out out = {0};
+    write_value(&out, v, false);
+    dl_text t = dl_text_new(out.data, out.length);
+    free(out.data);
     return t;
 }
 void dl_print(dl_value v) {
-    write_value(stdout, v, false);
+    if (v.tag == DL_TEXT) fwrite(v.as.text->at, 1, v.as.text->length, stdout);
+    else {
+        char room[1024];
+        dl_out out = {stdout, room, 0, sizeof room};
+        write_value(&out, v, false);
+        fwrite(room, 1, out.length, stdout);
+    }
     if (putchar('\n') == EOF) exit(1);
 }
 void dl_result(dl_value v) { if (v.tag > DL_NOTHING) dl_print(v); }
 
 static void *thread(void *program) { ((void (*)(void))program)(); return NULL; }
 int dl_run(void (*program)(void)) {
+#ifdef _WIN32 /* what is read and said is the same bytes as on any system, and names and letters are UTF-8 */
+    _setmode(0, _O_BINARY), _setmode(1, _O_BINARY), _setmode(2, _O_BINARY);
+    SetConsoleOutputCP(65001);
+    setlocale(LC_CTYPE, ".UTF-8");
+#endif
     pthread_attr_t attributes;
     pthread_t t; /* a stack with room for the deepest calls allowed */
     if (pthread_attr_init(&attributes) || pthread_attr_setstacksize(&attributes, (size_t)1 << 28) || pthread_create(&t, &attributes, thread, (void *)program) || pthread_join(t, NULL))
