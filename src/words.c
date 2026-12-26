@@ -636,7 +636,11 @@ static const char *phrase_of(const Word *word, const Tokens *pattern) {
     for (int t = 0, n; t < pattern->length; t++) add(&said, "%s%s", t ? " " : "", pattern->at[t].kind == WORD && is_slot(pattern->at[t].text, &n) ? word->names[n] : pattern->at[t].text);
     return said.at;
 }
-const char *phrase_text(const Word *word, size_t k) { return phrase_of(word, word->patterns.at[k]); }
+const char *phrase_text(const Word *word, size_t k) { /* a `.` at the end is written right after the last word */
+    const char *said = phrase_of(word, word->patterns.at[k]);
+    size_t length = strlen(said);
+    return length > 2 && !strcmp(said + length - 2, " .") ? form("%.*s.", (int)length - 2, said) : said;
+}
 /* the lines as written, indented as they are under the first */
 static void body_text(Text *out, const List *lines, int margin) {
     for (size_t i = 0; i < lines->length; i++) {
@@ -1035,6 +1039,14 @@ static void read_versions(Word *word) {
         push(&word->versions, version);
     }
     if (!word->versions.length) fail(word->line, "a C body needs a `given` line");
+    for (size_t v = 0; v < word->versions.length; v++) { /* ADD(PLACE) */
+        Version *version = word->versions.at[v];
+        Text code = {0};
+        body_text(&code, &version->line->below, 0);
+        for (int n = 0; code.at && n < word->takes; n++)
+            if (later_places(word) & ~block_places(word) & 1u << n && strstr(code.at, form("ADD(%s)", word->names[n]))) version->adds = n + 1;
+        if (version->adds && (!version->gives || strcmp(version->gives, "list"))) fail(version->line, "ADD(PLACE) puts a value in the list the word gives: `gives list`");
+    }
     word->set_from = -1;
     word->sets_first = true;
     for (size_t v = 0; v < word->versions.length; v++) {

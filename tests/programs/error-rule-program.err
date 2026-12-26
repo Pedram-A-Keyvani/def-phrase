@@ -1,0 +1,2 @@
+error-rule-program.def, line 4: `RULE when QUESTION.` ends the word it is in, and gives that word's value, so it goes in a word
+    "one" when 1 = 1.

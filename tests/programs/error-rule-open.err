@@ -1,0 +1,2 @@
+error-rule-open.def, line 5: `otherwise` comes after this rule, but the lines after a rule are read even when it holds: end it with `.` (`"one" when N = 1.`), and the word ends there
+    "one" when N = 1

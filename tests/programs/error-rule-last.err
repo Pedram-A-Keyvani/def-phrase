@@ -1,0 +1,2 @@
+error-rule-last.def, line 6: the last of some rules ends with `.`: `otherwise "many".`
+    otherwise "many"

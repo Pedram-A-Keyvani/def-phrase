@@ -49,12 +49,17 @@ int version_for(const Word *word, const Kinds *given, bool *certain) {
     }
     return -1;
 }
+/* a later place is worked out where the C uses it, whatever it gives; only a step place, given `nothing`, takes no value */
+static bool takes_later(const Word *word, const Version *version, int n, Kinds given) {
+    return block_places(word) & 1u << n || strcmp(version->given[n], "nothing") || !(given & ~NOTHING);
+}
 int sure_version(const Word *word, const Kinds *given) {
     for (size_t k = 0; k < word->versions.length; k++) {
         const Version *version = word->versions.at[k];
         bool sure = true;
         for (int n = 0; n < word->takes; n++) {
-            if (later_places(word) & 1u << n || n == word->sets_name - 1 || n == decides_place(word)) continue;
+            if (n == word->sets_name - 1 || n == decides_place(word)) continue;
+            if (later_places(word) & 1u << n) { sure &= takes_later(word, version, n, given[n]); continue; }
             sure &= takes_all(given[n], accepts(version->given[n]));
         }
         if (sure) return k;
@@ -74,7 +79,7 @@ bool takes_as_read(const Word *word, int place) {
  * the version that takes it */
 static Kinds set_kinds(const Word *word, const Kinds *given) {
     Kinds each[8], kinds = 0;
-    for (int n = 0; n < word->takes; n++) each[n] = !n || later_places(word) & 1u << n || n == decides_place(word) ? INT : given[n];
+    for (int n = 0; n < word->takes; n++) each[n] = later_places(word) & 1u << n ? NOTHING : !n || n == decides_place(word) ? INT : given[n];
     for (int c = 0, all = combinations(each, word->takes); c < all; c++) {
         Kinds one[8];
         combination(each, word->takes, c, one);
@@ -162,14 +167,16 @@ static Kinds given_back(const Word *word, const Kinds *given) {
         const Version *version = word->versions.at[k];
         bool can = true, sure = true;
         for (int n = 0; n < word->takes; n++) {
-            if (later_places(word) & 1u << n || n == word->sets_name - 1) continue;
+            if (n == word->sets_name - 1) continue;
+            if (later_places(word) & 1u << n) { can &= takes_later(word, version, n, given[n]); continue; }
             Kinds accepted = n == decides_place(word) ? ~(Kinds)0 : accepts(version->given[n]); /* a question takes any value's truth */
             can &= can_take(given[n], accepted);
             sure &= takes_all(given[n], accepted);
         }
         for (int n = 0; can && n < word->takes; n++) /* `gives VALUE or OTHER`: what those places give */
             if (version->gives_places & 1u << n) result |= given[n];
-        if (can && !version->gives_places) result |= gives(version);
+        if (can && version->adds) result |= LIST | ITEMS(BASE(listed(given[version->adds - 1])) & KINDS);
+        else if (can && !version->gives_places) result |= gives(version);
         else if (can && version->gives) result |= gives(version);
         if (can && sure) break;
     }
@@ -304,13 +311,14 @@ Answer answered(const Instance *instance, const Node *node) {
     return a == AT_RUN || b == AT_RUN ? AT_RUN : a;
 }
 
-/* whether NODE surely ends its body: `finish`, or a word whose deciding answer is known and keeps
+/* whether NODE surely ends its body: `finish`, or a word that ends when its question holds, or one whose deciding answer is known and keeps
  * a place that surely ends (`finish with 1 when PLACE is a whole number`, given a whole number) */
 bool surely_ends(const Instance *instance, const Node *node) {
     if (!node || node->what != CALL) return false;
-    if (node->word->ends) return true;
     int d = decides_place(node->word);
-    if (d < 0 || answered(instance, node->at[d]) != YES) return false;
+    if (d >= 0 && answered(instance, node->at[d]) != YES) return false; /* it may not end, or a no keeps its lines apart */
+    if (node->word->ends) return true;
+    if (d < 0) return false;
     unsigned later = later_places(node->word);
     for (int n = 0; n < node->word->takes; n++)
         if (later & 1u << n) return surely_ends(instance, node->at[n]); /* the place a yes keeps */
@@ -397,7 +405,7 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
         put_in(types, instance, node, given);
         if (word->sets_name && node->naming) { /* its C sets the name: to a place's value, or as its version says */
             more(types, variable(instance, node->at[node->naming - 1]->variable), word->set_from >= 0 ? given[word->set_from] : set_kinds(word, given));
-            kinds = NOTHING;
+            kinds = given_back(word, given); /* it may give a value too */
             break;
         }
         if (word->ends) { /* what its later places give is what the word it ends gives */

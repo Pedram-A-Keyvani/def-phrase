@@ -151,8 +151,12 @@ static bool calls_def(const Node *node) {
 }
 /* A library word that calls no def-phrase word, or only thin ones, cannot call itself, so its
  * calls need no count of depth, and it is handed the place that uses it: no cost while running. */
+/* a word of a library, or one a library's statement wrote for a line, as `the width of SIZE` for `a size has width` */
+static bool of_library(Writer *w, const Word *word) {
+    return in_library(w, word->line->file) || (word->line->words_of && in_library(w, word->line->words_of->path));
+}
 static bool through(Writer *w, const Instance *instance) {
-    if (!in_library(w, instance->word->line->file)) return false;
+    if (!of_library(w, instance->word)) return false;
     return !reaches_def(w->program, &instance->body->lines);
 }
 
@@ -294,7 +298,7 @@ static Value call(Writer *w, Node *node, Value *values, Kinds result) {
     for (int n = 0; n < word->takes; n++) any[n] = all <= MOST ? 0 : ANY;
     if (all <= MOST) choice(&each, word->takes, 0, any);
     bool handed = through(w, instance_for(w->types, word, any));
-    if (!handed && in_library(w, word->line->file) && !in_library(w, w->line->file)) add(&w->out, "dl_user = %s;\n", where);
+    if (!handed && of_library(w, word) && !in_library(w, w->line->file)) add(&w->out, "dl_user = %s;\n", where);
     if (!handed) add(&w->out, "dl_enter(%s);\n", where);
     for (int c = 0; c < (all <= MOST ? all : 1); c++) {
         Kinds one[8];
@@ -464,6 +468,7 @@ static const char *ending(Writer *w, Node *node) {
     Value value = node ? emit(w, node, false) : (Value){"dl_nothing()", false, 0, 0}; /* END(): the word gives what it has */
     Kinds result = w->instance->result;
     if (!value.kinds) ;
+    else if (value.kinds == NOTHING) release(w, value); /* it said nothing: the word gives what it has */
     else if (plain(result)) add(&w->out, "result = %s;\n", as(value, result));
     else {
         const char *mine = owned(w, value, ANY);
@@ -570,7 +575,7 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
     Word *word = node->word;
     unsigned later = later_places(word), blocks = block_places(word), skipped = unchosen_places(w->instance, node);
     Kinds given[8];
-    for (int n = 0; n < word->takes; n++) given[n] = later & 1u << n ? ANY : values[n].kinds;
+    for (int n = 0; n < word->takes; n++) given[n] = !(later & 1u << n) ? values[n].kinds : blocks & 1u << n || skipped & 1u << n ? NOTHING : kinds_of(w->instance, node->at[n]);
     int k = sure_version(word, given);
     if (k < 0) fail(w->line, "the compiler cannot tell which `given` line of `%s` fits here: add one for `value`", phrase_text(word, 0));
     Version *version = word->versions.at[k];
@@ -578,7 +583,7 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
     Text code = {0}, done = {0};
     raw(&code, &version->line->below);
     bool given_so = !version->gives_places && version->gives && code.at && written(code.at, "GIVE");
-    Value out = version->gives_places || given_so ? fresh(w, result, empty(result)) : (Value){"dl_nothing()", false, NOTHING, 0};
+    Value out = version->adds ? fresh(w, result, "dl_of_list(dl_list_new())") : version->gives_places || given_so ? fresh(w, result, empty(result)) : (Value){"dl_nothing()", false, NOTHING, 0};
     /* a value the C uses after a block is kept: the block may set the name it came from */
     const char *after = NULL;
     for (int n = 0; n < word->takes && code.at; n++)
@@ -625,6 +630,13 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
                 const char *value = later_value(w, node->at[n], false, result), *now = plain(result) ? "" : holding(w, out.name);
                 add(&done, *now ? "({ %s = %s; %s})" : "%s = %s", out.name, value, now);
             }
+            continue;
+        }
+        if (!strcmp(said, "ADD") && version->adds) { /* ADD(PLACE): the place's value goes in the list the word gives */
+            const char *close = strchr(at, ')');
+            if (*at != '(' || !close || strcmp(copy(at + 1, close - at - 1), word->names[version->adds - 1])) fail(version->line, "write ADD(%s): one place's values go in the list", word->names[version->adds - 1]);
+            at = close + 1;
+            add(&done, "dl_list_add(%s.as.list, dl_kept(%s))", out.name, later_value(w, node->at[version->adds - 1], false, ANY));
             continue;
         }
         if (!strcmp(said, "TRY")) { /* TRY(PLACE): works the place out, and is true; or that went wrong, and it is false */
