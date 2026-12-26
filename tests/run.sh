@@ -7,7 +7,8 @@
 cd "$(dirname "$0")/programs" || exit 1
 export DEF_PHRASE_TEST_VALUE="hello from the environment"
 unset DEF_PHRASE_TEST_MISSING
-windows=$(case $(uname -s) in *_NT*) echo yes ;; esac)
+windows=
+case $(uname -s) in *_NT*) windows=yes ;; esac # not in $(...): the shell of a Mac cannot read that
 out=$(mktemp) err=$(mktemp)
 trap 'rm -f "$out" "$err"' EXIT
 total=0 failed=0
