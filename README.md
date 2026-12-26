@@ -21,7 +21,7 @@ It says 42. A comment is plain lines with `---` under them, or `===` under what 
 
 ## Install
 
-You need Linux (or Termux on Android), `git`, `make` and a C compiler (`gcc`, `clang` or `cc`).
+You need Linux, a Mac or Termux on Android, with `git`, `make` and a C compiler (`gcc`, `clang` or `cc`).
 
 ```console
 git clone https://github.com/Pedram-A-Keyvani/def-phrase.git
@@ -29,6 +29,13 @@ make -C def-phrase install
 ```
 
 This puts `def-phrase` in `~/.local/bin`. `make -C def-phrase uninstall` removes it.
+
+On a Mac, run `xcode-select --install` first: it installs `git`, `make` and the C compiler. If the
+command `def-phrase` is then not found, `~/.local/bin` is not on your PATH: add it, and open a new terminal.
+
+```console
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+```
 
 In Termux, run `pkg install git make clang` first, and keep your folders in Termux's home (`~`),
 not in shared storage: Android runs no program from there.
@@ -139,12 +146,14 @@ needs github.com/Pedram-A-Keyvani/def-phrase-lib v0.11.0 as lib
 
 - `make check` runs every test program, the package checks, and every `Example:` in the comments
   of def-phrase-lib. It also fails if an app leaves memory unfreed.
+- The workflow **Mac**, under Actions, runs the same on a Mac: start it by hand, for any branch.
 - Run it with clang too: `make clean`, then `CC=clang make check`.
 - To run under the memory checkers:
   `DEF_PHRASE_CFLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all" make check`.
 
 ## Not there yet
 
+- It does not run on Windows.
 - Kinds are not followed into lists and tables.
 - Packages have no `update` or `tidy` command.
 - Capital letters: `in upper case` and `in lower case` change English letters only.
