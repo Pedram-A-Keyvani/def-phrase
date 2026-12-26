@@ -7,6 +7,9 @@ on:
       library:
         description: The branch of def-phrase-lib to test with
         default: main
+      samples:
+        description: The branch of def-phrase-sample whose website is run
+        default: main
 
 permissions:
   contents: read
@@ -37,6 +40,12 @@ jobs:
           repository: ${{ github.repository_owner }}/def-phrase-lib
           ref: ${{ inputs.library }}
           path: def-phrase-lib
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ github.repository_owner }}/def-phrase-sample
+          ref: ${{ inputs.samples }}
+          path: def-phrase-sample
           persist-credentials: false
       # MSYS2 is on GitHub's Windows already
       - name: The C compiler
@@ -74,3 +83,10 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: def-phrase
         run: python3 tests/examples.py
+      - name: The website of the samples
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: def-phrase-sample
+        run: |
+          ../def-phrase/def-phrase install website
+          ../def-phrase/def-phrase build website "$RUNNER_TEMP/website"
+          python3 ../def-phrase/tests/website.py "$RUNNER_TEMP/website"

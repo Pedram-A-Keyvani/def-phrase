@@ -93,6 +93,15 @@ const char *folder_for_a_while(void) {
     return set && *set ? slashed(set) : "/tmp";
 }
 
+/* the network is in the C library everywhere but on Windows; a program that does not use it is the same */
+const char *network_library(void) {
+#ifdef _WIN32
+    return "-lws2_32";
+#else
+    return NULL;
+#endif
+}
+
 /* ---- files */
 bool is_there(const char *path) { /* a file or a folder */
     struct stat found;

@@ -69,8 +69,8 @@ bool build_c(const char *c, const char *out, const char *flags) {
     FILE *file = fopen(source, "wb");
     if (!file || fputs(c, file) < 0 || fclose(file)) fail(NULL, "cannot write %s", source);
     const char *runtime = runtime_object(flags);
-    const char *files[] = {source, runtime ? runtime : form("%s/runtime/dl.c", kernel_home()), "-o", out, "-lm", "-pthread"};
-    int status = compile(flags, files, 6);
+    const char *files[] = {source, runtime ? runtime : form("%s/runtime/dl.c", kernel_home()), "-o", out, "-lm", "-pthread", network_library()};
+    int status = compile(flags, files, network_library() ? 7 : 6);
     if (!getenv("DEF_PHRASE_KEEP_C")) remove(source);
     return !status;
 }

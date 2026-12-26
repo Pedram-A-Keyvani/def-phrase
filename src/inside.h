@@ -35,6 +35,7 @@ List names_in(const char *folder);
 bool moved(const char *from, const char *to);
 bool kept_as(const char *mine, const char *path);
 void used_now(const char *path);
+const char *network_library(void); /* what an app is linked with for the network, or NULL when the C library has it */
 const char *program_file(const char *name);
 const char *found_program(const char *name);
 const char *own(const char *path);
