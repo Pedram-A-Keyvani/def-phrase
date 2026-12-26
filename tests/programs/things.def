@@ -20,6 +20,10 @@ the name of bo is "Al" when the odds of bo > 3
 say the name of bo " has odds " the odds of bo
 say bo
 
+say the odds of floor
+it did not work?
+    say the reason
+
 def area of SIZE
     the width of SIZE * the height of SIZE
 
@@ -31,3 +35,4 @@ resources
     lib/comparison
     lib/math
     lib/joined
+    lib/errors
