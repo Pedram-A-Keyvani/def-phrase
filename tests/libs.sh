@@ -103,6 +103,8 @@ check "an app still needs its package.txt" "def-phrase new" "$compiler" run "git
 check find-line "say the largest of numbers" "$compiler" find "say the largest of the numbers" finder
 check find-steps "add 3 to list" "$compiler" find "add 3 to the list and then say the sum of it" finder
 check find-question "    say \"too big\"" "$compiler" find "if the price is more than 10, show too big" finder
+check find-line-before "    it did not work?" "$compiler" find "if it did not work, show too bad" finder
+check plan-line-before "it did not work?" "$compiler" plan "say 5 / 0. if it did not work, say sorry" finder
 check find-use "resource lib/math" "$compiler" find "round the price to 2 places" finder
 check find-number-words "number rounded to 2 places" "$compiler" find "round a number to two decimal places" finder
 check find-not-less ">= 0" "$compiler" find "a number is not less than zero" finder
