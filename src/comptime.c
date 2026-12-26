@@ -2,7 +2,7 @@
  * run, and what they say comes back; there is no second implementation of the language.
  * `self` is an ordinary table there: the library's lines fill it first and give it back last.
  * The work is done apart (memory.c), so nothing the compiler holds is touched, and what a program
- * said is kept under a name made from its C. */
+ * said is kept under a name made from its C, but when it reaches outside itself (`WORD["outside"]`). */
 #include "inside.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,6 +22,15 @@ Line *line_of(const Line *where, const char *text) {
 
 typedef struct { Program *program; const Line *where; List lines; const char *state; } Running;
 /* the numbers of the words the lines use, what the lines say, and what they tell */
+/* they stopped: SAID is `FILE, line N: WHY` and the line. The line they run for is at fault, so it is told why */
+static _Noreturn void stopped(const Line *where, const char *said) {
+    const char *end = strchr(said, '\n'), *line = strstr(said, ", line "), *why = line ? strstr(line, ": ") : NULL;
+    if (!end || !why || why > end) fputs(said, stderr), fail(where, "this stopped while running at compile time");
+    const char *file = said;
+    for (const char *c = said; c < line; c++)
+        if (*c == '/') file = c + 1;
+    fail(where, "%.*s (%.*s:%.*s, run while compiling)", (int)(end - why - 2), why + 2, (int)(line - file), file, (int)(why - line - 7), line + 7);
+}
 static const char *run_lines(void *given) {
     const Running *r = given;
     Program *program = r->program;
@@ -35,13 +44,14 @@ static const char *run_lines(void *given) {
     count_uses(program, read_all(program), uses);
     Text used = {0};
     add(&used, "%s", "");
+    bool outside = false; /* what they say can change with no line changed: a file, the clock */
     for (size_t i = 0; i < program->words.length; i++)
-        if (uses[i]) add(&used, "%zu ", i);
+        if (uses[i]) add(&used, "%zu ", i), outside |= ((Word *)program->words.at[i])->outside;
     unsigned long long hash = hash_of(r->state, hash_of(c, hash_of(contents(form("%s/runtime/dl.c", kernel_home())), hash_of(contents(form("%s/runtime/dl.h", kernel_home())), HASH))));
     size_t length;
-    const char *kept = form("%s/run-%016llx", cache_folder(), hash), *result = bytes_of(kept, &length);
+    const char *kept = form("%s/run-%016llx", cache_folder(), hash), *result = outside ? NULL : bytes_of(kept, &length);
     if (!result) {
-        const char *file = program_file(own(kept)), *output = form("%s.out", file), *state = form("%s.state", file), *told = form("%s.told", file);
+        const char *file = program_file(own(kept)), *output = form("%s.out", file), *state = form("%s.state", file), *told = form("%s.told", file), *errors = form("%s.errors", file);
         if (!build_c(c, file, "-O0")) fail(r->where, "this does not compile while compiling");
         write_whole(state, r->state, strlen(r->state));
         List run = {0};
@@ -50,13 +60,15 @@ static const char *run_lines(void *given) {
         if (counting) counting = copy(counting, strlen(counting));
         environment("DEF_PHRASE_COUNT_OBJECTS", NULL);
         environment("DEF_PHRASE_STATE", state), environment("DEF_PHRASE_TOLD", told);
-        int status = start(&run, output, NULL);
+        int status = start(&run, output, errors);
         environment("DEF_PHRASE_STATE", NULL), environment("DEF_PHRASE_TOLD", NULL);
         environment("DEF_PHRASE_COUNT_OBJECTS", counting);
         result = form("%s%c%s", contents(output), BETWEEN, contents(told));
-        remove(file), remove(output), remove(state), remove(told);
-        if (status) fail(r->where, "this stopped while running at compile time");
-        write_once(kept, result, strlen(result));
+        const char *wrong = contents(errors);
+        remove(file), remove(output), remove(state), remove(told), remove(errors);
+        if (status) stopped(r->where, wrong);
+        fputs(wrong, stderr);
+        if (!outside) write_once(kept, result, strlen(result));
     }
     return form("%s%c%s", used.at, USED, result);
 }

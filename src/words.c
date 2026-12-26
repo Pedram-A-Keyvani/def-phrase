@@ -654,7 +654,11 @@ static void facts(Text *out, int depth, const Source *source, const Word *origin
     const char *clash;
     Word as = as_seen(source, original, &clash), *word = &as;
     add(out, "%d\thas its name\ts\t%s\n%d\tlanguage\ts\t%s\n", depth, word->naming ? escaped(word->names[word->naming - 1]) : word->has_its_name ? escaped(word->has_its_name) : "", depth, word->language);
-    if (!made) return; /* the word being made: what a hook may set */
+    if (!made) { /* one of the words there are */
+        Line here = {.source = (Source *)source};
+        add(out, "%d\tis seen\tb\t%d\n", depth, sees(&here, original));
+        return;
+    } /* the word being made: what a hook may set */
     const char *reads = word->reads == BODY_NONE ? "nothing" : word->reads == BODY_VERSIONS ? "c" : word->reader ? word->reader : "";
     add(out, "%d\treads\ts\t%s\n%d\tliteral\tl\t\n", depth, reads, depth);
     for (size_t i = 0; i < word->literal.length; i++) add(out, "%d\t\ts\t%s\n", depth + 1, escaped(word->literal.at[i]));
@@ -926,6 +930,7 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
     } else if (!strcmp(fact, "decides") && !adding) hook->word->decides = copy(value, strlen(value));
     else if (!strcmp(fact, "ends") && !adding) hook->word->ends = !strcmp(value, "1");
     else if (!strcmp(fact, "own") && !adding) hook->word->own = yes;
+    else if (!strcmp(fact, "outside") && !adding) hook->word->outside = yes;
     else if (!strcmp(fact, "one for each") && !adding) one_for_each(hook, value);
     else if (!adding && set_fact(hook->word, fact, value)) return;
     else if (adding || !strcmp(fact, "c name") || !strcmp(fact, "reads")) fail(line, "a word has no fact `%s` that can be set to `%s`", fact, value);
@@ -1138,6 +1143,34 @@ static void no_use(const Line *line, bool is_program) {
     if (!starts(line->text, "use", &name) || (is_program && !strchr(copy(name, strcspn(name, " ")), '/') && !strstr(name, " from "))) return;
     fail(line, "what a file uses is under `resources`, at its end: a line `resources`, and `%s` indented under it", name);
 }
+typedef struct { Word *word; Entry *language; Word *before; } Unwritten;
+/* what is left of a word once its phrases are known: its body, and who reads it */
+static void finish(Loading *loading, Word *word, Entry *language, Hook *hook, bool body) {
+    const Line *line = word->line;
+    if (body) all_used(word), run(loading, language->body, hook);
+    if (word->translated) translate_body(word, language);
+    if (word->reads == BODY_WORDS) { /* the language `reads` names, one the language's file sees; else its own reader; else the one that reads the file's lines */
+        Entry *reader = word->reader ? NULL : language->read ? language : reader_of(loading, line->source), *unseen = NULL;
+        Line from = {0};
+        from.source = language->home;
+        for (size_t e = 0; word->reader && e < loading->entries.length; e++) {
+            Entry *named = loading->entries.at[e];
+            if (strcmp(named->kind, "language") || !named->read || strcmp(named->name, word->reader)) continue;
+            if (reaches(named, &from)) reader = named;
+            else unseen = named;
+        }
+        if (word->reader && (!reader || strcmp(reader->name, word->reader)) && unseen) {
+            const char *needed = use_file(language->home->path, unseen->home->path), *slash = strrchr(language->home->path, '/');
+            if (language->home == line->source) fail(line, "this file does not see the language `%s` that reads the body: it needs the resource `%s`", word->reader, needed);
+            fail(line, "%s, where `%s` is written, does not see the language `%s` that reads the body: it needs the resource `%s`", slash ? slash + 1 : language->home->path, language->name, word->reader, needed);
+        }
+        if (word->reader && (!reader || strcmp(reader->name, word->reader))) fail(line, "there is no language `%s` that reads a body: one with `hook read`", word->reader);
+        if (!reader || !reader->read) fail(line, "no language reads the body of this word: name one with `reads`, like WORD[\"reads\"] is \"def\"");
+        word->read = function_of(loading, reader->read), word->done = function_of(loading, language->done ? language->done : reader->done);
+    }
+    if (word->reads == BODY_VERSIONS && (!language->body || word->translated)) read_versions(word); /* the kernel reads C versions itself */
+    word->unwritten = false;
+}
 static Source *load_file(Loading *loading, const char *path, bool is_program) {
     const char *whole = real_path(path); /* one file, however it is reached */
     for (size_t i = 0; i < loading->loaded.length; i++)
@@ -1157,6 +1190,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
     Entry *open_language = NULL;
     Program *program = loading->program;
     List waiting = {0}; /* `self[...]` lines one after another run together */
+    List unwritten = {0}; /* words whose bodies def-phrase writes */
     for (size_t i = 0; i < lines.length; i++) {
         Line *line = lines.at[i];
         const char *text = line->text, *rest;
@@ -1290,28 +1324,14 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
         if (!body && line->below.length) fail(line, "a word of the kernel has no body");
         open = NULL;
         hook.word = word, hook.line = line;
-        if (body) all_used(word), run(loading, language->body, &hook);
-        if (word->translated) translate_body(word, language);
-        if (word->reads == BODY_WORDS) { /* the language `reads` names, one the language's file sees; else its own reader; else the one that reads the file's lines */
-            Entry *reader = word->reader ? NULL : language->read ? language : reader_of(loading, line->source), *unseen = NULL;
-            Line from = {0};
-            from.source = language->home;
-            for (size_t e = 0; word->reader && e < loading->entries.length; e++) {
-                Entry *named = loading->entries.at[e];
-                if (strcmp(named->kind, "language") || !named->read || strcmp(named->name, word->reader)) continue;
-                if (reaches(named, &from)) reader = named;
-                else unseen = named;
-            }
-            if (word->reader && (!reader || strcmp(reader->name, word->reader)) && unseen) {
-                const char *needed = use_file(language->home->path, unseen->home->path), *slash = strrchr(language->home->path, '/');
-                if (language->home == line->source) fail(line, "this file does not see the language `%s` that reads the body: it needs the resource `%s`", word->reader, needed);
-                fail(line, "%s, where `%s` is written, does not see the language `%s` that reads the body: it needs the resource `%s`", slash ? slash + 1 : language->home->path, language->name, word->reader, needed);
-            }
-            if (word->reader && (!reader || strcmp(reader->name, word->reader))) fail(line, "there is no language `%s` that reads a body: one with `hook read`", word->reader);
-            if (!reader || !reader->read) fail(line, "no language reads the body of this word: name one with `reads`, like WORD[\"reads\"] is \"def\"");
-            word->read = function_of(loading, reader->read), word->done = function_of(loading, language->done ? language->done : reader->done);
-        }
-        if (word->reads == BODY_VERSIONS && (!language->body || word->translated)) read_versions(word); /* the kernel reads C versions itself */
+        hook.before = loading->last;
+        /* what def-phrase writes a body may ask for every word of the file: it runs when they are all known */
+        word->unwritten = body && language->body && language->body->name;
+        if (word->unwritten) {
+            Unwritten *later = take(sizeof *later);
+            *later = (Unwritten){word, language, loading->last};
+            push(&unwritten, later);
+        } else finish(loading, word, language, &hook, body);
         word->number = program->words.length;
         push(&program->words, word);
         program->version++;
@@ -1319,6 +1339,14 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
     }
     if (waiting.length) run_self(loading, waiting.at[0], waiting, NULL);
     if (open) no_body(open);
+    Word *last = loading->last;
+    for (size_t i = 0; i < unwritten.length; i++) {
+        const Unwritten *one = unwritten.at[i];
+        Hook hook = {.program = program, .line = one->word->line, .word = one->word, .before = one->before, .in_program = is_program};
+        loading->last = one->before;
+        finish(loading, one->word, one->language, &hook, true);
+    }
+    loading->last = last;
     source->read = true;
     return source;
 }

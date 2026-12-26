@@ -136,6 +136,7 @@ static void read_one(Program *program, Word *word, Body *body) {
     body->scope.parameters = word ? word->takes : 0;
     body->first = node_count() + 1;
     Hook hook = {.program = program, .line = word ? word->line : NULL, .word = word, .lines = word ? &word->line->below : &program->main, .scope = &body->scope};
+    if (word && word->unwritten) fail(word->line, "this word runs while compiling before its body is written: its language writes it when the whole file is read. Put the word in a file of its own");
     void (*read)(Hook *) = word ? word->read : program->read_lines, (*done)(Hook *) = word ? word->done : program->done_lines;
     if (!read && word) fail(word->line, "no language reads the body of this word: its language needs `hook read`");
     if (!read && hook.lines->length) no_reader(hook.lines->at[0]);

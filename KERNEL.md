@@ -379,6 +379,7 @@ These are set in a `hook define WORD` of a language, a modifier or a flag.
 | [`WORD["decides"]`](#worddecides) | a place name | the question that picks which later place runs |
 | [`WORD["ends"]`](#wordends) | `true` or `false` | the word may end the word it is in |
 | [`WORD["own"]`](#wordown) | `true` or `false` | only the files of the word's own package see it |
+| [`WORD["outside"]`](#wordoutside) | `true` or `false` | the word reaches outside the program: what it said while compiling is not kept |
 | [`WORD["has its name"]`](#wordhas-its-name) | a place name, or `""` | the place is a variable's name, which gets what the word gives |
 | [`WORD["is changed"]`](#wordis-changed) | place names, added | places of a def that are the names given there, which its lines set |
 | [`WORD["literal"]`](#wordliteral) | words, added | words in capitals that are part of the phrase |
@@ -533,6 +534,12 @@ word's file, so a program cannot call it, `find` does not show it, the find inde
 and a line that names it is told what it would be told of any word that is not there. The words
 that use it still run it, as their lines are the package's. The C of a machine word with a C name
 is still called by that name.
+
+#### `WORD["outside"]`
+
+`true` or `false`. With `true`, what the word gives or changes is outside the program: a file, the clock, what a
+person types. The compiler keeps what lines said while compiling and does not run them again while nothing they
+are made of changed. Lines that run such a word run again each time. The library's flag `[outside]` sets it.
 
 #### `WORD["has its name"]`
 
@@ -844,6 +851,9 @@ Dear Ada,
 See you soon.
 ```
 
+A `hook body WORD` in def-phrase runs when every word of the file is known, those below it too. When it stops, as with
+`give up because`, the error is told at the word's line.
+
 While compiling, the body becomes one def-phrase line that joins the text and the values. The app
 is as fast as if you had written that line yourself.
 
@@ -928,7 +938,7 @@ A file with the resource `lib/kernel as self` can read the language as a table w
 
 | Key | Holds |
 |---|---|
-| `self["words"]` | every word, by its phrase, with its facts |
+| `self["words"]` | every word, by its phrase, with its facts, the `language` it is written in, and whether this file sees it (`is seen`) |
 | `self["languages"]`, `["modifiers"]`, `["statements"]`, `["flags"]` | the entries, by name |
 | `self["last word"]` | the word made before this one |
 | `self["definition"]` | the word being made (`WORD` in a hook) |

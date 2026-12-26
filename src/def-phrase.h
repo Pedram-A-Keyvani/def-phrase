@@ -106,6 +106,8 @@ typedef struct {
     List changed; /* of char: the places of a def that are the caller's names, which its lines set (`WORD["is changed"]`) */
     const char *decides;
     List facts; /* of FactKept: those the kernel does not know, for the language that reads the program's lines */
+    bool outside;        /* what it does or gives is of the world outside the program: never kept from an earlier run */
+    bool unwritten;      /* def-phrase writes its body when the whole file is read */
     bool ends;
     bool own;       /* seen only by the files of its own package (`WORD["own"]`): a step of its words */
     int sets_name;  /* 1 + the place its C writes SET(NAME, x) to, the place that has its name: the word sets the name itself; or 0 */

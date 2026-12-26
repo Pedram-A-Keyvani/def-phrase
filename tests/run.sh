@@ -59,6 +59,12 @@ done
 # an app in a folder: a file below it uses a library at its top
 total=$((total + 1))
 [ "$(../../def-phrase run app 2>&1)" = top ] && ../../def-phrase read app/parts/part.def >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED app: a file below the app's top does not see it"; }
+# what lines say while compiling is not kept when they read a file, which can change with no line changed
+total=$((total + 1))
+noted=
+for each in one two; do printf $each >outside/note.txt; noted=$noted$(cd outside && ../../../def-phrase run kept.def 2>&1); done
+rm -f outside/note.txt
+[ "$(echo $noted)" = onetwo ] || { failed=$((failed + 1)); echo "FAILED outside: $noted"; }
 # two started at once with nothing kept: each compiles the hooks, and neither takes the other's C away.
 # This C compiler is slow the second time it is asked for the same hooks, so the first ends before it reads
 cold=$(mktemp -d)
