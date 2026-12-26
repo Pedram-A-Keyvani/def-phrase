@@ -7,13 +7,18 @@ on:
       library:
         description: The branch of def-phrase-lib to test with
         default: main
+      mac:
+        description: Which Mac; GitHub has times when one kind is not free
+        type: choice
+        options: [macos-latest, macos-15-intel]
+        default: macos-latest
 
 permissions:
   contents: read
 
 jobs:
   test:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
