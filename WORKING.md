@@ -1,0 +1,42 @@
+# Working on the compiler
+
+## How a program becomes an app
+
+1. The language's reader, from a library, reads the lines into a tree of calls.
+2. The kernel works out which kind of value is where, makes a copy of each word for each kind, and writes plain C.
+3. The C compiler makes the app.
+
+Step 2 is what makes the app fast, and it is the same for every language.
+
+| Folder | Holds |
+|---|---|
+| `src/` | the kernel: lines, `resources`, entries and hooks, the tree, kinds, C |
+| `runtime/` | what every app carries: values, memory, errors |
+| `tests/` | programs, with the output they must give |
+
+## Guidelines
+
+1. **The kernel knows six words:** `resources`, `language`, `modifier`, `statement`, `flag` and `mistake`
+   ([KERNEL.md](KERNEL.md)). Every other word, `def`, `say`, `is` and `+` too, comes from a library.
+2. **A file sees what it uses:** its own words, and those of its `resources`; not what those use in turn.
+   Two files may use each other. A file does not use itself.
+3. **C is the one body the kernel reads**, because C is what it writes. A language reads any other.
+4. **Hooks run only while compiling.** The app holds only what the program asks for.
+5. **Speed comes first.** A change that makes an app slower is not merged. Compile time does not count.
+
+## Tests
+
+Keep [def-phrase-lib](https://github.com/Pedram-A-Keyvani/def-phrase-lib) beside this folder, then:
+
+```console
+make check
+```
+
+It runs every test program, the package checks, and every `Example:` in the comments of the library. It fails when an
+app leaves memory unfreed.
+
+| To test with | Run |
+|---|---|
+| clang | `make clean`, then `CC=clang make check` |
+| the memory checkers | `DEF_PHRASE_CFLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all" make check` |
+| a Mac or Windows | the workflow **Mac** or **Windows**, under Actions, on any branch |

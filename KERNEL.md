@@ -7,6 +7,15 @@ language `def` itself, comes from libraries.
 Every example on this page is a test (`tests/programs/doc-*.def`), so the outputs shown are real.
 The examples use a library called `lib` for everyday words such as `say`, `+` and `def`.
 
+| Part | Read it to |
+|---|---|
+| [The six words](#the-six-words), [Resources](#resources), [Comments](#comments) | know what every file shares |
+| [Entries, one example each](#entries-one-example-each) | add a language, modifier, flag, statement or mistake |
+| [What goes under an entry](#what-goes-under-an-entry), [Facts](#facts) | look up a hook or a fact |
+| [The C of a word that holds lines](#the-c-of-a-word-that-holds-lines) | write a loop or a choice of your own |
+| [A new language](#a-new-language), [Hooks in C](#hooks-in-c) | make a language with its own reader |
+| [Changing the kernel](#changing-the-kernel) | change the compiler itself |
+
 ## The six words
 
 | Word | Declares |
