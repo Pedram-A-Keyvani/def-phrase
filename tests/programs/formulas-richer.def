@@ -45,6 +45,8 @@ say "y" when n ∉ [1, 2]
 say "power: " xⁿ
 say [4, 5]∩
 say 100 after 2 years at 0.1, rounded
+say 3 " × " 4 " = " 3 × 4
+say "half: " 7 ÷ 2
 
 resources
     lib/language
