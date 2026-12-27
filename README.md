@@ -42,8 +42,8 @@ file is.
 
 ## Install
 
-def-phrase is one file. It needs a C compiler (gcc 8 or clang 6, or newer), because it turns programs into C, and `git`,
-which fetches packages. The first program it runs takes some seconds more: it gets ready for your computer, once.
+def-phrase is one file. It needs a C compiler (gcc 8 or clang 6, or newer; a gcc older than 10 needs `make` too), because it
+turns programs into C, and `git`, which fetches packages. The first program it runs takes some seconds more: it gets ready for your computer, once.
 
 ### On a Mac
 

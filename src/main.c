@@ -14,6 +14,8 @@ const char *c_compiler(void) {
         fail(NULL, "def-phrase needs a C compiler, and finds none here: install gcc or clang (https://github.com/Pedram-A-Keyvani/def-phrase#install says how), or set CC to yours");
     return found_program("gcc") ? "gcc" : "cc";
 }
+/* gcc before 10 builds the parts of an app at once with `make`, and stops when there is none; later ones do it alone */
+static const char *needs_make(void) { return found_program("make") ? "" : ": a gcc older than 10 needs `make` too, so install it, or a newer gcc"; }
 /* a folder for what is built and run once */
 static const char *temporary_folder(void) {
     const char *in = folder_for_a_while(), *folder = new_folder(form("%s/def-phrase-", in));
@@ -86,7 +88,7 @@ static const char *kept_app(const char *c, const char *flags) {
     if (access(folder, W_OK)) return NULL;
     if (is_there(app)) { used_now(app); return app; } /* used now: kept longest */
     const char *temporary = own(app);
-    if (!build_c(c, temporary, flags)) { remove(temporary); fail(NULL, "%s could not compile the program", c_compiler()); }
+    if (!build_c(c, temporary, flags)) { remove(temporary); fail(NULL, "%s could not compile the program%s", c_compiler(), needs_make()); }
     if (!kept_as(temporary, app)) return NULL;
     List names = names_in(folder), apps = {0}; /* the apps run longest ago go */
     for (size_t i = 0; i < names.length; i++) {
@@ -194,7 +196,7 @@ int main(int count, char **arguments) {
     if (!strcmp(arguments[1], "c")) return fputs(c, stdout) < 0;
     if (!strcmp(arguments[1], "build")) {
         const char *out = count > 3 ? arguments[3] : "program";
-        if (!build_c(c, out, getenv("DEF_PHRASE_CFLAGS"))) fail(NULL, "%s could not compile the program", c_compiler());
+        if (!build_c(c, out, getenv("DEF_PHRASE_CFLAGS"))) fail(NULL, "%s could not compile the program%s", c_compiler(), needs_make());
         return 0;
     }
     const char *kept = kept_app(c, getenv("DEF_PHRASE_CFLAGS"));

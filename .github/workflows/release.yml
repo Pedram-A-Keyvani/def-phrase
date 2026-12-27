@@ -117,7 +117,7 @@ jobs:
           - { runner: macos-latest, name: mac }
           - { runner: macos-15-intel, name: mac }
           # an old Linux, a new one, and one with another C library
-          - { runner: ubuntu-latest, name: linux-x64, image: 'ubuntu:20.04', ready: 'apt-get update -q && apt-get install -qy gcc libc6-dev' }
+          - { runner: ubuntu-latest, name: linux-x64, image: 'ubuntu:20.04', ready: 'apt-get update -q && apt-get install -qy gcc libc6-dev make' }
           - { runner: ubuntu-latest, name: linux-x64, image: 'fedora:latest', ready: 'dnf install -qy gcc diffutils' }
           - { runner: ubuntu-latest, name: linux-x64, image: 'alpine:latest', ready: 'apk add gcc musl-dev' }
     runs-on: ${{ matrix.runner }}
