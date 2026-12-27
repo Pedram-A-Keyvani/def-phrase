@@ -1,3 +1,0 @@
-error-sign-square.def, line 2: `²` is a sign here, as in `NUMBER²` of lib/formulas, so it is no part of a name: call `x²` something else
-    x² is 3
-     ^

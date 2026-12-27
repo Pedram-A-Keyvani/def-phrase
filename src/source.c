@@ -218,8 +218,9 @@ static const char *path_read;
 static Raw *raw_read;
 static int raw_length;
 static List signs; /* of Sign: those of every file, see below */
+static List spelled; /* of Spelled: the names with a sign in them */
 void source_remembers(void) {
-    remember(&signs, sizeof signs), remember(&after, sizeof after), remember(&rewrites, sizeof rewrites);
+    remember(&signs, sizeof signs), remember(&spelled, sizeof spelled), remember(&after, sizeof after), remember(&rewrites, sizeof rewrites);
     remember(&path_read, sizeof path_read), remember(&raw_read, sizeof raw_read), remember(&raw_length, sizeof raw_length);
 }
 static Raw *raw_of(const char *path, int *count) {
@@ -282,6 +283,22 @@ const Sign *sign_beside(const Line *line, const char *s, size_t length, bool bef
     }
     return found;
 }
+/* A name a file sets is that name wherever the file says it, whatever signs are in it: `φβ` where `β` is a
+ * sign, `x²`, or `√` alone. */
+typedef struct { const Source *home; const char *name; } Spelled;
+static bool is_spelled(const Line *line, const char *s, size_t length) {
+    for (size_t i = 0; i < spelled.length; i++) {
+        const Spelled *one = spelled.at[i];
+        if (one->home == line->source && strlen(one->name) == length && !strncmp(one->name, s, length)) return true;
+    }
+    return false;
+}
+void keep_name(const Source *home, const char *name) {
+    if (is_spelled(&(Line){.source = (Source *)home}, name, strlen(name))) return;
+    Spelled *one = take(sizeof *one);
+    *one = (Spelled){home, name};
+    push(&spelled, one);
+}
 /* whether LINES say the place called NAME by the sign that is it: `ⁿ`, after `[ⁿ is N]` */
 bool said_by_sign(const List *lines, const char *name) {
     for (size_t l = 0; l < lines->length; l++) {
@@ -296,6 +313,20 @@ bool said_by_sign(const List *lines, const char *name) {
 }
 static bool in_word(unsigned char c) { return c == '_' || c >= 0x80 || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); }
 static bool digit(char c) { return c >= '0' && c <= '9'; }
+
+static size_t word_length(const char *s) {
+    const char *at = s;
+    while (in_word(*at) || ((*at == '\'' || *at == '-') && in_word(at[1]) && !digit(at[1]))) at++;
+    return at - s;
+}
+/* whether the LENGTH letters at S, a name that is a sign too, are the sign here: right against a value in brackets
+ * or a number, `√(x + 1)`, `(x + 1)²` */
+static bool against(const char *text, const char *s, size_t length) {
+    const Line any = {.sees_all = true};
+    const Sign *before = sign_beside(&any, s, length, true), *after = sign_beside(&any, s, length, false);
+    return (before && strlen(before->text) == length && s[length] == '(') ||
+           (after && strlen(after->text) == length && s > text && (s[-1] == ')' || s[-1] == ']' || digit(s[-1])));
+}
 
 Tokens tokens_of(const Line *line, const char *text) {
     Token found[LONGEST];
@@ -319,11 +350,13 @@ Tokens tokens_of(const Line *line, const char *text) {
         } else if (digit(*s) || (*s == '-' && digit(s[1]) && (!value_before || s[-1] == ' '))) {
             kind = NUMBER, s++;
             while (digit(*s) || (*s == '.' && digit(s[1]))) s++;
+        } else if (in_word(*s) && spelled.length && is_spelled(line, s, word_length(s)) && !against(text, s, word_length(s))) {
+            kind = WORD, s += word_length(s);
         } else if ((unsigned char)*s >= 0x80 && (sign = sign_beside(line, s, strlen(s), true))) {
             kind = SIGN, s += strlen(sign->text);
         } else if (in_word(*s)) {
             kind = WORD;
-            while ((in_word(*s) || ((*s == '\'' || *s == '-') && in_word(s[1]) && !digit(s[1])))) s++;
+            s += word_length(s);
             end = s;
             while (s > start && (unsigned char)s[-1] >= 0x80 && (sign = sign_beside(line, start, s - start, false))) s -= strlen(sign->text);
         } else if (*s == '|') { /* `|-3|`: a sign after it is another word */

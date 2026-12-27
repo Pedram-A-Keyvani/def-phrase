@@ -559,7 +559,8 @@ static void use(Loading *loading, Line *line, const char *name) {
     /* `NAME from FILE`, `NAME as OTHER from FILE`: one shared name of the file, no words */
     const char *from = strstr(name, " from ");
     if (from) {
-        Tokens said = tokens_of(line, copy(name, from - name));
+        const Line plain = {.file = line->file, .text = line->text, .number = line->number}; /* names, whatever signs are in them */
+        Tokens said = tokens_of(&plain, copy(name, from - name));
         bool renamed = said.length == 3 && !strcmp(said.at[1].text, "as");
         if (said.length != 1 && !renamed) fail(line, "write `NAME from FILE` or `NAME as OTHER from FILE`");
         const char *wanted = said.at[0].text, *as = said.at[renamed ? 2 : 0].text, *file = from + strlen(" from ");

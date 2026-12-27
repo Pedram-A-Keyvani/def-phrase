@@ -67,6 +67,7 @@ Tokens tokens_of(const Line *line, const char *text);
 typedef struct { const char *text; bool before; const char *place, *phrase; const Source *home; } Sign;
 void add_sign(const Sign *sign);
 const Sign *sign_beside(const Line *line, const char *s, size_t length, bool before);
+void keep_name(const Source *home, const char *name); /* NAME, which has a sign in it, is a name in the file HOME */
 bool said_by_sign(const List *lines, const char *name);
 /* whether the token is written with no letter of English: `+`, `²`, `×` */
 static inline bool is_symbol(Token token) { return token.kind == MARK || token.kind == SIGN || (token.kind == WORD && (unsigned char)token.text[0] >= 0x80); }
