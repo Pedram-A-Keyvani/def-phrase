@@ -19,7 +19,7 @@ for each size in [0, 1, 3, 4, 5, 6, 40]
     say found
     say table has "k1"
     say table has ("k" (size + 1))
-    say count of names of table
+    say the count of the names of table
     copy is table
     put "new" in copy at "k1"
     say (table as json) = ((filled size) as json)

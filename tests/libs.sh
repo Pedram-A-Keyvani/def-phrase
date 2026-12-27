@@ -196,27 +196,27 @@ check plan-as-written "say (2 + 3) squared" "$compiler" plan "say (2 + 3) square
 check plan-quoted-dot 'say "the end."' "$compiler" plan 'say "the end."' finder
 check plan-unpaired "no unpaired line" sh -c '"$0" plan "say square root of ((9 minus 5) squared plus 9)" finder | grep -q "^say (square" && echo "unpaired line written" || echo "no unpaired line"' "$compiler"
 # a line that reads, said in words, is written as a formula too, with the resource it needs
-check find-formula "say √(dx² + dy²)" "$compiler" find "say square root of (dx squared + dy squared)" finder
+check find-formula "say √(dx² + dy²)" "$compiler" find "say the square root of (dx squared + dy squared)" finder
 check find-formula-use "resource lib/formulas" "$compiler" find "total is (a + b) * c squared" finder
 check find-formula-groups "(a + b) × c²" "$compiler" find "total is (a + b) * c squared" finder
 check find-formula-none "no write" sh -c '"$0" find "say a / b" finder | grep -q "^write:" && echo "write listed" || echo "no write"' "$compiler"
 # find reads what a word does too: its comment, and words that mean the same
-check find-meaning "biggest of NUMBERS" "$compiler" find "biggest number in a list" finder
+check find-meaning "the largest of NUMBERS" "$compiler" find "biggest number in a list" finder
 check find-meaning-no-rewrite "no write" sh -c '"$0" find "biggest number in a list" finder | grep -q "^write:" && echo "write listed" || echo "no write"' "$compiler"
-check find-how-many "number of letters in TEXT" "$compiler" find "how many letters" finder
-check find-synonym "TEXT in uppercase" "$compiler" find "make text uppercase" finder
+check find-how-many "the length of TEXT" "$compiler" find "how many letters" finder
+check find-synonym "TEXT in upper case" "$compiler" find "make text uppercase" finder
 # a synonym of a phrase's word fits the phrase, in a line, in its phrases, and in a plan
-check find-object "an empty object" "$compiler" find "beta is an empty object" finder
-check find-object-phrases "an empty object" "$compiler" find "an empty object" finder
-check find-object-map "an empty map" "$compiler" find "beta is an empty map" finder
-check find-object-collection "an empty collection" "$compiler" find "beta is an empty collection" finder
-check plan-object-collection "beta is an empty collection" "$compiler" plan "beta is an empty collection" finder
-check find-object-string "an empty string" "$compiler" find "beta is an empty string" finder
+check find-object "beta is a new table" "$compiler" find "beta is an empty object" finder
+check find-object-phrases "a new table" "$compiler" find "an empty object" finder
+check find-object-map "beta is a new table" "$compiler" find "beta is an empty map" finder
+check find-object-collection "beta is an empty list" "$compiler" find "beta is an empty collection" finder
+check plan-object-collection "beta is an empty list" "$compiler" plan "beta is an empty collection" finder
+check find-object-string "beta is an empty text" "$compiler" find "beta is an empty string" finder
 check find-object-not-short "no empty rewrite" sh -c '"$0" find "beta is an empty object" finder | grep -q "^    beta is empty" && echo "empty rewrite offered" || echo "no empty rewrite"' "$compiler"
-check plan-object "beta is an empty object" "$compiler" plan "beta is an empty object" finder
-check plan-object-json "beta is an empty object" sh -c '"$0" plan --json "beta is an empty object" finder | python3 -c "import json, sys; d = json.load(sys.stdin); print(\" \".join(l[\"line\"] for s in d[\"steps\"] for l in s[\"lines\"]))"' "$compiler"
+check plan-object "beta is a new table" "$compiler" plan "beta is an empty object" finder
+check plan-object-json "beta is a new table" sh -c '"$0" plan --json "beta is an empty object" finder | python3 -c "import json, sys; d = json.load(sys.stdin); print(\" \".join(l[\"line\"] for s in d[\"steps\"] for l in s[\"lines\"]))"' "$compiler"
 # for an editor or a program: find and problems as JSON
-check find-json "ok" sh -c '"$0" find --json "biggest number in a list" finder | python3 -c "import json, sys; d = json.load(sys.stdin); assert d[\"query\"] == \"biggest number in a list\" and d[\"write\"] == []; assert any(p[\"phrase\"] == \"biggest of NUMBERS\" and p[\"use\"] == \"lib/lists\" for part in d[\"parts\"] for p in part[\"phrases\"]); print(\"ok\")"' "$compiler"
+check find-json "ok" sh -c '"$0" find --json "biggest number in a list" finder | python3 -c "import json, sys; d = json.load(sys.stdin); assert d[\"query\"] == \"biggest number in a list\" and d[\"write\"] == []; assert any(p[\"phrase\"] == \"the largest of NUMBERS\" and p[\"use\"] == \"lib/lists\" for part in d[\"parts\"] for p in part[\"phrases\"]); print(\"ok\")"' "$compiler"
 check find-json-none '"parts": []' "$compiler" find --json "zzzz qqqq" finder
 # the standard find index of each library package: aliases enrich find, and `index --write` keeps them
 check find-index-file "text of file PATH" "$compiler" find "open a file" finder

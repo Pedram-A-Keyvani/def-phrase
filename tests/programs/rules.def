@@ -42,7 +42,7 @@ def has error TABLE
 a step and then the end, under a question: the word gives nothing
 -----------------------------------------------------------------
 def checked TEXT
-    length of TEXT > 3 ?
+    the length of TEXT > 3 ?
         say "too long"
         finish
     TEXT
@@ -52,7 +52,7 @@ a table made before the word finishes is let go
 def counted WORDS
     seen is a new table
     put 1 in seen at "x"
-    finish with count of WORDS when count of WORDS > 2
+    finish with the count of WORDS when the count of WORDS > 2
     0
 
 say size of 0

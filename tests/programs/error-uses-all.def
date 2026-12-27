@@ -3,7 +3,7 @@ a file that needs three resources: it says all of them
 
 books is []
 add "Dune" to books
-say (count of books) > 0
+say (the count of books) > 0
 say "Dune" with "D" replaced by "d"
 
 resources

@@ -17,14 +17,15 @@ for each t in ["", ".", "+", "e5", "1e", "1.2.3", "5+", "--1", "inf", "nan", "0x
 letters, their codes and as json
 --------------------------------
 for each n in [34, 92, 10, 13, 9, 8, 12, 1, 31, 65, 127, 233, 8364, 128512]
-    one is letter with code n
-    say code of one
-    say json text of one
-say json text of "plain text, é and 😀"
-say length of time
-say length of today
+    one is the letter with code n
+    say the code of one
+    say (one as a text) as json
+say "plain text, é and 😀" as json
+say the length of (the time)
+say the length of today
 
 resources
+    lib/numbers
     lib/language
     lib/console
     lib/comparison

@@ -27,10 +27,10 @@ say out
 long is ""
 for each n in numbers from 1 to 100
     add n to the end of long
-say length of long
+say the length of long
 add long to the end of long
-say length of long
-p is part of out from 2 to 3
+say the length of long
+p is the part of out from 2 to 3
 add "e" to the end of out
 say p
 say out

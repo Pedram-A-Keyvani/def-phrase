@@ -1,7 +1,7 @@
 an item past the end of a list
 ==============================
 
-say [1, 2] # 3
+say item 3 of [1, 2]
 
 resources
     lib/language

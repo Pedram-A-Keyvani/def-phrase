@@ -21,7 +21,7 @@ def try all in LIST
         it did not work?
             got is 0
         add got to good
-        finish with good when count of good > 3
+        finish with good when the count of good > 3
     good
 
 def kinder note X
@@ -41,7 +41,7 @@ def careful N
 def grow LIST by X
     more is LIST
     add X to more
-    give up because "full" when count of more > 3
+    give up because "full" when the count of more > 3
     more
 
 def quiet N
@@ -87,7 +87,7 @@ say quiet 1
 say quiet 5
 say early 1
 say early 2
-for each l in lines of file "gone"
+for each l in the lines of file "gone"
     say l
 it did not work?
     say "no lines"

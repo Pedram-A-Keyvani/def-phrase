@@ -11,8 +11,8 @@ defaults is a new table
 put 9000 in mine at "port"
 put 8000 in defaults at "port"
 put 0 in defaults at "watch"
-say names of (mine over defaults)
-say (mine over defaults) at "port"
+say the names of (mine filled in from defaults)
+say (mine filled in from defaults) at "port"
 say "<b>hi</b> & 'you'" as html
 say [1, "a", 2.5] as json
 say mine as json

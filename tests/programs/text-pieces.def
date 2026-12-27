@@ -4,12 +4,12 @@ joined, searched, printed, copied and changed, gone through, compared and freed.
 
 parts is "a, bb , c,,dd" split by ","
 say parts
-say count of parts
-say parts # 2
+say the count of parts
+say item 2 of parts
 say parts joined with "+"
 say parts contains "bb"
-say first of parts
-say last of parts
+say the first item of parts
+say the last item of parts
 other is parts
 add "ee" to other
 say other
@@ -19,9 +19,9 @@ say other
 for each p in parts
     say p "|"
 say parts = ("a,bb,c,,dd" split by ",")
-letters is letters of "héllo"
+letters is the letters of "héllo"
 say letters
-say letters # 2
+say item 2 of letters
 more is letters
 add 5 to more
 say more
@@ -30,7 +30,7 @@ put parts in t at "x"
 say t at "x"
 w is "one two  three" split by " "
 say w
-say ((("x" split by ",") # 1) split by "x")
+say ((item 1 of ("x" split by ",")) split by "x")
 
 resources
     lib/language

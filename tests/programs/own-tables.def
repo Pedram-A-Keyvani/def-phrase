@@ -8,7 +8,7 @@ put 3 in t at "a"
 say t at "a"
 say t has "b"
 say t has "c"
-say count of names of t
+say the count of the names of t
 for each key in t
     say key " = " t at key
 copy is t

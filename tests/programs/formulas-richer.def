@@ -14,7 +14,7 @@ def[ᵏ is K] NUMBERᵏ
     NUMBER to the power of K
 
 def SOME∩
-    count of SOME
+    the count of SOME
 
 n is 3
 k is 10

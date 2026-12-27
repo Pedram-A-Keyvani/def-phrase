@@ -6,6 +6,7 @@ say "2.5" as a number * 2
 say the environment "DEF_PHRASE_TEST_PORT" or else "8000" as a number
 
 resources
+    lib/numbers
     lib/language
     lib/console
     lib/math

@@ -7,13 +7,13 @@ say "[" ("" trimmed) "]"
 say "[" ("é" trimmed) "]"
 say "[" (" é " trimmed) "]"
 say "[" (5 trimmed) "]"
-say (letter with code 8203) "|" ((letter with code 8203) trimmed)
-nb is letter with code 160
-ideo is letter with code 12288
-em is letter with code 8195
-thin is letter with code 8201
-zw is letter with code 8203
-hair is letter with code 8200
+say (the letter with code 8203) "|" ((the letter with code 8203) trimmed)
+nb is the letter with code 160
+ideo is the letter with code 12288
+em is the letter with code 8195
+thin is the letter with code 8201
+zw is the letter with code 8203
+hair is the letter with code 8200
 ends is ideo "" em
 w is nb "a" ends
 say "[" (w trimmed) "]"
@@ -25,9 +25,9 @@ say " " is blank
 say "a" is blank
 say "" is blank
 say "  " is blank
-say (letter with code 160) is blank
-say (letter with code 8203) is blank
-say (letter with code 31) is blank
+say (the letter with code 160) is blank
+say (the letter with code 8203) is blank
+say (the letter with code 31) is blank
 say bytes in "é"
 say byte 1 of "a"
 say bytes 2 to 3 of "abcd"

@@ -1,5 +1,5 @@
 def size of TEXT
-    length of TEXT
+    the length of TEXT
 
 def shown size of VALUE
     "size " size of ("" VALUE)

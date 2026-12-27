@@ -18,7 +18,7 @@ def tell N
 
 def first long word of WORDS
     for each word in WORDS
-        word when length of word > 3.
+        word when the length of word > 3.
     "none"
 
 def N lowered

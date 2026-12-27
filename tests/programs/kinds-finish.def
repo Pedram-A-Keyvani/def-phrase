@@ -3,7 +3,7 @@ A def that finishes surely when its question is answered as it is made
 
 def whole N
     finish with N when N is a whole number
-    N read as a number
+    N as a number
 
 say whole 2
 say whole "2.5"

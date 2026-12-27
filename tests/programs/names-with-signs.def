@@ -43,7 +43,7 @@ say δβ within point
 for each ζβ in [1, 2]
     say ζβ
 αβ is [4, 5]
-say first of αβ
+say the first item of αβ
 say each ηβ in αβ that is more than 4
 
 resources

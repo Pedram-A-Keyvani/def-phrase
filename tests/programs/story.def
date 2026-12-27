@@ -18,7 +18,7 @@ def first big of LIST
         finish with "no, " the reason
     "nothing big"
 
-notes is text of file "none.txt"
+notes is the text of file "none.txt"
 it did not work?
     say "I have no notes yet, because " the reason
     notes is ""

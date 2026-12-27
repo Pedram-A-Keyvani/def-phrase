@@ -24,7 +24,7 @@ alongside describe A0 minus A1
     A0 - A1
 
 describe[foreach V of first last] pick V A0
-    V of A0
+    the V item of A0
 
 say 5 plus 3
 say 5 minus 3

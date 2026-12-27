@@ -7,8 +7,8 @@ machine count of words in STREAM
         for (dl_value word; STREAM.as.stream->next(STREAM.as.stream, &word); n++) dl_drop(word);
         return n;
 
-say count of words in words of "a b c"
-say words of "a b c"
+say count of words in the words of "a b c"
+say the words of "a b c"
 
 resources
     lib/language

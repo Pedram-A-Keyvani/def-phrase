@@ -44,7 +44,7 @@ asked before each turn: never taken
 def asked
     rows is []
     row is []
-    repeat while count of row < 3
+    repeat while the count of row < 3
         add 1 to row
         add row to rows
     rows
@@ -132,7 +132,7 @@ what a word gives is the name's last read
 -----------------------------------------
 def given back
     row is [1]
-    finish with row when count of row > 0
+    finish with row when the count of row > 0
     []
 
 say given back
