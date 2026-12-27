@@ -1,0 +1,2 @@
+error-left-out-two-ways.def, line 10: this line reads two ways: say (2 pounds (3 pence)), and say ((2 pounds 3) pence). Say which with brackets, a comma, or a name for a part
+    say 2 pounds 3 pence

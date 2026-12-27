@@ -403,15 +403,17 @@ static Entry *entry_of(Loading *loading, const Line *line, const char *kind, con
 }
 /* the tokens are the words of a statement or flag, its slots taking the words in their places */
 static bool is_named(Token token) { return token.kind == WORD && is_argument(token); }
-static bool written_as(const Tokens *pattern, const Tokens *tokens, const char **args) {
+static bool written_as(const Tokens *pattern, const Line *line, const Tokens *tokens, const char **args) {
     int t = 0;
     for (int p = 0, n = 0; p < pattern->length; p++) {
         if (is_named(pattern->at[p])) { /* a name in capitals takes the words up to the next word of the pattern */
             if (t >= tokens->length) return false;
             Text all = {0};
             const Token *until = p + 1 < pattern->length ? &pattern->at[p + 1] : NULL;
-            do add(&all, "%s%s", all.length ? " " : "", tokens->at[t++].text);
-            while (t < tokens->length && (!until || (!is_named(*until) && strcmp(tokens->at[t].text, until->text))));
+            do {
+                const Token one = tokens->at[t++]; /* a text keeps its quotes */
+                add(&all, "%s%s", all.length ? " " : "", one.kind == STRING ? copy(line->text + one.at, one.length) : one.text);
+            } while (t < tokens->length && (!until || (!is_named(*until) && strcmp(tokens->at[t].text, until->text))));
             args[n++] = all.at;
         } else {
             if (t >= tokens->length || strcmp(tokens->at[t].text, pattern->at[p].text)) return false;
@@ -427,7 +429,7 @@ static Entry *written_by(Loading *loading, const Line *from, const char *kind, L
     for (size_t i = 0; i < loading->entries.length; i++) {
         Entry *entry = loading->entries.at[i];
         const char *args[sizeof hook->args / sizeof *hook->args] = {0};
-        if (strcmp(entry->kind, kind) || !reaches(entry, from) || !entry->words.length || !written_as(&entry->words, &tokens, args)) continue;
+        if (strcmp(entry->kind, kind) || !reaches(entry, from) || !entry->words.length || !written_as(&entry->words, line, &tokens, args)) continue;
         int own = 0; /* the most words of its own: `NAMES is changed` before `SIGN is NAME` */
         for (int t = 0; t < entry->words.length; t++) own += !is_named(entry->words.at[t]);
         if (own > most) found = entry, most = own, memcpy(hook->args, args, sizeof args);
@@ -991,6 +993,45 @@ static void one_for_each(Hook *hook, const char *said) {
         push(&hook->replace, made);
     }
 }
+/* the lines with NAME written as VALUE, but not in a text in quotes */
+static Line *with_value_said(const Line *line, const char *name, const char *value) {
+    Line *made = take(sizeof *made);
+    *made = *line;
+    Text text = {0};
+    for (const char *s = line->text, *end; *s; s = end) {
+        bool quoted = *s == '"';
+        end = s + 1;
+        while (*end && *end != '"') end += quoted && *end == '\\' && end[1] ? 2 : 1;
+        if (quoted && *end) end++;
+        const char *part = copy(s, end - s);
+        add(&text, "%s", quoted ? part : replaced(part, name, value));
+    }
+    made->text = text.at ? text.at : "";
+    made->below = (List){0};
+    for (size_t i = 0; i < line->below.length; i++) push(&made->below, with_value_said(line->below.at[i], name, value));
+    return made;
+}
+/* `[REST is 0 when left out]`: the word as it is, and the word whose phrase has no REST and whose lines have 0 for it */
+static void left_out(Hook *hook, const char *said) {
+    const char *is = strstr(said, " is ");
+    if (!is) fail(hook->line, "`left out` takes a place and what it is then: `WORD[\"left out\"] is \"REST is 0\"`");
+    const char *name = copy(said, is - said), *value = is + 4;
+    if (hook->word->reads != BODY_WORDS) fail(hook->line, "%s cannot be left out here: only a word whose body is lines of def-phrase may say what a place is then", name);
+    if (!hook->line->below.length) fail(hook->line, "the word %s may be left out of needs its body right under it", name);
+    Tokens phrase = tokens_of(hook->line, hook->phrase);
+    Text rest = {0};
+    bool there = false;
+    for (int t = 0; t < phrase.length; t++) {
+        if (phrase.at[t].kind == WORD && !strcmp(phrase.at[t].text, name)) there = true;
+        else add(&rest, "%s%s", rest.length ? " " : "", phrase.at[t].text);
+    }
+    if (!there) fail(hook->line, "%s is no place of the phrase, so it cannot be left out", name);
+    Line *made = with_value_said(hook->line, name, value);
+    made->text = form("%.*s%s", (int)(strlen(hook->line->text) - strlen(hook->phrase)), hook->line->text, rest.length ? rest.at : "");
+    made->left_out = true;
+    push(&hook->replace, hook->line);
+    push(&hook->replace, made);
+}
 /* what the kernel does for a fact that a hook in def-phrase sets */
 static void set_said(Hook *hook, const Line *line, const char *fact, const char *value, bool adding) {
     bool yes = !strcmp(value, "1");
@@ -1023,10 +1064,6 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
         char *words = copy(value, strlen(value)), *rest;
         for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(&hook->word->signs, one);
         if (hook->word->signs.length % 2) fail(line, "`signs` takes a sign and what its place is called: `add \"ⁿ N\" to WORD[\"signs\"]`");
-    } else if (!strcmp(fact, "inside")) { /* words whose phrases this one goes inside */
-        if (!adding) hook->word->inside = (List){0};
-        char *words = copy(value, strlen(value)), *rest;
-        for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(&hook->word->inside, one);
     } else if (!strcmp(fact, "indented") || !strcmp(fact, "later") || !strcmp(fact, "is changed")) { /* places that are not values worked out first, or names */
         List *names = !strcmp(fact, "indented") ? &hook->word->block : !strcmp(fact, "later") ? &hook->word->later : &hook->word->changed;
         if (!adding) *names = (List){0};
@@ -1037,6 +1074,7 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
     else if (!strcmp(fact, "own") && !adding) hook->word->own = yes;
     else if (!strcmp(fact, "outside") && !adding) hook->word->outside = yes;
     else if (!strcmp(fact, "one for each") && !adding) one_for_each(hook, value);
+    else if (!strcmp(fact, "left out") && !adding) left_out(hook, value);
     else if (!adding && set_fact(hook->word, fact, value)) return;
     else if (adding || !strcmp(fact, "c name") || !strcmp(fact, "reads")) fail(line, "a word has no fact `%s` that can be set to `%s`", fact, value);
     else { /* for the language that reads the program's lines */

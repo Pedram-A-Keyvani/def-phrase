@@ -33,6 +33,7 @@ struct Line {
     struct Source *also;   /* a line a hook wrote may use the entries of the hook's file too */
     struct Source *words_of; /* a line a language's `hook body` wrote sees the words of the language's file too */
     const char *taken_apart; /* a name, for a line that is one, read as its letters and signs: `x²` as `x` and `²` */
+    bool left_out;         /* the header of a phrase without a place that may be left out (`WORD["left out"]`) */
 };
 /* The lines under `line`, for the start or the end of what runs while compiling, in files that use
  * the file they are in; `name` is what they call the kernel. */
@@ -108,7 +109,6 @@ typedef struct {
     List literal;  /* of char: words in capitals that are part of the phrase, not arguments */
     List signs;    /* of char: signs that are places, each and then what the place is called: `ⁿ`, `N` (`WORD["signs"]`) */
     const char *sign[8]; /* for each place, the sign that is it, or NULL */
-    List inside;   /* of char: words whose phrases this one goes inside, where kinds cannot tell (hundred inside thousand) */
     List its_name; /* of char: places whose value is the name written there, as a text (`WORD["is its name"]`) */
     /* Places that are not values worked out before the word runs (`WORD["block"]`, `["later"]`):
      * a block is the lines indented under the line, a later place is worked out where the word's C

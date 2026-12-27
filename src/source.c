@@ -159,7 +159,7 @@ static Raw *raw_lines(const char *path, const char *text, size_t size, int *coun
         raw[length] = (Raw){copy(buffer, got), indent, false};
         char mark = indent < got ? marks_line(raw[length].text + indent) : 0;
         if (mark) {
-            Line at = {path, raw[length].text + indent, length + 1, indent, {0}, NULL, false, NULL, NULL, NULL};
+            Line at = {path, raw[length].text + indent, length + 1, indent, {0}, NULL, false, NULL, NULL, NULL, false};
             int top = length;
             while (top && raw[top - 1].text[raw[top - 1].indent] && !raw[top - 1].comment && raw[top - 1].indent >= indent) raw[--top].comment = true;
             if (top == length) fail(&at, "--- under nothing: write the comment on the lines over it");
@@ -187,7 +187,7 @@ static List read_lines(const char *path, const char *all, size_t length) {
         int indent = raw[n].indent;
         if (!text[indent] || raw[n].comment) continue;
         Line *line = take(sizeof *line);
-        *line = (Line){path, text + indent, n + 1, indent, {0}, NULL, false, NULL, NULL, NULL};
+        *line = (Line){path, text + indent, n + 1, indent, {0}, NULL, false, NULL, NULL, NULL, false};
         const char *mine = copy(text, indent);
         while (depth && !(strlen(margin[depth - 1]) < (size_t)indent && starts_with(mine, margin[depth - 1]))) depth--;
         bool hash = line->text[0] == '#' && strchr(" \t#", line->text[1]); /* `# ...`, a comment of another language */

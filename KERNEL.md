@@ -23,7 +23,7 @@ The examples use a library called `lib` for everyday words such as `say`, `+` an
 | `resources` | the files whose words and entries this file can use, a line each under it (see [Resources](#resources)) |
 | `language` | a way to start a word, like `def` or `machine` |
 | `modifier` | a word written before a language, like `changes` in `changes def` (see [modifier](#modifier)) |
-| `flag` | something written in `[...]` after a language, like `def[goes inside ...]` |
+| `flag` | something written in `[...]` after a language, like `def[ITEM is changed]` |
 | `statement` | a line of its own kind, which is not a call of a word |
 | `mistake` | a line that is often written wrong, and the message for it |
 
@@ -388,7 +388,7 @@ These are set in a `hook define WORD` of a language, a modifier or a flag.
 | [`WORD["is changed"]`](#wordis-changed) | place names, added | places of a def that are the names given there, which its lines set |
 | [`WORD["literal"]`](#wordliteral) | words, added | words in capitals that are part of the phrase |
 | [`WORD["signs"]`](#wordsigns) | a sign and a name, added | a sign beside a place, like the `ⁿ` of `NUMBERⁿ`, is a place of that name |
-| [`WORD["inside"]`](#wordinside) | words, added | the phrases this one is read inside |
+| [`WORD["left out"]`](#wordleft-out) | text | a place a line may leave out, and what it is then |
 | [`WORD["is its name"]`](#wordis-its-name) | place names, added | the value of the place is the name written there, as a text |
 | [`WORD["one for each"]`](#wordone-for-each) | `"NAMES in [ITEM, ITEM]"` | the word is made once for each item |
 | [`WORD["c name"]`](#wordc-name) | a C name | what other C calls the word by |
@@ -594,19 +594,16 @@ Names of places, added with `add "NAMES" to WORD["is its name"]`. Such a place t
 it is written in the line, and the word gets it as a text: with `ITEM` added, `ITEM of TABLE` reads
 `x of point` with ITEM the text `"x"`. The library's flag `[ITEM is taken as written]` sets it.
 
-#### `WORD["inside"]`
+#### `WORD["left out"]`
 
-Words, added with `add "NAMES" to WORD["inside"]`. When a line can be grouped two ways, the word
-is read inside the longer phrase that has one of these words:
+A text, `"NAME is VALUE"`. A line may say the phrase without NAME, and NAME is VALUE then:
 
 ```
-def COUNT boxes REST
-    COUNT * 10 + REST
+def[REST is 0 when left out] AMOUNT pounds REST
+    AMOUNT * 100 + REST
 
-def[goes inside boxes] COUNT pairs
-    COUNT * 2
-
-say 2 boxes 3 pairs
+say 2 pounds
+say 2 pounds 50
 
 resources
     lib/language
@@ -614,8 +611,9 @@ resources
     lib/math
 ```
 
-Output: `26`, which is `2 boxes (3 pairs)`. Without `[goes inside boxes]`, the line reads two ways and
-the compiler asks which.
+Output: `200`, then `250`. The word is made twice: as it is, and with no REST in its phrase and VALUE in place of
+REST in its body (a text in quotes stays as it is). The body is lines of def-phrase, right under the phrase; a
+word in C cannot leave a place out. The flag `[NAME is VALUE when left out]` sets it.
 
 #### `WORD["one for each"]`
 
