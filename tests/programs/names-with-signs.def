@@ -20,8 +20,6 @@ say φβ
 say φβ + 1
 φβ is φβ * 10
 say φβ
-φ is 100
-say φβ
 x is 5
 say xβ
 say x²

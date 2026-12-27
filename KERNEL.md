@@ -962,8 +962,9 @@ A file with the resource `lib/kernel as self` can read the language as a table w
 - `( ) [ ] ,` are never part of a phrase
 - what a phrase writes right beside a place, and is no letter of English, is a *sign*, a word of its own:
   `def NUMBER²` has the place `NUMBER` and the sign `²`, and `def √NUMBER` the sign `√`. The lines of a file
-  that sees the word take the sign apart too, so `x²` is `x` and `²` there. A name is still any name: where a
-  file sets `x²`, `φβ` or `√` (`x² is 3`), that is its name in all the lines of the file, and not a sign.
+  that sees the word take the sign apart too, so `x²` is `x` and `²` there. A name is still any name:
+  where a file sets `x²`, `φβ` or `√` (`x² is 3`), that is one word in all the lines of the file. What it
+  means where a phrase reads it too is for the language to say.
   The kernel knows no sign by itself
 - the subscripts `₀` to `₉` belong to the word they are in, so `X₂` is a
   name in capitals, a place

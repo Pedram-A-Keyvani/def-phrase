@@ -32,6 +32,7 @@ struct Line {
     bool sees_all;         /* a line of the compiler's own: every word reads it */
     struct Source *also;   /* a line a hook wrote may use the entries of the hook's file too */
     struct Source *words_of; /* a line a language's `hook body` wrote sees the words of the language's file too */
+    const char *taken_apart; /* a name, for a line that is one, read as its letters and signs: `x²` as `x` and `²` */
 };
 /* The lines under `line`, for the start or the end of what runs while compiling, in files that use
  * the file they are in; `name` is what they call the kernel. */
@@ -67,7 +68,8 @@ Tokens tokens_of(const Line *line, const char *text);
 typedef struct { const char *text; bool before; const char *place, *phrase; const Source *home; } Sign;
 void add_sign(const Sign *sign);
 const Sign *sign_beside(const Line *line, const char *s, size_t length, bool before);
-void keep_name(const Source *home, const char *name); /* NAME, which has a sign in it, is a name in the file HOME */
+void keep_name(const Source *home, const char *name, const Line *line); /* NAME, which has a sign in it, is a name in the file HOME, set on LINE */
+const Line *name_line(const Source *home, const char *name); /* the first line that sets it; NULL for none */
 bool said_by_sign(const List *lines, const char *name);
 /* whether the token is written with no letter of English: `+`, `²`, `×` */
 static inline bool is_symbol(Token token) { return token.kind == MARK || token.kind == SIGN || (token.kind == WORD && (unsigned char)token.text[0] >= 0x80); }

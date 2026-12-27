@@ -1,0 +1,11 @@
+x is 10
+x² is 3
+say (x + x²)
+
+resources
+    lib/languages/def
+    lib/statements
+    lib/console
+    lib/math
+    ties/squares
+    lib/forms

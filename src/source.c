@@ -159,7 +159,7 @@ static Raw *raw_lines(const char *path, const char *text, size_t size, int *coun
         raw[length] = (Raw){copy(buffer, got), indent, false};
         char mark = indent < got ? marks_line(raw[length].text + indent) : 0;
         if (mark) {
-            Line at = {path, raw[length].text + indent, length + 1, indent, {0}, NULL, false, NULL, NULL};
+            Line at = {path, raw[length].text + indent, length + 1, indent, {0}, NULL, false, NULL, NULL, NULL};
             int top = length;
             while (top && raw[top - 1].text[raw[top - 1].indent] && !raw[top - 1].comment && raw[top - 1].indent >= indent) raw[--top].comment = true;
             if (top == length) fail(&at, "--- under nothing: write the comment on the lines over it");
@@ -187,7 +187,7 @@ static List read_lines(const char *path, const char *all, size_t length) {
         int indent = raw[n].indent;
         if (!text[indent] || raw[n].comment) continue;
         Line *line = take(sizeof *line);
-        *line = (Line){path, text + indent, n + 1, indent, {0}, NULL, false, NULL, NULL};
+        *line = (Line){path, text + indent, n + 1, indent, {0}, NULL, false, NULL, NULL, NULL};
         const char *mine = copy(text, indent);
         while (depth && !(strlen(margin[depth - 1]) < (size_t)indent && starts_with(mine, margin[depth - 1]))) depth--;
         bool hash = line->text[0] == '#' && strchr(" \t#", line->text[1]); /* `# ...`, a comment of another language */
@@ -285,18 +285,30 @@ const Sign *sign_beside(const Line *line, const char *s, size_t length, bool bef
 }
 /* A name a file sets is that name wherever the file says it, whatever signs are in it: `φβ` where `β` is a
  * sign, `x²`, or `√` alone. */
-typedef struct { const Source *home; const char *name; } Spelled;
+typedef struct { const Source *home; const char *name; const Line *line; } Spelled;
 static bool is_spelled(const Line *line, const char *s, size_t length) {
+    if (line->taken_apart && strlen(line->taken_apart) == length && !strncmp(line->taken_apart, s, length)) return false;
     for (size_t i = 0; i < spelled.length; i++) {
         const Spelled *one = spelled.at[i];
         if (one->home == line->source && strlen(one->name) == length && !strncmp(one->name, s, length)) return true;
     }
     return false;
 }
-void keep_name(const Source *home, const char *name) {
-    if (is_spelled(&(Line){.source = (Source *)home}, name, strlen(name))) return;
+static Spelled *spelled_in(const Source *home, const char *name) {
+    for (size_t i = 0; i < spelled.length; i++) {
+        Spelled *one = spelled.at[i];
+        if (one->home == home && !strcmp(one->name, name)) return one;
+    }
+    return NULL;
+}
+const Line *name_line(const Source *home, const char *name) {
+    const Spelled *one = spelled_in(home, name);
+    return one ? one->line : NULL;
+}
+void keep_name(const Source *home, const char *name, const Line *line) {
+    if (spelled_in(home, name)) return;
     Spelled *one = take(sizeof *one);
-    *one = (Spelled){home, name};
+    *one = (Spelled){home, name, line};
     push(&spelled, one);
 }
 /* whether LINES say the place called NAME by the sign that is it: `ⁿ`, after `[ⁿ is N]` */
