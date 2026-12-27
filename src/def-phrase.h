@@ -51,7 +51,7 @@ typedef struct Source {
     bool read;         /* all its lines are read */
     const struct Package *package; /* the package it is in, once asked */
 } Source;
-typedef enum { WORD, NUMBER, STRING, MARK, RAISED } Kind; /* RAISED: written small, above the line: `²`, `ⁿ` */
+typedef enum { WORD, NUMBER, STRING, MARK, SIGN } Kind; /* SIGN: what a def writes right beside a place: `²`, `√` */
 typedef struct { Kind kind; const char *text; int at, length; } Token; /* at: where it starts in the line */
 typedef struct { Token *at; int length; } Tokens;
 _Noreturn void fail(const Line *line, const char *format, ...) __attribute__((format(printf, 2, 3)));
@@ -62,8 +62,14 @@ void rewrite(const Line *line, const char *text); /* a line as written another w
 List read_file(const char *path); /* the lines of level 0 */
 List read_text(const char *path, const char *text); /* the same, of a text, as if it were the file at `path` */
 Tokens tokens_of(const Line *line, const char *text);
-const char *unraised(const char *text); /* what TEXT, written raised, says: `¹⁰` is `10`, `ⁿ⁺¹` is `n + 1` */
-const char *raised(const char *text); /* TEXT written raised, or NULL when some letter of it has no raised form */
+/* A sign of a def in the file HOME, before a place (`√NUMBER`) or after one (`NUMBER²`); PLACE is what the
+ * sign itself is called when it is a place (`[ⁿ is N]`), else "". PHRASE is the def's, as written. */
+typedef struct { const char *text; bool before; const char *place, *phrase; const Source *home; } Sign;
+void add_sign(const Sign *sign);
+const Sign *sign_beside(const Line *line, const char *s, size_t length, bool before);
+bool said_by_sign(const List *lines, const char *name);
+/* whether the token is written with no letter of English: `+`, `²`, `×` */
+static inline bool is_symbol(Token token) { return token.kind == MARK || token.kind == SIGN || (token.kind == WORD && (unsigned char)token.text[0] >= 0x80); }
 
 /* words.c */
 struct Hook; /* below: what a library's hook is given */
@@ -97,6 +103,8 @@ typedef struct {
     bool translated;      /* it wrote some: they are the body */
     const char *names[8]; /* what the arguments are called: A0, A1, ... or words in capitals */
     List literal;  /* of char: words in capitals that are part of the phrase, not arguments */
+    List signs;    /* of char: signs that are places, each and then what the place is called: `ⁿ`, `N` (`WORD["signs"]`) */
+    const char *sign[8]; /* for each place, the sign that is it, or NULL */
     List inside;   /* of char: words whose phrases this one goes inside, where kinds cannot tell (hundred inside thousand) */
     List its_name; /* of char: places whose value is the name written there, as a text (`WORD["is its name"]`) */
     /* Places that are not values worked out before the word runs (`WORD["block"]`, `["later"]`):
@@ -167,7 +175,8 @@ Program *load_all(void);
 _Noreturn void no_reader(const Line *line); /* the line's file uses no language that reads its lines: which resource it needs */
 const char *c_compiler(void); /* main.c: CC, else gcc, else cc */ /* every library of every package, to say which one a line wants */
 const char *c_name(const char *name); /* emit.c: NAME as a name C takes: `X₂` is `X_U2082` */
-const char *place_text(const Word *word, Token slot); /* a place as its word's phrase says it: `NUMBER`, or `ⁿ` where it is written raised */
+const char *place_text(const Word *word, Token slot); /* a place as its word's phrase says it: `NUMBER`, or the sign that is it, `ⁿ` */
+bool beside(const Tokens *pattern, int t); /* whether token T of a phrase stands right beside the one before it: a sign and its place */
 const char *phrase_text(const Word *word, size_t k); /* the k-th phrase of a word, as written */
 
 /* hooks: C that an entry (`language`, `modifier`, `statement`, `flag`) of a library runs while

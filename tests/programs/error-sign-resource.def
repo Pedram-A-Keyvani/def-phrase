@@ -1,0 +1,9 @@
+x is 3
+say x²
+
+resources
+    lib/languages/def
+    lib/flags
+    lib/console
+    lib/math
+    lib/forms

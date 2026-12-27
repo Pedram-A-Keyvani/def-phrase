@@ -1,0 +1,11 @@
+def[ⁿ is N] power NUMBER
+    NUMBER
+
+say power 2
+
+resources
+    lib/languages/def
+    lib/flags
+    lib/console
+    lib/math
+    lib/forms

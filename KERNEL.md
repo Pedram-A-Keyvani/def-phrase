@@ -383,6 +383,7 @@ These are set in a `hook define WORD` of a language, a modifier or a flag.
 | [`WORD["has its name"]`](#wordhas-its-name) | a place name, or `""` | the place is a variable's name, which gets what the word gives |
 | [`WORD["is changed"]`](#wordis-changed) | place names, added | places of a def that are the names given there, which its lines set |
 | [`WORD["literal"]`](#wordliteral) | words, added | words in capitals that are part of the phrase |
+| [`WORD["signs"]`](#wordsigns) | a sign and a name, added | a sign beside a place, like the `ⁿ` of `NUMBERⁿ`, is a place of that name |
 | [`WORD["inside"]`](#wordinside) | words, added | the phrases this one is read inside |
 | [`WORD["is its name"]`](#wordis-its-name) | place names, added | the value of the place is the name written there, as a text |
 | [`WORD["one for each"]`](#wordone-for-each) | `"NAMES in [ITEM, ITEM]"` | the word is made once for each item |
@@ -584,6 +585,13 @@ runs.
 Words, added with `add "NAMES" to WORD["literal"]`. In a pattern, a word in capitals is a place
 and any other word is part of the phrase. A word listed here is part of the phrase, as written. See
 `keep` under [flag](#flag): `def[keep KM] AMOUNT KM in meters` is written `5 KM in meters`.
+
+#### `WORD["signs"]`
+
+A sign that is a place, and what the place is called, added with `add "SIGN NAME" to WORD["signs"]`. A sign
+is what a phrase writes right beside a place, as `²` in `NUMBER²`; it is part of the phrase, unless it is
+added here. The library's flag `[ⁿ is N]` does that: in `def[ⁿ is N] NUMBERⁿ`, `ⁿ` is the place N. What `ⁿ` says in
+a line is for the language that reads it: for `def`, the name `n`, N in small letters.
 
 #### `WORD["is its name"]`
 
@@ -952,12 +960,11 @@ A file with the resource `lib/kernel as self` can read the language as a table w
 - `"c"` and `"nothing"` as values of `WORD["reads"]`
 - `kernel` as a package name, and `A0` to `A7` as place names
 - `( ) [ ] ,` are never part of a phrase
-- the marks of mathematics are each a word of their own, even next to another: `×`, `÷`, `⌊ ⌋ ⌈ ⌉`,
-  and all that Unicode has in its block for them, such as `√ ∑ ∈ ≤ ∩`. `√N` is `√` and `N`
-- what is written raised is one word, however long: `N¹⁰` is `N` and `¹⁰`. In a phrase, a number is
-  that very word (`def NUMBER²`), and a letter is a place, called by its capital (`def NUMBERⁿ` has the
-  place `N`), which takes anything raised and what it says: 10 for `¹⁰`, `n + 1` for `ⁿ⁺¹`. A phrase
-  with the very word comes before one with a place
+- what a phrase writes right beside a place, and is no letter of English, is a *sign*, a word of its own:
+  `def NUMBER²` has the place `NUMBER` and the sign `²`, and `def √NUMBER` the sign `√`. The lines of a file
+  that sees the word take the sign apart too, so `x²` is `x` and `²` there. Such a file has no name with
+  the sign at that end: in one that sees `NUMBER²`, `x² is 3` is an error; in any other, `x²` is a name.
+  The kernel knows no sign by itself
 - the subscripts `₀` to `₉` belong to the word they are in, so `X₂` is a
   name in capitals, a place
 - in the C of a word, a place's name that C does not take is rewritten, where the C says it outside

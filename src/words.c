@@ -36,15 +36,8 @@ static bool starts(const char *text, const char *word, const char **rest) {
     return true;
 }
 #define LONGEST_PHRASE 64
-static bool raised_place(Token token) { /* `ⁿ`: a place written raised, called N */
-    const char *says = token.kind == RAISED ? unraised(token.text) : "";
-    for (const char *c = says; *c; c++)
-        if (!isalpha((unsigned char)*c)) return false;
-    return *says;
-}
 static bool is_argument(Token token) {
-    if (raised_place(token)) return true;
-    if ((token.kind != WORD && token.kind != STRING) || token.text[0] < 'A' || token.text[0] > 'Z') return false;
+    if ((token.kind != WORD && token.kind != STRING && token.kind != SIGN) || token.text[0] < 'A' || token.text[0] > 'Z') return false;
     for (const char *c = token.text; *c; c++) {
         if (!strncmp(c, "\xE2\x82", 2) && (unsigned char)c[2] >= 0x80 && (unsigned char)c[2] <= 0x89) { c += 2; continue; } /* `₀` to `₉`: X₂ */
         if (!(*c == '_' || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9'))) return false;
@@ -92,9 +85,58 @@ static bool is_literal(const Word *word, const char *text) {
         if (!strcmp(word->literal.at[i], text)) return true;
     return false;
 }
+/* how many letters at S, up to END, are of a place's name: capitals, digits, `_` and subscripts */
+static size_t place_length(const char *s, const char *end) {
+    const char *at = s;
+    while (at < end) {
+        if (end - at > 2 && !strncmp(at, "\xE2\x82", 2) && (unsigned char)at[2] <= 0x89) { at += 3; continue; }
+        if (!(*at == '_' || (*at >= 'A' && *at <= 'Z') || (at > s && *at >= '0' && *at <= '9'))) break;
+        at++;
+    }
+    return at - s;
+}
+/* A place is in capitals, so what no letter of English is and stands right beside one is a sign: `NUMBER²` is
+ * `NUMBER` and `²`. The files that see the word take the sign apart in their lines too. */
+static Tokens signs_apart(Word *word, const Line *line, Tokens tokens, const char *text) {
+    Tokens out = {take((3 * tokens.length + 1) * sizeof(Token)), 0};
+    for (int t = 0; t < tokens.length; t++) {
+        const Token token = tokens.at[t];
+        const char *s = token.text, *end = s + token.length, *place = s;
+        while (token.kind == WORD && place < end && (unsigned char)*place >= 0x80 && !place_length(place, end)) place++;
+        size_t length = token.kind == WORD ? place_length(place, end) : 0;
+        const char *rest = place + length;
+        bool apart = length && *place >= 'A' && *place <= 'Z' && (place > s || rest < end) && (rest == end || (unsigned char)*rest >= 0x80);
+        for (const char *c = rest; c < end && apart; c++) apart = (unsigned char)*c >= 0x80;
+        if (!apart) { out.at[out.length++] = token; continue; }
+        const char *from[] = {s, place, rest, end};
+        for (int part = 0; part < 3; part++)
+            if (from[part] < from[part + 1])
+                out.at[out.length++] = (Token){part == 1 ? WORD : SIGN, copy(from[part], from[part + 1] - from[part]), token.at + (int)(from[part] - s), (int)(from[part + 1] - from[part])};
+    }
+    for (int t = 0; t < out.length; t++) {
+        Token *token = &out.at[t];
+        if (token->kind != SIGN) continue;
+        Sign sign = {token->text, true, "", text, line->source};
+        if (t) sign.before = out.at[t - 1].at + out.at[t - 1].length != token->at;
+        for (size_t i = 0; i + 1 < word->signs.length; i += 2)
+            if (!strcmp(word->signs.at[i], token->text)) sign.place = word->signs.at[i + 1];
+        add_sign(&sign);
+    }
+    return out;
+}
 static void add_pattern(Word *word, Line *line, const char *text) {
     Tokens *pattern = take(sizeof *pattern);
-    *pattern = tokens_of(line, text);
+    *pattern = signs_apart(word, line, tokens_of(line, text), text);
+    for (size_t i = 0; i + 1 < word->signs.length; i += 2) { /* `[ⁿ is N]` */
+        const char *sign = word->signs.at[i], *name = word->signs.at[i + 1];
+        bool there = false;
+        for (int t = 0; t < pattern->length; t++) there |= pattern->at[t].kind == SIGN && !strcmp(pattern->at[t].text, sign);
+        if ((unsigned char)*sign < 0x80) fail(line, "there is no flag `%s is %s`", sign, name);
+        if (!there || place_length(name, name + strlen(name)) != strlen(name))
+            fail(line, "`[%s is %s]` calls a sign of the phrase by a name in capitals, as `def[ⁿ is N] NUMBERⁿ` does: here no such sign stands right beside a place, or the name is not in capitals", sign, name);
+        for (int t = 0; t < pattern->length; t++)
+            if (pattern->at[t].kind == SIGN && !strcmp(pattern->at[t].text, sign)) pattern->at[t].text = name;
+    }
     if (pattern->length > LONGEST_PHRASE) fail(line, "the phrase is too long");
     /* Arguments are written in capitals. Where all are A0, A1, ..., the number says which is
      * which; with other names, they count from the left. */
@@ -104,11 +146,6 @@ static void add_pattern(Word *word, Line *line, const char *text) {
         Token *token = &pattern->at[i];
         int n = 0;
         if (!is_argument(*token) || is_literal(word, token->text)) continue;
-        if (token->kind == RAISED) {
-            char *name = (char *)unraised(token->text);
-            for (char *c = name; *c; c++) *c = (char)toupper((unsigned char)*c);
-            token->text = name;
-        }
         if (!named) is_slot(token->text, &n), word->names[n] = token->text;
         else {
             while (n < 8 && word->names[n] && strcmp(word->names[n], token->text)) n++;
@@ -116,6 +153,8 @@ static void add_pattern(Word *word, Line *line, const char *text) {
             word->names[n] = token->text;
             token->text = form("A%d", n);
         }
+        for (size_t i = 0; i + 1 < word->signs.length && token->kind == SIGN; i += 2)
+            if (!strcmp(word->signs.at[i + 1], word->names[n])) word->sign[n] = word->signs.at[i];
         bool listed = false;
         for (size_t w = 0; w < word->its_name.length && !listed; w++) listed = !strcmp(word->its_name.at[w], word->names[n]);
         if (listed) word->written |= 1u << n;
@@ -129,7 +168,7 @@ static void add_pattern(Word *word, Line *line, const char *text) {
             if (seen[n]) fail(line, "%s is there twice", token->text);
             seen[n] = true;
             if (n + 1 > word->takes) word->takes = n + 1;
-            fixed |= token->kind == STRING || token->kind == RAISED; /* "A0" takes a written text only, and `ⁿ` what is raised */
+            fixed |= token->kind == STRING || token->kind == SIGN; /* "A0" takes a written text only, and a sign that is a place is itself */
         } else fixed = true;
     }
     if (!fixed) fail(line, "a phrase needs a word of its own");
@@ -384,12 +423,18 @@ static bool written_as(const Tokens *pattern, const Tokens *tokens, const char *
 }
 static Entry *written_by(Loading *loading, const Line *from, const char *kind, Line *line, Hook *hook) {
     Tokens tokens = tokens_of(line, line->text);
+    Entry *found = NULL;
+    int most = -1;
     for (size_t i = 0; i < loading->entries.length; i++) {
         Entry *entry = loading->entries.at[i];
-        if (!strcmp(entry->kind, kind) && reaches(entry, from) && entry->words.length && written_as(&entry->words, &tokens, hook->args)) return entry;
-        memset(hook->args, 0, sizeof hook->args);
+        const char *args[sizeof hook->args / sizeof *hook->args] = {0};
+        if (strcmp(entry->kind, kind) || !reaches(entry, from) || !entry->words.length || !written_as(&entry->words, &tokens, args)) continue;
+        int own = 0; /* the most words of its own: `NAMES is changed` before `SIGN is NAME` */
+        for (int t = 0; t < entry->words.length; t++) own += !is_named(entry->words.at[t]);
+        if (own > most) found = entry, most = own, memcpy(hook->args, args, sizeof args);
     }
-    return NULL;
+    if (!found) memset(hook->args, 0, sizeof hook->args);
+    return found;
 }
 
 static const Package *package_at(const Source *source) {
@@ -580,14 +625,13 @@ static void use(Loading *loading, Line *line, const char *name) {
 
 static bool mentioned(const List *lines, const char *name) {
     size_t length = strlen(name);
-    const char *up = raised(name);
     for (size_t i = 0; i < lines->length; i++) {
         const Line *line = lines->at[i];
         for (const char *at = line->text; (at = strstr(at, name)); at += length) {
             bool starts_here = at == line->text || !is_name_char(at[-1]);
             if (starts_here && !is_name_char(at[length])) return true;
         }
-        if ((up && strstr(line->text, up)) || mentioned(&line->below, name)) return true;
+        if (mentioned(&line->below, name)) return true;
     }
     return false;
 }
@@ -595,7 +639,7 @@ static bool mentioned(const List *lines, const char *name) {
 static void all_used(const Word *word) {
     for (int n = 0, number; n < word->takes; n++) {
         const char *name = word->names[n];
-        if (is_slot(name, &number) || word->written & 1u << n || n == word->naming - 1 || mentioned(&word->line->below, name)) continue; /* a name that gets what it gives */
+        if (is_slot(name, &number) || word->written & 1u << n || n == word->naming - 1 || mentioned(&word->line->below, name) || said_by_sign(&word->line->below, name)) continue; /* a name that gets what it gives */
         fail(word->line, "%s is an argument, but the body never uses it. If it is part of the phrase, write [literal %s]", name, name);
     }
 }
@@ -658,14 +702,16 @@ static char *unescaped(const char *text) {
 const char *place_text(const Word *word, Token slot) {
     int n = 0;
     is_slot(slot.text, &n);
-    char *name = copy(word->names[n], strlen(word->names[n]));
-    if (slot.kind != RAISED) return name;
-    for (char *c = name; *c; c++) *c = (char)tolower((unsigned char)*c);
-    return raised(name) ? raised(name) : word->names[n];
+    return slot.kind == SIGN && word->sign[n] ? word->sign[n] : word->names[n];
+}
+/* whether token T of a phrase stands right beside the one before it: a sign and its place */
+bool beside(const Tokens *pattern, int t) {
+    const Token *token = &pattern->at[t], *before = t ? token - 1 : NULL;
+    return before && (token->kind == SIGN || before->kind == SIGN) && before->at + before->length == token->at;
 }
 static const char *phrase_of(const Word *word, const Tokens *pattern) {
     Text said = {0};
-    for (int t = 0, n; t < pattern->length; t++) add(&said, "%s%s", t ? " " : "", pattern->at[t].kind != STRING && is_slot(pattern->at[t].text, &n) ? place_text(word, pattern->at[t]) : pattern->at[t].text);
+    for (int t = 0, n; t < pattern->length; t++) add(&said, "%s%s", t && !beside(pattern, t) ? " " : "", pattern->at[t].kind != STRING && is_slot(pattern->at[t].text, &n) ? place_text(word, pattern->at[t]) : pattern->at[t].text);
     return said.at;
 }
 const char *phrase_text(const Word *word, size_t k) { /* a `.` at the end is written right after the last word */
@@ -950,6 +996,11 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
         if (!adding) hook->word->its_name = (List){0};
         char *words = copy(value, strlen(value)), *rest;
         for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(&hook->word->its_name, one);
+    } else if (!strcmp(fact, "signs")) { /* signs that are places, each with what the place is called */
+        if (!adding) hook->word->signs = (List){0};
+        char *words = copy(value, strlen(value)), *rest;
+        for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(&hook->word->signs, one);
+        if (hook->word->signs.length % 2) fail(line, "`signs` takes a sign and what its place is called: `add \"ⁿ N\" to WORD[\"signs\"]`");
     } else if (!strcmp(fact, "inside")) { /* words whose phrases this one goes inside */
         if (!adding) hook->word->inside = (List){0};
         char *words = copy(value, strlen(value)), *rest;

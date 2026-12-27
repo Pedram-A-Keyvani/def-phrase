@@ -1,33 +1,40 @@
-Formulas as in mathematics: what is raised, roots, absolute value, rounding, sums and what is in a list
-========================================================================================================
+Formulas as in mathematics: a power by a name, roots, absolute value, rounding, sums and what is in a list
+===========================================================================================================
 
-What AMOUNT grows to in YEARS years at RATE a year.
+What AMOUNT grows to in N years at RATE a year: `ⁿ` in a def is its place N.
 Example: 100 after 2 years at 0.1, rounded
          → 121
----
-def AMOUNT after T years at RATE
-    AMOUNT × (1 + RATE)ᵀ
+----------------------------------------------------------------------------
+def AMOUNT after N years at RATE
+    AMOUNT × (1 + RATE)ⁿ
+
+A sign of this file's own, and a place of its own.
+--------------------------------------------------
+def[ᵏ is K] NUMBERᵏ
+    NUMBER to the power of K
+
+def SOME∩
+    count of SOME
 
 n is 3
+k is 10
 x is 2
 k₁ is 2
-say x⁴
-say 2¹⁰
-say 10⁻³
 say xⁿ
-say xⁿ⁺¹
-say x⁽ⁿ⁻¹⁾
-say x² + x³ - x⁴
+say 2ᵏ
 say 2 × xⁿ + 1
-say (x + 1)⁵
-say x² - 1
-say ∛27 + √x⁴
+say (x + 1)ⁿ
+say x² + x³ - xⁿ
+say (x²)ⁿ
+say ∛27 + √x²
+say √-0
 say |-3| + |x - 5|
 say 2 × |x - 5|²
 say ⌊7 ÷ 2⌋ + ⌈7 ÷ 2⌉
 say ⌊-1.5⌋
-say 3³⁹
-say (0 - 1)⁹⁹⁹
+say ⌊√10⌋² + ⌊x⌋²
+say 3 to the power of 39
+say (0 - 1) to the power of 999
 say 5! ÷ 3!
 say n!
 say ∑[1, 2, 3] ÷ 3
@@ -36,10 +43,12 @@ say 3 ∈ [1, 2, 3]
 say 3 ∉ [1, 2, 3]
 say "y" when n ∉ [1, 2]
 say "power: " xⁿ
+say [4, 5]∩
 say 100 after 2 years at 0.1, rounded
 
 resources
     lib/languages/def
+    lib/flags
     lib/console
     lib/math
     lib/comparison

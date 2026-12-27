@@ -217,8 +217,9 @@ static List read_lines(const char *path, const char *all, size_t length) {
 static const char *path_read;
 static Raw *raw_read;
 static int raw_length;
+static List signs; /* of Sign: those of every file, see below */
 void source_remembers(void) {
-    remember(&after, sizeof after), remember(&rewrites, sizeof rewrites);
+    remember(&signs, sizeof signs), remember(&after, sizeof after), remember(&rewrites, sizeof rewrites);
     remember(&path_read, sizeof path_read), remember(&raw_read, sizeof raw_read), remember(&raw_length, sizeof raw_length);
 }
 static Raw *raw_of(const char *path, int *count) {
@@ -250,66 +251,48 @@ bool comment_under(const char *path, int number) {
     return number > 0 && number < count && raw[number].comment && raw[number].indent > raw[number - 1].indent;
 }
 
-/* ---- the signs of mathematics */
-
-/* how long the letter at S is, in bytes, with its number in CODE */
-static int letter_at(const char *s, unsigned *code) {
-    unsigned char c = (unsigned char)*s;
-    int length = c < 0xC0 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
-    *code = length == 1 ? c : c & (0x3F >> (length - 1));
-    for (int i = 1; i < length; i++) {
-        if (((unsigned char)s[i] & 0xC0) != 0x80) return 1;
-        *code = *code << 6 | ((unsigned char)s[i] & 0x3F);
+/* ---- signs: what a def writes right beside a place in capitals, like the `²` of `NUMBER²` and the `√` of
+ * `√NUMBER`. The lines of a file that sees the word take the sign apart from what it stands beside, as the
+ * def does: `x²` is `x` and `²` there, and a name of its own anywhere else. */
+void add_sign(const Sign *sign) {
+    for (size_t i = 0; i < signs.length; i++) {
+        const Sign *had = signs.at[i];
+        if (had->home == sign->home && had->before == sign->before && !strcmp(had->text, sign->text) && !strcmp(had->place, sign->place)) return;
     }
-    return length;
+    Sign *kept = take(sizeof *kept);
+    *kept = *sign;
+    push(&signs, kept);
 }
-/* how long the sign of mathematics at S is, a word of its own: `×`, `÷`, the signs of Unicode's block
- * for mathematics (`√ ∑ ∈ ≤ ≠`), and `⌈ ⌉ ⌊ ⌋`; else 0 */
-static int math_mark(const char *s) {
-    if ((unsigned char)*s < 0x80) return 0;
-    unsigned code;
-    int length = letter_at(s, &code);
-    return code == 0xD7 || code == 0xF7 || (code >= 0x2200 && code <= 0x22FF) || (code >= 0x2308 && code <= 0x230B) ? length : 0;
+static bool seen_by(const Line *line, const Source *home) {
+    if (line->sees_all || line->source == home) return true;
+    const Source *from[] = {line->source, line->words_of};
+    for (int f = 0; f < 2; f++)
+        for (size_t i = 0; from[f] && i < from[f]->uses.length; i++)
+            if (from[f]->uses.at[i] == home) return true;
+    return false;
 }
-/* what is written raised, small and above the line, and what it says */
-static const struct { const char *up, *says; } RAISED_LETTERS[] = {
-    {"⁰", "0"}, {"¹", "1"}, {"²", "2"}, {"³", "3"}, {"⁴", "4"}, {"⁵", "5"}, {"⁶", "6"}, {"⁷", "7"}, {"⁸", "8"}, {"⁹", "9"},
-    {"⁺", "+"}, {"⁻", "-"}, {"⁽", "("}, {"⁾", ")"},
-    {"ᵃ", "a"}, {"ᵇ", "b"}, {"ᶜ", "c"}, {"ᵈ", "d"}, {"ᵉ", "e"}, {"ᶠ", "f"}, {"ᵍ", "g"}, {"ʰ", "h"}, {"ⁱ", "i"}, {"ʲ", "j"}, {"ᵏ", "k"},
-    {"ˡ", "l"}, {"ᵐ", "m"}, {"ⁿ", "n"}, {"ᵒ", "o"}, {"ᵖ", "p"}, {"ʳ", "r"}, {"ˢ", "s"}, {"ᵗ", "t"}, {"ᵘ", "u"}, {"ᵛ", "v"}, {"ʷ", "w"},
-    {"ˣ", "x"}, {"ʸ", "y"}, {"ᶻ", "z"},
-    {"ᴬ", "A"}, {"ᴮ", "B"}, {"ᴰ", "D"}, {"ᴱ", "E"}, {"ᴳ", "G"}, {"ᴴ", "H"}, {"ᴵ", "I"}, {"ᴶ", "J"}, {"ᴷ", "K"}, {"ᴸ", "L"}, {"ᴹ", "M"},
-    {"ᴺ", "N"}, {"ᴼ", "O"}, {"ᴾ", "P"}, {"ᴿ", "R"}, {"ᵀ", "T"}, {"ᵁ", "U"}, {"ⱽ", "V"}, {"ᵂ", "W"},
-};
-/* which of them is at S, or -1 */
-static int raised_at(const char *s) {
-    if ((unsigned char)*s < 0x80) return -1;
-    for (int i = 0; i < (int)(sizeof RAISED_LETTERS / sizeof *RAISED_LETTERS); i++)
-        if (!strncmp(s, RAISED_LETTERS[i].up, strlen(RAISED_LETTERS[i].up))) return i;
-    return -1;
-}
-/* what TEXT, written raised, says: `¹⁰` is `10`, `⁻¹` is `-1`, `ⁿ⁺¹` is `n + 1` */
-const char *unraised(const char *text) {
-    Text out = {0};
-    for (int at; *text; text += strlen(RAISED_LETTERS[at].up)) {
-        at = raised_at(text);
-        if (at < 0) return NULL;
-        const char *says = RAISED_LETTERS[at].says;
-        bool between = strchr("+-", *says) && out.length && out.at[out.length - 1] != '(';
-        add(&out, between ? " %s " : "%s", says);
+/* the longest sign at the start of the LENGTH letters at S, or at their end; with a NULL line, of any file */
+const Sign *sign_beside(const Line *line, const char *s, size_t length, bool before) {
+    const Sign *found = NULL;
+    for (size_t i = 0; i < signs.length; i++) {
+        const Sign *sign = signs.at[i];
+        size_t its = strlen(sign->text);
+        if (sign->before != before || its > length || strncmp(before ? s : s + length - its, sign->text, its)) continue;
+        if ((!found || its > strlen(found->text)) && (!line || seen_by(line, sign->home))) found = sign;
     }
-    return out.at;
+    return found;
 }
-/* TEXT written raised, or NULL when some letter of it has no raised form */
-const char *raised(const char *text) {
-    Text out = {0};
-    for (; *text; text++) {
-        size_t i = 0, count = sizeof RAISED_LETTERS / sizeof *RAISED_LETTERS;
-        while (i < count && *RAISED_LETTERS[i].says != *text) i++;
-        if (i == count) return NULL;
-        add(&out, "%s", RAISED_LETTERS[i].up);
+/* whether LINES say the place called NAME by the sign that is it: `ⁿ`, after `[ⁿ is N]` */
+bool said_by_sign(const List *lines, const char *name) {
+    for (size_t l = 0; l < lines->length; l++) {
+        const Line *line = lines->at[l];
+        for (size_t i = 0; i < signs.length; i++) {
+            const Sign *sign = signs.at[i];
+            if (!strcmp(sign->place, name) && strstr(line->text, sign->text) && seen_by(line, sign->home)) return true;
+        }
+        if (said_by_sign(&line->below, name)) return true;
     }
-    return out.at;
+    return false;
 }
 static bool in_word(unsigned char c) { return c == '_' || c >= 0x80 || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); }
 static bool digit(char c) { return c >= '0' && c <= '9'; }
@@ -317,6 +300,7 @@ static bool digit(char c) { return c >= '0' && c <= '9'; }
 Tokens tokens_of(const Line *line, const char *text) {
     Token found[LONGEST];
     Tokens tokens = {found, 0};
+    bool opened = false;
     for (const char *s = text; *s;) {
         if (*s == ' ' || *s == '\t') { s++; continue; }
         if (!strncmp(s, "//", 2))
@@ -324,8 +308,10 @@ Tokens tokens_of(const Line *line, const char *text) {
                                  : "a comment is not written after a line: write it over the line, with --- under it");
         const char *start = s;
         Kind kind = MARK;
+        const Sign *sign = NULL;
+        const char *end = NULL; /* of the word and the signs after it */
         Token *last = tokens.length ? &tokens.at[tokens.length - 1] : NULL;
-        bool value_before = last && (last->kind != MARK || !strcmp(last->text, ")") || !strcmp(last->text, "]"));
+        bool value_before = last && !opened && (last->kind != MARK || !strcmp(last->text, ")") || !strcmp(last->text, "]"));
         if (*s == '"') {
             s = strchr(s + 1, '"');
             if (!s) fail(line, "a text without its closing quote");
@@ -333,22 +319,29 @@ Tokens tokens_of(const Line *line, const char *text) {
         } else if (digit(*s) || (*s == '-' && digit(s[1]) && (!value_before || s[-1] == ' '))) {
             kind = NUMBER, s++;
             while (digit(*s) || (*s == '.' && digit(s[1]))) s++;
-        } else if (math_mark(s)) {
-            s += math_mark(s);
-        } else if (raised_at(s) >= 0) {
-            kind = RAISED;
-            for (int at; (at = raised_at(s)) >= 0;) s += strlen(RAISED_LETTERS[at].up);
+        } else if ((unsigned char)*s >= 0x80 && (sign = sign_beside(line, s, strlen(s), true))) {
+            kind = SIGN, s += strlen(sign->text);
         } else if (in_word(*s)) {
             kind = WORD;
-            while (!math_mark(s) && raised_at(s) < 0 && (in_word(*s) || ((*s == '\'' || *s == '-') && in_word(s[1]) && !digit(s[1])))) s++;
+            while ((in_word(*s) || ((*s == '\'' || *s == '-') && in_word(s[1]) && !digit(s[1])))) s++;
+            end = s;
+            while (s > start && (unsigned char)s[-1] >= 0x80 && (sign = sign_beside(line, start, s - start, false))) s -= strlen(sign->text);
         } else if (*s == '|') { /* `|-3|`: a sign after it is another word */
             while (*s == '|') s++;
         } else if (strchr("<>=!+-*/%&|^~", *s)) {
             while (*s && strchr("<>=!+-*/%&^~", *s) && strncmp(s, "//", 2)) s++;
         } else s++;
+        opened = kind == SIGN; /* a sign before a value: `√-1` */
         if (tokens.length == LONGEST) fail(line, "the line is too long");
         const char *word = kind == STRING ? copy(start + 1, s - start - 2) : copy(start, s - start);
-        tokens.at[tokens.length++] = (Token){kind, word, (int)(start - text), (int)(s - start)};
+        if (s > start) tokens.at[tokens.length++] = (Token){kind, word, (int)(start - text), (int)(s - start)};
+        while (s < end) { /* the signs after the word, from the left */
+            const char *to = end;
+            for (const Sign *one; (one = sign_beside(line, s, to - s, false)) && to - (ptrdiff_t)strlen(one->text) > s;) to -= strlen(one->text);
+            if (tokens.length == LONGEST) fail(line, "the line is too long");
+            tokens.at[tokens.length++] = (Token){SIGN, copy(s, to - s), (int)(s - text), (int)(to - s)};
+            s = to;
+        }
     }
     tokens.at = take((tokens.length + 1) * sizeof(Token)); /* only the room it needs, and one empty after the last */
     if (tokens.length) memcpy(tokens.at, found, tokens.length * sizeof(Token));
