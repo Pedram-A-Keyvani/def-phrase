@@ -120,7 +120,7 @@ jobs:
           cat README.txt; du -sh .; du -a . | sort -rn > ../../sizes; head -25 ../../sizes
           cp ../../../def-phrase.exe ..
           cd "$OLDPWD"
-          printf '#include <stddef.h>\n#include <stdio.h>\n#include <windows.h>\nint main(void) { return !puts("the C compiler works where it is now"); }\n' > one.c
+          printf '#include <stddef.h>\n#include <stdio.h>\n#include <windows.h>\nint main(void) { puts("the C compiler works where it is now"); return 0; }\n' > one.c
           mkdir elsewhere && cp -r pack/def-phrase/ucrt64 elsewhere
           PATH=$PWD/elsewhere/ucrt64/bin:/usr/bin gcc -static one.c -o one && ./one
       - name: Pack it
