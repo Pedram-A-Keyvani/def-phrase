@@ -1,7 +1,7 @@
 Two used files set one value differently.
 =========================================
 
-def[NAME is its name] current NAME
+def[NAME is taken as written] current NAME
     self[NAME]
 
 say current rate

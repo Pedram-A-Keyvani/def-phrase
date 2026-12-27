@@ -631,12 +631,24 @@ static bool mentioned(const List *lines, const char *name) {
     }
     return false;
 }
+/* the flag that says NAME is part of a phrase, as the library writes it: the one whose hook adds to `WORD["literal"]`; NULL when the line sees none */
+static const char *literal_flag(const Loading *loading, const Line *line, const char *name) {
+    for (size_t i = 0; i < loading->entries.length; i++) {
+        const Entry *entry = loading->entries.at[i];
+        if (strcmp(entry->kind, "flag") || !reaches(entry, line) || !entry->define || !entry->define->code || !mentioned(&entry->define->code->below, "\"literal\"")) continue;
+        Text said = {0};
+        for (int t = 0; t < entry->words.length; t++) add(&said, "%s%s", t ? " " : "", is_named(entry->words.at[t]) ? name : entry->words.at[t].text);
+        return said.at;
+    }
+    return NULL;
+}
 /* A word in capitals is an argument; one the body never uses is more likely an abbreviation. */
-static void all_used(const Word *word) {
+static void all_used(const Loading *loading, const Word *word) {
     for (int n = 0, number; n < word->takes; n++) {
         const char *name = word->names[n];
         if (is_slot(name, &number) || word->written & 1u << n || n == word->naming - 1 || mentioned(&word->line->below, name) || said_by_sign(&word->line->below, name)) continue; /* a name that gets what it gives */
-        fail(word->line, "%s is an argument, but the body never uses it. If it is part of the phrase, write [literal %s]", name, name);
+        const char *flag = literal_flag(loading, word->line, name);
+        fail(word->line, "%s is an argument, but the body never uses it%s", name, flag ? form(". If it is part of the phrase, write %s[%s]", word->language, flag) : "");
     }
 }
 
@@ -659,7 +671,7 @@ static List spliced(List lines, size_t at, List with) {
     return out;
 }
 
-/* A def-phrase word `def[A0 is its name] W... A0` that speaks of `self` is a modifier: in front of a
+/* A def-phrase word `def[A0 is taken as written] W... A0` that speaks of `self` is a modifier: in front of a
  * definition, it runs while compiling, with A0 the table of what is being made. */
 static Word *modifier_word(Program *program, const Line *line, const char *text, const char **rest) {
     for (size_t i = 0; i < program->words.length; i++) {
@@ -959,7 +971,7 @@ static const char *fact_said(const Line *line, const char *name, const char *con
     }
     return value.kind == NUMBER ? value.text : NULL;
 }
-/* `[for NAMES in [a b, c d]]`: the line once for each item, NAMES written as its words */
+/* `[for each NAMES in [a b, c d]]`: the line once for each item, NAMES written as its words */
 static void one_for_each(Hook *hook, const char *said) {
     const char *in = strstr(said, " in ");
     char *names = copy(said, in ? (size_t)(in - said) : strlen(said)), *list = in ? copy(in + 4, strlen(in + 4)) : "";
@@ -1240,7 +1252,7 @@ typedef struct { Word *word; Entry *language; Word *before; } Unwritten;
 /* what is left of a word once its phrases are known: its body, and who reads it */
 static void finish(Loading *loading, Word *word, Entry *language, Hook *hook, bool body) {
     const Line *line = word->line;
-    if (body) all_used(word), run(loading, language->body, hook);
+    if (body) all_used(loading, word), run(loading, language->body, hook);
     if (word->translated) translate_body(word, language);
     if (word->does == CCODE) c_names_apart(word);
     if (word->reads == BODY_WORDS) { /* the language `reads` names, one the language's file sees; else its own reader; else the one that reads the file's lines */

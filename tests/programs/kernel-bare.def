@@ -3,7 +3,7 @@ the resource `kernel` alone calls it kernel.
 
 kernel["rate"] is 5
 
-def[NAME is its name] current NAME
+def[NAME is taken as written] current NAME
     kernel[NAME]
 
 say current rate

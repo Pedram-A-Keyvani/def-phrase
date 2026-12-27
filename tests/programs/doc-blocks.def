@@ -1,7 +1,7 @@
-KERNEL.md: `[indented BODY]`, a word that takes the lines under it
+KERNEL.md: `[BODY is under it]`, a word that takes the lines under it
 ===============================================================
 
-machine[indented BODY] do COUNT times BODY
+machine[BODY is under it] do COUNT times BODY
     given int
         for (int64_t again = 0; again < COUNT; again++) BODY
 

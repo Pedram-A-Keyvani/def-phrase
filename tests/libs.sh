@@ -275,7 +275,7 @@ check plan-reads "reads" sh -c '{ printf "resources\n    lib/language\n    lib/c
 # the program with what is left to describe as its body
 check plan-request "ask for height
 ask for weight" "$compiler" plan "i give two inputs, one is the height and the other one is the weight, and i want you to calculate the BMI and the numbers are in SI" finder
-check plan-new-word "def[literal BMI] BMI of HEIGHT and WEIGHT
+check plan-new-word "def[BMI is a word] BMI of HEIGHT and WEIGHT
     describe how you want to calculate BMI
     --------------------------------------
 

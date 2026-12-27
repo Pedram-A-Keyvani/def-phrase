@@ -1,13 +1,13 @@
-`[literal ...]`: words in capitals that are part of the phrase
+`[... is a word]`: words in capitals that are part of the phrase
 ==============================================================
 
-def[literal HTML] VALUE as paragraph HTML
+def[HTML is a word] VALUE as paragraph HTML
     "<p>" VALUE "</p>"
 
-def[literal JSON URL] JSON from URL VALUE
+def[JSON is a word, URL is a word] JSON from URL VALUE
     "read " VALUE
 
-def[literal ID, for SIGN in [>, <]] ID SIGN of NUMBER
+def[ID is a word, for each SIGN in [>, <]] ID SIGN of NUMBER
     NUMBER SIGN 1
 
 say "hi" as paragraph HTML

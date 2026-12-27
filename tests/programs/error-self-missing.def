@@ -2,7 +2,7 @@ a name that `self` does not have
 ================================
 
 self["units"] is a new table
-def[A1 is its name] A0 A1 in meters
+def[A1 is taken as written] A0 A1 in meters
     A0 * self["units"][A1]
 say 5 yard in meters
 

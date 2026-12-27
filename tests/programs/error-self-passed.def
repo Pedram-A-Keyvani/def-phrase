@@ -1,7 +1,7 @@
 trip passes on its mile, not the km it borrowed.
 ================================================
 
-def[UNIT is its name] UNIT long
+def[UNIT is taken as written] UNIT long
     self["units"][UNIT]
 
 say mile long

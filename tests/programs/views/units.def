@@ -4,7 +4,7 @@ a library of units in self, and a word that uses them while compiling
 self["units"] is a new table
 self["units"]["km"] is 1000
 
-def[UNIT is its name] AMOUNT UNIT in meters
+def[UNIT is taken as written] AMOUNT UNIT in meters
     AMOUNT * self["units"][UNIT]
 
 def a kilometer

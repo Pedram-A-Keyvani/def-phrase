@@ -13,7 +13,7 @@ in [brackets] or a table in {braces} (as JSON writes them), or `error: MESSAGE` 
 fails. A result that says more (`like 4`, `, when ...`, `(not checked)`) is only read, not run.
 
 DIR is the library (def-phrase-lib, beside def-phrase, when left out), with a folder for each chapter. Every checked example runs in one program; one that fails runs alone.
-The example of a word only its package sees (`[own]`) runs in a program inside the package.
+The example of a word only its package sees (`[only in this chapter]`) runs in a program inside the package.
 """
 import json, os, re, shutil, subprocess, sys, tempfile
 
@@ -65,7 +65,7 @@ for root, _, names in os.walk(package):
                 continue
             said = result.group(1)
             header = next((l for l in lines[n:] if re.match(r'(def|machine)\b', l)), '')
-            own = re.match(r'\w+\[[^\]]*\bown\b', header) is not None
+            own = re.match(r'\w+\[[^\]]*\bonly in this chapter\b', header) is not None
             where = (slashed(os.path.relpath(path, package)), n + 1)
             if said.startswith('error: '):
                 examples.append(where + (found.group(1), None, said[7:], own))

@@ -23,7 +23,7 @@ The examples use a library called `lib` for everyday words such as `say`, `+` an
 | `resources` | the files whose words and entries this file can use, a line each under it (see [Resources](#resources)) |
 | `language` | a way to start a word, like `def` or `machine` |
 | `modifier` | a word written before a language, like `changes` in `changes def` (see [modifier](#modifier)) |
-| `flag` | something written in `[...]` after a language, like `def[inside ...]` |
+| `flag` | something written in `[...]` after a language, like `def[goes inside ...]` |
 | `statement` | a line of its own kind, which is not a call of a word |
 | `mistake` | a line that is often written wrong, and the message for it |
 
@@ -407,10 +407,10 @@ Who reads the word's body. VALUE is one of:
 #### `WORD["indented"]`
 
 Names of places, added with `add "NAMES" to WORD["indented"]`. An indented place takes the lines
-indented under the line, and the word's C puts them where they run. The `indented` flag sets it:
+indented under the line, and the word's C puts them where they run. The library's flag `[BODY is under it]` sets it:
 
 ```
-machine[indented BODY] do COUNT times BODY
+machine[BODY is under it] do COUNT times BODY
     given int
         for (int64_t again = 0; again < COUNT; again++) BODY
 
@@ -428,7 +428,7 @@ With two indented places, the second is in the middle of the phrase. The line en
 first one begins, and the rest of the phrase is the line after its lines, at the same indent:
 
 ```
-machine[indented THEN ELSE, decides QUESTION] check QUESTION THEN else ELSE
+machine[THEN is under it, ELSE is under it, QUESTION decides] check QUESTION THEN else ELSE
     given bool
         if (QUESTION) THEN else ELSE
 
@@ -449,10 +449,10 @@ Output: `bigger`. `THEN` is the lines under `check 2 > 1`, and `ELSE` the lines 
 
 Names of places, added with `add "NAMES" to WORD["later"]`. A place is normally worked out once,
 before the word runs. A later place is worked out where the word's C uses it, as often as the C
-says. An indented place is always later. The `later` flag sets it:
+says. An indented place is always later. The library's flag `[QUESTION is worked out later]` sets it:
 
 ```
-machine[indented BODY, later QUESTION] as long as QUESTION BODY
+machine[BODY is under it, QUESTION is worked out later] as long as QUESTION BODY
     given bool
         while (QUESTION) BODY
 
@@ -487,7 +487,7 @@ The name of a place, set with `WORD["decides"] is "NAME"`. The word runs only on
 places, and this place decides which: the first when it is true, the second when it is false. When
 its answer is known while compiling, only that place is written, and the question is not. Every
 kind is taken in it: a value that is not `true` or `false` counts as true unless it is nothing,
-`false`, 0 or empty. See `check` under [`WORD["indented"]`](#wordindented); the `decides` flag sets it.
+`false`, 0 or empty. See `check` under [`WORD["indented"]`](#wordindented); the library's flag `[QUESTION decides]` sets it.
 
 #### `WORD["ends"]`
 
@@ -495,7 +495,7 @@ kind is taken in it: a value that is not `true` or `false` counts as true unless
 value of a later place. This is how a word gives its value before its last line:
 
 ```
-machine[later VALUE, ends] stop with VALUE
+machine[VALUE is worked out later, ends the word] stop with VALUE
     given value
         END(VALUE);
 
@@ -517,7 +517,7 @@ resources
 
 Output: `none`, `one`, then `many`. The kinds of `VALUE` are kinds that `size of` gives. Such a word
 is used only in a word, and only as a step: a line of its own, or a place given `nothing`, like
-`STEP` in `STEP when QUESTION`. The `ends` flag sets it.
+`STEP` in `STEP when QUESTION`. The library's flag `[ends the word]` sets it.
 
 A line that surely ends the word ends its lines there: `stop with N when N is a whole number`, in
 the word made for a whole number, where the compiler answers the question from the kinds. The
@@ -536,7 +536,7 @@ is still called by that name.
 
 `true` or `false`. With `true`, what the word gives or changes is outside the program: a file, the clock, what a
 person types. The compiler keeps what lines said while compiling and does not run them again while nothing they
-are made of changed. Lines that run such a word run again each time. The library's flag `[outside]` sets it.
+are made of changed. Lines that run such a word run again each time. The library's flag `[can differ each time]` sets it.
 
 #### `WORD["has its name"]`
 
@@ -545,7 +545,7 @@ variable's name instead, and the variable gets what the word gives. See `changes
 [modifier](#modifier): `x becomes its name` sets `x` to `"x"`. `NAME is VALUE` works the same way,
 and so does a place that is not the first: `put twice VALUE into NAME`. A C word gets the name as a
 text, or sets the variable itself with `SET(NAME, VALUE)`, below. The library's flag
-`[NAME has its name]` sets it.
+`[NAME is set]` sets it.
 
 #### `WORD["is changed"]`
 
@@ -592,7 +592,7 @@ a line is for the language that reads it: for `def`, the name `n`, N in small le
 
 Names of places, added with `add "NAMES" to WORD["is its name"]`. Such a place takes one word, as
 it is written in the line, and the word gets it as a text: with `ITEM` added, `ITEM of TABLE` reads
-`x of point` with ITEM the text `"x"`. The library's flag `[ITEM is its name]` sets it.
+`x of point` with ITEM the text `"x"`. The library's flag `[ITEM is taken as written]` sets it.
 
 #### `WORD["inside"]`
 
@@ -603,7 +603,7 @@ is read inside the longer phrase that has one of these words:
 def COUNT boxes REST
     COUNT * 10 + REST
 
-def[inside boxes] COUNT pairs
+def[goes inside boxes] COUNT pairs
     COUNT * 2
 
 say 2 boxes 3 pairs
@@ -614,7 +614,7 @@ resources
     lib/math
 ```
 
-Output: `26`, which is `2 boxes (3 pairs)`. Without `[inside boxes]`, the line reads two ways and
+Output: `26`, which is `2 boxes (3 pairs)`. Without `[goes inside boxes]`, the line reads two ways and
 the compiler asks which.
 
 #### `WORD["one for each"]`
@@ -623,7 +623,7 @@ A text, `"NAMES in [ITEM, ITEM]"`. The word is made once for each item, with the
 that item in the phrase and the body. Several names take several words from each item:
 
 ```
-def[for UNIT SIZE in [km 1000, cm 0.01]] AMOUNT UNIT in meters
+def[for each UNIT SIZE in [km 1000, cm 0.01]] AMOUNT UNIT in meters
     AMOUNT * SIZE
 
 say 5 km in meters
@@ -645,10 +645,10 @@ and then `where`: `dl_letters(TEXT, where)`. The call goes to the same function 
 runs, so it costs nothing more. A word with one `given` line takes and gives its kinds in C, like
 `int64_t`; a word with several takes and gives values, `dl_value`, and picks its version as it does
 in a program. The word is a C function, with no indented, later or naming places and no `END`. The
-library's flag `[c NAME]` sets it:
+library's flag `[c calls it NAME]` sets it:
 
 ```
-machine[c twice] twice NUMBER
+machine[c calls it twice] twice NUMBER
     given int, gives int
         return NUMBER * 2;
 
@@ -669,7 +669,7 @@ Output: `20`.
 
 The kernel does not know it, so it is kept with the word (`facts` of a `Word`, in a reader's C) for the language
 that reads the program's lines, which decides what it means, and refuses one it does not know either. The library's
-flag `[follows rules]` sets such a fact on `otherwise RULE.`: `def`'s reader then sees that each rule over it ends
+flag `[comes after rules]` sets such a fact on `otherwise RULE.`: `def`'s reader then sees that each rule over it ends
 the word.
 
 ### A statement line's facts
@@ -743,7 +743,7 @@ With `gives YES or NO` after the kinds of a `given` line, the word gives what th
 This word works out only one of two values:
 
 ```
-machine[later YES NO, decides QUESTION] YES or else NO by QUESTION
+machine[YES is worked out later, NO is worked out later, QUESTION decides] YES or else NO by QUESTION
     given value, value, bool gives YES or NO
         if (QUESTION) GIVE(YES); else GIVE(NO);
 
@@ -765,7 +765,7 @@ Output: `working out b`, then `b`. `loud "a"` is never worked out.
 `TRY` is how a library lets a program go on after an error. The C below asks about a step:
 
 ```
-machine[later STEP] STEP it broke
+machine[STEP is worked out later] STEP it broke
     given nothing, gives bool
         GIVE(!TRY(STEP));
 
@@ -798,7 +798,7 @@ them in any language, and its reader reads them like any other word.
 `ADD` makes a list one value at a time, each worked out where the C says:
 
 ```
-machine[later MADE] COUNT tries at MADE
+machine[MADE is worked out later] COUNT tries at MADE
     given int, value, gives list
         for (int64_t n = 0; n < COUNT; n++) ADD(MADE);
 

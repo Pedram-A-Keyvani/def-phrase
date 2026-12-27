@@ -25,7 +25,7 @@ next to def A0 shouted
 a modifier in def-phrase that keeps its own count in self, from one use to the next
 -----------------------------------------------------------------------------------
 self["counted"] is 0
-def[A0 is its name] counted A0
+def[A0 is taken as written] counted A0
     self["counted"] is self["counted"] + 1
 
 counted def first thing
@@ -33,7 +33,7 @@ counted def first thing
 counted def second thing
     2
 
-def[A1 is its name] A0 A1 so far
+def[A1 is taken as written] A0 A1 so far
     self["counted"] + A0
 
 x is 1

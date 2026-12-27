@@ -3,12 +3,12 @@ a place other than the first has its name
 
 the variable named in NAME gets VALUE doubled
 ---------------------------------------------
-def[NAME has its name] put twice VALUE into NAME
+def[NAME is set] put twice VALUE into NAME
     VALUE * 2
 
 the variable named in NAME gets VALUE, set by the C itself
 ----------------------------------------------------------
-machine[NAME has its name] keep VALUE in NAME
+machine[NAME is set] keep VALUE in NAME
     given value, value
         SET(NAME, VALUE);
 

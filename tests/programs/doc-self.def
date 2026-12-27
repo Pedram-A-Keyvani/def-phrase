@@ -8,7 +8,7 @@ language def alike
         WORD["reads"] is "def"
         WORD["has its name"] is self["last word"]["has its name"]
 
-def[NAME has its name] NAME becomes its name
+def[NAME is set] NAME becomes its name
     NAME
 def alike NAME shouted
     NAME "!"

@@ -4,14 +4,14 @@ A name is any name, whatever signs a phrase has: `φβ` where `β` is a sign, `x
 def NUMBERβ
     NUMBER * 2
 
-def[ITEM is its name] ITEM within TABLE
+def[ITEM is taken as written] ITEM within TABLE
     TABLE[ITEM]
 
 A name for the whole file.
 --------------------------
 γβ is always 7
 
-def[literal X] twice X
+def[X is a word] twice X
     φβ is 21
     φβ * 2
 

@@ -3,7 +3,7 @@ Setting it in this file chooses.
 
 self["rate"] is 7
 
-def[NAME is its name] current NAME
+def[NAME is taken as written] current NAME
     self[NAME]
 
 say current rate
