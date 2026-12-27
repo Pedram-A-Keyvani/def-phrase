@@ -962,7 +962,8 @@ A file with the resource `lib/kernel as self` can read the language as a table w
   name in capitals, a place
 - in the C of a word, a place's name that C does not take is rewritten, where the C says it outside
   texts: letters, digits and `_` stay, a digit first has `_` before it, and any other character is
-  `_U` and its number, so `X₂` is `X_U2082` and `1Δβ` would be `_1_U0394_U03B2`
+  `_U` and its number, so `X₂` is `X_U2082` and `1Δβ` would be `_1_U0394_U03B2`. When another place, or the
+  C itself, has that name already, the compiler says so
 - a line of three or more `=` or of three or more `-`, and nothing else, ends a comment; `//` outside a text, and `#`
   with a space or `#` after it at the start of a line, are errors; so none of them is part of a phrase
 - in the C of a word that holds lines: `GIVE`, `ADD`, `TRY`, `END`, `SET`, `SETS` and `where`

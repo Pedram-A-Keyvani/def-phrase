@@ -600,6 +600,17 @@ static void all_used(const Word *word) {
     }
 }
 
+/* A place C cannot name is called by the numbers of its characters there (`X₂` is `X_U2082`): nothing else of the word may have that name. */
+static void c_names_apart(const Word *word) {
+    for (int n = 0; n < word->takes; n++) {
+        const char *name = word->names[n], *in_c = c_name(name);
+        if (!strcmp(name, in_c)) continue;
+        for (int m = 0; m < word->takes; m++)
+            if (m != n && !strcmp(c_name(word->names[m]), in_c)) fail(word->line, "%s and %s are both `%s` in C: call one of them something else", name, word->names[m], in_c);
+        if (mentioned(&word->line->below, in_c)) fail(word->line, "%s is `%s` in C, and the C of this word has that name already: call one of them something else", name, in_c);
+    }
+}
+
 static List spliced(List lines, size_t at, List with) {
     List out = {0};
     for (size_t i = 0; i < at; i++) push(&out, lines.at[i]);
@@ -1170,6 +1181,7 @@ static void finish(Loading *loading, Word *word, Entry *language, Hook *hook, bo
     const Line *line = word->line;
     if (body) all_used(word), run(loading, language->body, hook);
     if (word->translated) translate_body(word, language);
+    if (word->does == CCODE) c_names_apart(word);
     if (word->reads == BODY_WORDS) { /* the language `reads` names, one the language's file sees; else its own reader; else the one that reads the file's lines */
         Entry *reader = word->reader ? NULL : language->read ? language : reader_of(loading, line->source), *unseen = NULL;
         Line from = {0};

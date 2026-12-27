@@ -166,6 +166,7 @@ void list_words(Program *program, bool tabbed);
 Program *load_all(void);
 _Noreturn void no_reader(const Line *line); /* the line's file uses no language that reads its lines: which resource it needs */
 const char *c_compiler(void); /* main.c: CC, else gcc, else cc */ /* every library of every package, to say which one a line wants */
+const char *c_name(const char *name); /* emit.c: NAME as a name C takes: `X₂` is `X_U2082` */
 const char *place_text(const Word *word, Token slot); /* a place as its word's phrase says it: `NUMBER`, or `ⁿ` where it is written raised */
 const char *phrase_text(const Word *word, size_t k); /* the k-th phrase of a word, as written */
 
