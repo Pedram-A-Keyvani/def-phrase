@@ -164,7 +164,7 @@ A package is a folder with a `package.txt`, in a git repository. A version is a 
 
 ```
 start my-app.def
-needs github.com/Pedram-A-Keyvani/def-phrase-lib v0.51.0 as lib
+needs github.com/Pedram-A-Keyvani/def-phrase-lib v0.53.0 as lib
 ```
 
 - `start FILE` is the file the app begins in. A package without it is a library.
@@ -207,3 +207,8 @@ needs github.com/Pedram-A-Keyvani/def-phrase-lib v0.51.0 as lib
 - Kinds are not followed into lists and tables.
 - Packages have no `update` or `tidy` command.
 - Capital letters: `in upper case` and `in lower case` change English letters only.
+
+## License
+
+[MIT](LICENSE). An app you build has parts of def-phrase in it, and of the packages it uses: the license asks that their notice goes with the app.
+The Windows download also has a C compiler, gcc, with licenses of its own, in `ucrt64/share/licenses`.
