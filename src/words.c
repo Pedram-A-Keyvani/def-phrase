@@ -829,11 +829,26 @@ static Entry *entry_named(Loading *loading, const char *kind, const char *name) 
     }
     return NULL;
 }
+/* every phrase there is, spelled once, with its word */
+typedef struct { const char *said; Word *word; } Spelled;
+static List spelled(const Program *program) {
+    List all = {0};
+    for (size_t i = 0; i < program->words.length; i++) {
+        Word *word = program->words.at[i];
+        for (size_t k = 0; k < word->patterns.length; k++) {
+            Spelled *one = take(sizeof *one);
+            *one = (Spelled){phrase_of(word, word->patterns.at[k]), word};
+            push(&all, one);
+        }
+    }
+    return all;
+}
 /* takes back what was told: the kernel's sections change the language, the rest is kept */
 static void take_back(Loading *loading, const Line *where, const char *given, Word *definition) {
     Program *program = loading->program;
     Text data = {0};
     add(&data, "%s", "");
+    List phrases = {0}; /* of Spelled, once one is asked for */
     const char *section = "", *name = "", *field = "";
     for (const char *at = program->told; *at;) {
         const char *end = strchr(at, '\n');
@@ -857,13 +872,12 @@ static void take_back(Loading *loading, const Line *where, const char *given, Wo
         if (!strcmp(section, "words") && depth == 1) name = key;
         if (!strcmp(section, "words") && depth == 2) {
             bool found = false;
-            for (size_t i = 0; i < program->words.length; i++) {
-                Word *word = program->words.at[i];
-                for (size_t k = 0; k < word->patterns.length; k++)
-                    if (!strcmp(phrase_of(word, word->patterns.at[k]), name)) {
-                        if (!strcmp(key, "has its name") && *value && !place_called(word, value)) fail(where, "`%s` has no place %s", name, value);
-                        change(program, where->source, word, key, value), found = true;
-                    }
+            if (!phrases.length) phrases = spelled(program);
+            for (size_t i = 0; i < phrases.length; i++) {
+                const Spelled *one = phrases.at[i];
+                if (strcmp(one->said, name)) continue;
+                if (!strcmp(key, "has its name") && *value && !place_called(one->word, value)) fail(where, "`%s` has no place %s", name, value);
+                change(program, where->source, one->word, key, value), found = true;
             }
             if (!found) fail(where, "there is no word `%s`", name);
         }

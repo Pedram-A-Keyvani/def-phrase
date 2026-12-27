@@ -134,6 +134,7 @@ typedef struct {
     unsigned asks;   /* ASKS_KIND: yes when A0 is one of these kinds */
     char adds;       /* `answers +` or `answers -`: for two whole numbers, C's + or - with a check */
     int number;
+    int c_number;    /* what its C is called by, `word12_0`: counted among the words in C alone, so a new def changes no other C */
     struct Body *body; /* for TREE */
     List headers;  /* of Line: where each phrase is written */
     bool used_while_compiling; /* by lines run while compiling, which `def-phrase check` cannot see */
@@ -151,6 +152,7 @@ typedef struct Program {
     List mistakes; /* of Mistake: how lines are written wrong, as the libraries declare */
     List declared; /* of Declared: every entry, to say which file a line wants */
     bool reached_only; /* run while compiling: read only the bodies the lines come to */
+    const Line *counted_from; /* and its file's lines are counted from this one, so that lines added above it change nothing */
     long version;      /* counts words made and changed */
     List globals;      /* of Global */
     struct Source *top; /* the file that was asked for */
@@ -326,6 +328,7 @@ const char *app_folder(const char *file); /* words.c: where an app's package.txt
 const char *start_of(const char *folder); /* get.c: the file a package starts in, from its `start` line, or NULL */
 const char *use_name(const char *from, const char *path); /* words.c: what a file at `from` writes to use the file `path` */
 bool build_c(const char *c, const char *out, const char *flags); /* main.c */
+const char *kept_program(const char *kind, size_t most, const char *c, const char *flags, const Line *where, const char *wrong); /* main.c */
 #define HASH 14695981039346656037ull
 unsigned long long hash_of(const char *text, unsigned long long hash); /* hooks.c */
 const char *cache_folder(void);

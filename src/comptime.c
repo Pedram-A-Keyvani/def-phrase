@@ -29,13 +29,15 @@ static _Noreturn void stopped(const Line *where, const char *said) {
     const char *file = said;
     for (const char *c = said; c < line; c++)
         if (*c == '/') file = c + 1;
-    fail(where, "%.*s (%.*s:%.*s, run while compiling)", (int)(end - why - 2), why + 2, (int)(line - file), file, (int)(why - line - 7), line + 7);
+    int number = atoi(line + 7); /* counted from WHERE in its own file, see `counted_from` */
+    if (!strncmp(said, where->file, line - said) && !where->file[line - said]) number += where->number;
+    fail(where, "%.*s (%.*s:%d, run while compiling)", (int)(end - why - 2), why + 2, (int)(line - file), file, number);
 }
 static const char *run_lines(void *given) {
     const Running *r = given;
     Program *program = r->program;
     program->main = r->lines;
-    program->reached_only = true;
+    program->reached_only = true, program->counted_from = r->where;
     program->made = (List){0};
     for (size_t i = 0; i < program->words.length; i++) ((Word *)program->words.at[i])->body = NULL;
     const char *c = translate(program);
@@ -51,11 +53,13 @@ static const char *run_lines(void *given) {
     size_t length;
     const char *kept = form("%s/run-%016llx", cache_folder(), hash), *result = outside ? NULL : bytes_of(kept, &length);
     if (!result) {
-        const char *file = program_file(own(kept)), *output = form("%s.out", file), *state = form("%s.state", file), *told = form("%s.told", file), *errors = form("%s.errors", file);
-        if (!build_c(c, file, "-O0")) fail(r->where, "this does not compile while compiling");
+        const char *file = own(kept), *output = form("%s.out", file), *state = form("%s.state", file), *told = form("%s.told", file), *errors = form("%s.errors", file);
+        /* kept apart from what it says: with one word more in the program, the same lines are run again, not built again */
+        const char *wrong_c = "this does not compile while compiling", *ready = kept_program("line", 60, c, "-O0", r->where, wrong_c), *mine = ready ? NULL : program_file(file);
+        if (mine && !build_c(c, mine, "-O0")) fail(r->where, "%s", wrong_c);
         write_whole(state, r->state, strlen(r->state));
         List run = {0};
-        push(&run, (void *)file);
+        push(&run, (void *)(ready ? ready : mine));
         const char *counting = getenv("DEF_PHRASE_COUNT_OBJECTS"); /* asked of the app, not of this */
         if (counting) counting = copy(counting, strlen(counting));
         environment("DEF_PHRASE_COUNT_OBJECTS", NULL);
@@ -65,7 +69,8 @@ static const char *run_lines(void *given) {
         environment("DEF_PHRASE_COUNT_OBJECTS", counting);
         result = form("%s%c%s", contents(output), BETWEEN, contents(told));
         const char *wrong = contents(errors);
-        remove(file), remove(output), remove(state), remove(told), remove(errors);
+        if (mine) remove(mine);
+        remove(output), remove(state), remove(told), remove(errors);
         if (status) stopped(r->where, wrong);
         fputs(wrong, stderr);
         if (!outside) write_once(kept, result, strlen(result));

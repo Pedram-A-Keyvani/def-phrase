@@ -100,23 +100,24 @@ bool build_c(const char *c, const char *out, const char *flags) {
     if (!getenv("DEF_PHRASE_KEEP_C")) remove(source);
     return !status;
 }
-/* The app `run` builds, kept under a name made of its C and what it is built with, so running
- * it again unchanged starts at once. The 20 run last are kept. NULL when it cannot be kept. */
-#define KEPT_APPS 20
-static const char *kept_app(const char *c, const char *flags) {
+/* A program built from C to be run here, kept under a name made of its C and what it is built with, so running it
+ * again unchanged starts at once. Of each KIND, the MOST run last are kept. NULL when it cannot be kept; when it does
+ * not compile, WRONG is said of the line WHERE. */
+const char *kept_program(const char *kind, size_t most, const char *c, const char *flags, const Line *where, const char *wrong) {
     if (getenv("DEF_PHRASE_KEEP_C")) return NULL; /* the C is asked for: build it where it can be seen */
-    const char *folder = cache_folder(), *app = program_file(form("%s/app-%016llx", folder, hash_of(c, made_with(flags))));
+    const char *folder = cache_folder(), *app = program_file(form("%s/%s-%016llx", folder, kind, hash_of(c, made_with(flags))));
     if (access(folder, W_OK)) return NULL;
     if (is_there(app)) { used_now(app); return app; } /* used now: kept longest */
     const char *temporary = own(app);
-    if (!build_c(c, temporary, flags)) { remove(temporary); fail(NULL, "%s could not compile the program%s", c_compiler(), needs_make()); }
+    if (!build_c(c, temporary, flags)) { remove(temporary); fail(where, "%s", wrong); }
     if (!kept_as(temporary, app)) return NULL;
-    List names = names_in(folder), apps = {0}; /* the apps run longest ago go */
+    const char *start = form("%s-", kind);
+    List names = names_in(folder), apps = {0}; /* those run longest ago go */
     for (size_t i = 0; i < names.length; i++) {
         const char *name = names.at[i], *whole = program_file(copy(name, strcspn(name, "."))); /* not one being made */
-        if (!strncmp(name, "app-", 4) && !strcmp(name, whole)) push(&apps, form("%s/%s", folder, name));
+        if (!strncmp(name, start, strlen(start)) && !strcmp(name, whole)) push(&apps, form("%s/%s", folder, name));
     }
-    while (apps.length > KEPT_APPS) {
+    while (apps.length > most) {
         size_t oldest = 0;
         struct stat a, b;
         for (size_t i = 1; i < apps.length; i++)
@@ -221,7 +222,7 @@ int main(int count, char **arguments) {
         if (!build_c(c, out, getenv("DEF_PHRASE_CFLAGS"))) fail(NULL, "%s could not compile the program%s", c_compiler(), needs_make());
         return 0;
     }
-    const char *kept = kept_app(c, getenv("DEF_PHRASE_CFLAGS"));
+    const char *kept = kept_program("app", 20, c, getenv("DEF_PHRASE_CFLAGS"), NULL, form("%s could not compile the program%s", c_compiler(), needs_make()));
     if (kept) {
         List run = {0};
         push(&run, (void *)kept);

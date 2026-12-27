@@ -117,18 +117,18 @@ void push(List *list, void *item) {
     list->at[list->length++] = item;
 }
 static void add_list(Text *text, const char *format, va_list rest) {
+    if (!text->room) text->at = grown(NULL, 0, 64, 1), text->room = 64;
     va_list again;
     va_copy(again, rest);
-    int needed = vsnprintf(NULL, 0, format, again);
+    size_t left = text->room - text->length;
+    int needed = vsnprintf(text->at + text->length, left, format, again); /* most of what is added fits */
     va_end(again);
     if (needed < 0) out_of_memory();
-    if (text->length + needed + 1 > text->room) {
-        size_t room = text->room ? text->room : 64;
-        while (room < text->length + needed + 1) room *= 2;
-        text->at = grown(text->at, text->length, room, 1);
-        text->room = room;
+    if ((size_t)needed >= left) {
+        while (text->room < text->length + needed + 1) text->room *= 2;
+        text->at = grown(text->at, text->length, text->room, 1);
+        vsnprintf(text->at + text->length, needed + 1, format, rest);
     }
-    vsnprintf(text->at + text->length, needed + 1, format, rest);
     text->length += needed;
 }
 void add(Text *text, const char *format, ...) { va_list rest; va_start(rest, format); add_list(text, format, rest); va_end(rest); }

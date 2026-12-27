@@ -2,6 +2,7 @@
  * plain C one; anything else is a dl_value. A function borrows what it is given, and
  * what it gives is the caller's. */
 #include "inside.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
@@ -37,15 +38,15 @@ static const char *as(Value value, Kinds to) {
 }
 
 static const char *quoted(const char *text) {
-    Text out = {0};
-    add(&out, "\"");
+    char *out = take(4 * strlen(text) + 3), *end = out; /* a letter takes four at most: `\303` */
+    *end++ = '"';
     for (const unsigned char *s = (const unsigned char *)text; *s; s++) {
-        if (*s == '"' || *s == '\\') add(&out, "\\%c", *s);
-        else if (*s < 32 || *s >= 127 || *s == '?') add(&out, "\\%03o", *s);
-        else add(&out, "%c", *s);
+        if (*s == '"' || *s == '\\') *end++ = '\\', *end++ = *s;
+        else if (*s < 32 || *s >= 127 || *s == '?') end += sprintf(end, "\\%03o", *s);
+        else *end++ = *s;
     }
-    add(&out, "\"");
-    return out.at;
+    *end++ = '"', *end = 0;
+    return out;
 }
 static bool in_library(Writer *w, const char *file) { (void)w; return in_package(file); }
 static const char *site(Writer *w) {
@@ -53,7 +54,9 @@ static const char *site(Writer *w) {
     int n = w->site++;
     bool library = in_library(w, w->line->file);
     const char *read = library ? NULL : w->program->shown ? w->program->shown(w->program, w->line, w->root) : NULL;
-    add(&w->fixed, "static const dl_site site%d = {%s, %d, %s, %d, %s};\n", n, quoted(w->line->file), w->line->number, quoted(w->line->text), library, read ? quoted(read) : "0");
+    const Line *from = w->program->counted_from;
+    int number = w->line->number - (from && from->source == w->line->source ? from->number : 0);
+    add(&w->fixed, "static const dl_site site%d = {%s, %d, %s, %d, %s};\n", n, quoted(w->line->file), number, quoted(w->line->text), library, read ? quoted(read) : "0");
     return form("&site%d", n);
 }
 /* Under a TRY, what the C holds is in the frame too, for as long as it holds it: an error lets go
@@ -392,7 +395,7 @@ static Value native_call(Writer *w, Node *node, Value *values, Kinds result) {
     add(&passed, "%s", site(w));
     if (k < 0 || !certain) {
         for (int n = 0; n < word->takes; n++) add(&passed, ", %s", word->keeps & 1u << n ? kept(w, &values[n], ANY) : box(values[n].name, values[n].kinds));
-        Value got = fresh(w, ANY, form("word%d(%s)", word->number, passed.at));
+        Value got = fresh(w, ANY, form("word%d(%s)", word->c_number, passed.at));
         if (!plain(result)) return (Value){got.name, true, result, 0};
         return fresh(w, result, as(got, result));
     }
@@ -409,7 +412,7 @@ static Value native_call(Writer *w, Node *node, Value *values, Kinds result) {
         else if (plain(wanted)) add(&passed, ", %s", as(values[n], wanted));
         else add(&passed, ", %s.as.%s", same_tag(values[n].kinds, wanted) ? values[n].name : form("dl_sure(%s, %s)", values[n].name, tag_of(wanted)), field(wanted));
     }
-    const char *made = form("word%d_%d(%s)", word->number, k, passed.at);
+    const char *made = form("word%d_%d(%s)", word->c_number, k, passed.at);
     if (!version->gives) {
         add(&w->out, "%s;\n", made);
         return (Value){"dl_nothing()", false, NOTHING, 0};
@@ -1045,13 +1048,13 @@ static void native(Writer *w, Word *word) {
     for (size_t k = 0; k < word->versions.length; k++) {
         Version *v = word->versions.at[k];
         if (*written_out(v)) picker = written_out(v);
-        add(&w->out, "%s%s %s word%d_%zu(const dl_site *where", inlined(word), written_out(v), v->gives ? type(v->gives) : "void", word->number, k);
+        add(&w->out, "%s%s %s word%d_%zu(const dl_site *where", inlined(word), written_out(v), v->gives ? type(v->gives) : "void", word->c_number, k);
         for (int n = 0; n < word->takes; n++) add(&w->out, ", %s %s", type(v->given[n]), c_name(word->names[n]));
         add(&w->out, ") {\n(void)where;\n#line %d %s\n", v->line->number + 1, quoted(v->line->file));
         raw_named(&w->out, &v->line->below, word);
         add(&w->out, "}\n");
     }
-    add(&w->out, "static inline%s dl_value word%d(const dl_site *where", picker, word->number);
+    add(&w->out, "static inline%s dl_value word%d(const dl_site *where", picker, word->c_number);
     for (int n = 0; n < word->takes; n++) add(&w->out, ", dl_value a%d", n);
     add(&w->out, ") {\n(void)where;\n");
     bool open = true;
@@ -1066,7 +1069,7 @@ static void native(Writer *w, Word *word) {
         }
         open = test.length != 0;
         if (open) add(&w->out, "if (%s) ", test.at);
-        const char *call = form("word%d_%zu(%s)", word->number, k, passed.at);
+        const char *call = form("word%d_%zu(%s)", word->c_number, k, passed.at);
         if (v->gives) add(&w->out, "return %s;\n", boxed(v->gives, call));
         else add(&w->out, "{ %s; return dl_nothing(); }\n", call);
     }
@@ -1087,17 +1090,22 @@ static void c_named(Text *out, const Word *word) {
     if (!word->c_name) return;
     if (word->does != CCODE || in_place_word(word)) fail(word->line, "a word with a C name is a C function: no indented, later or naming places, and no END");
     const Version *v = word->versions.length == 1 ? word->versions.at[0] : NULL;
-    if (v) add(out, "static %s word%d_0(const dl_site *where", v->gives ? type(v->gives) : "void", word->number);
-    else add(out, "static inline dl_value word%d(const dl_site *where", word->number);
+    if (v) add(out, "static %s word%d_0(const dl_site *where", v->gives ? type(v->gives) : "void", word->c_number);
+    else add(out, "static inline dl_value word%d(const dl_site *where", word->c_number);
     for (int n = 0; n < word->takes; n++) add(out, ", %s", v ? type(v->given[n]) : "dl_value");
     add(out, ");\n#define %s(", word->c_name);
     for (int n = 0; n < word->takes; n++) add(out, "a%d, ", n);
-    add(out, "where) word%d%s(where", word->number, v ? "_0" : "");
+    add(out, "where) word%d%s(where", word->c_number, v ? "_0" : "");
     for (int n = 0; n < word->takes; n++) add(out, ", a%d", n);
     add(out, ")\n");
 }
 
 char *translate(Program *program) {
+    int c_words = 0;
+    for (size_t i = 0; i < program->words.length; i++) {
+        Word *word = program->words.at[i];
+        if (word->does == CCODE) word->c_number = c_words++;
+    }
     Writer w = {.program = program, .types = work_out(program)};
     Text head = {0};
     add(&head, "#include \"dl.h\"\n");
