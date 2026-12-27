@@ -96,18 +96,20 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           pacman -Sy --noconfirm --needed make mingw-w64-ucrt-x86_64-gcc
-          make package VERSION="$VERSION" LDFLAGS=-static
-      # def-phrase finds it in the folder `c` beside itself. All that MSYS2 says gcc needs, less what only C++ and people read
+          make package VERSION="$VERSION" LDFLAGS=-static BESIDE=ucrt64/bin
+      # All that MSYS2 says gcc needs, less what only C++, people and those who build gcc read. Its folder keeps its name: gcc
+      # finds its files from where it is by that name
       - name: The C compiler that goes with it
         shell: C:\msys64\usr\bin\bash.exe -leo pipefail {0}
         run: |
           root=$PWD/root
           mkdir -p "$root/var/lib/pacman" pack/def-phrase
           pacman -Sy --root "$root" --noconfirm mingw-w64-ucrt-x86_64-gcc
-          mv root/ucrt64 pack/def-phrase/c
-          cd pack/def-phrase/c
+          mv root/ucrt64 pack/def-phrase
+          cd pack/def-phrase/ucrt64
           rm -rf share/man share/info share/doc share/locale include/c++
-          rm -rf lib/python* lib/gcc/*/*/plugin
+          rm -rf lib/python* lib/gcc/*/*/plugin share/zoneinfo include/isl
+          rm -f include/*.idl include/gmp*.h include/mpc.h include/mpfr.h include/mpf2mpfr.h lib/libisl* lib/libgmp* lib/libmpc* lib/libmpfr*
           rm -f bin/*++*.exe lib/gcc/*/*/cc1plus.exe
           find lib \( -name 'libstdc++*' -o -name 'libsupc++*' \) -delete
           {
@@ -117,6 +119,10 @@ jobs:
           } > README.txt
           cat README.txt; du -sh .; du -a . | sort -rn > ../../sizes; head -25 ../../sizes
           cp ../../../def-phrase.exe ..
+          cd "$OLDPWD"
+          printf '#include <stddef.h>\n#include <stdio.h>\n#include <windows.h>\nint main(void) { return !puts("the C compiler works where it is now"); }\n' > one.c
+          mkdir elsewhere && cp -r pack/def-phrase/ucrt64 elsewhere
+          PATH=$PWD/elsewhere/ucrt64/bin:/usr/bin gcc -static one.c -o one && ./one
       - name: Pack it
         shell: pwsh
         working-directory: pack
@@ -188,10 +194,10 @@ jobs:
       - run: touch def-phrase-lib/find.index
       - name: Install it here, and try it
         if: ${{ !matrix.image }}
-        run: sh -c "$TRY"
-      - name: A new terminal finds it
+        run: PATH=/usr/bin:/bin:/usr/sbin:/sbin sh -c "$TRY" # GitHub's PATH has ~/.local/bin already
+      - name: A new terminal finds it # which on a Mac is a login shell
         if: ${{ !matrix.image }}
-        run: PATH=/usr/bin:/bin "${SHELL:-/bin/bash}" -lic 'command -v def-phrase && def-phrase --version'
+        run: PATH=/usr/bin:/bin "${SHELL:-/bin/bash}" ${{ matrix.name == 'mac' && '-lic' || '-ic' }} 'command -v def-phrase && def-phrase --version'
       - name: Install it there, and try it
         if: ${{ matrix.image }}
         run: docker run --rm -v "$PWD:/w" -w /w "${{ matrix.image }}" sh -c "(${{ matrix.ready }}) && $TRY"

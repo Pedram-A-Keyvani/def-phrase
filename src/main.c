@@ -6,13 +6,17 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-/* A C compiler may come with this one: in the folder `c` beside it, as in the download for Windows. It is taken before any
- * other, as they were tried together, unless CC says which. Its programs find what they need in PATH. */
+/* A C compiler may come with this one, in a folder beside it: the download for Windows has one, and `make package` was told
+ * where its programs are (BESIDE). It is taken before any other, as they were tried together, unless CC says which. Its
+ * programs find what they need in PATH. */
+#ifndef BESIDE
+#define BESIDE ""
+#endif
 static void with_its_c_compiler(const char *itself) {
     const char *set = getenv("CC");
     const char *me = found_program(itself), *file = real_path(me ? me : program_file(itself));
-    if ((set && *set) || !file || !strrchr(file, '/')) return;
-    const char *folder = form("%.*s/c/bin", (int)(strrchr(file, '/') - file), file), *compiler = program_file(form("%s/gcc", folder));
+    if (!*BESIDE || (set && *set) || !file || !strrchr(file, '/')) return;
+    const char *folder = form("%.*s/%s", (int)(strrchr(file, '/') - file), file, BESIDE), *compiler = program_file(form("%s/gcc", folder));
     if (!is_there(compiler)) return;
     environment("CC", compiler);
     first_in_path(folder);

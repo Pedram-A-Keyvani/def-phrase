@@ -24,11 +24,11 @@ else
 OWN = $(OBJECTS:%=build/%.o)
 endif
 # tells what one compiler keeps from what another does
-BUILD = $(shell { cat $(SOURCES) $(CARRIED) .version; echo '$(CC) $(CFLAGS) $(PACKAGE)'; } | cksum)
+BUILD = $(shell { cat $(SOURCES) $(CARRIED) .version; echo '$(CC) $(CFLAGS) $(PACKAGE) $(BESIDE)'; } | cksum)
 
 def-phrase: $(SOURCES) src/pack.c $(CARRIED) .version
 	mkdir -p build
-	cd build && $(CC) $(CFLAGS) -DDEF_PHRASE_VERSION='"$(VERSION)"' -DOBJECTS='"$(OBJECTS)"' -DBUILD='"$(BUILD)"' -c $(SOURCES:%=../%)
+	cd build && $(CC) $(CFLAGS) -DDEF_PHRASE_VERSION='"$(VERSION)"' -DOBJECTS='"$(OBJECTS)"' -DBUILD='"$(BUILD)"' $(if $(BESIDE),-DBESIDE='"$(BESIDE)"') -c $(SOURCES:%=../%)
 	$(CC) $(CFLAGS) src/pack.c -o build/pack
 	build/pack $(foreach file,$(sort $(CARRIED) $(OWN)),$(file)=$(file)) > build/carried.c
 	$(CC) $(LDFLAGS) $(OBJECTS:%=build/%.o) build/plain.o build/carried.c -o $@
@@ -40,7 +40,8 @@ FORCE:
 
 # `def-phrase` as a command: a link to this folder's, so that building it again is enough
 BIN ?= $(HOME)/.local/bin
-# the compiler as a file to download: `make package` makes `def-phrase`, which works on other computers like this one
+# the compiler as a file to download: `make package` makes `def-phrase`, which works on other computers like this one.
+# A C compiler may go with it: BESIDE=FOLDER says where its programs are, from the folder of `def-phrase`
 package:
 	rm -f def-phrase
 	$(MAKE) PACKAGE=yes def-phrase
