@@ -246,6 +246,9 @@ check problems-rewrites-none '"rewrites": []' "$compiler" problems --json finder
 # value named, a line indented under another a part of it; the lines say what they do, so only a step no
 # phrase says is left as a comment
 check plan-step "bmi is weight / height squared" "$compiler" plan "ask for the height and the weight. the bmi is the weight divided by the height squared" finder
+check plan-tried-lines "say total" sh -c '"$0" plan "set total to 0
+repeat 3 times, add 5 to the total
+say the total" finder | grep "^say"' "$compiler"
 check plan-them "say the largest of numbers" "$compiler" plan "ask for a list of numbers. say the largest of them" finder
 check plan-under "    say count * 2" "$compiler" plan "for each count in 1 to 10
     say the count times 2" finder

@@ -55,6 +55,7 @@ Before a word joins the language, or a line joins a program:
 - **Ask them what happens next.** Is it what the program does?
 - **Take a line out.** If the story is still whole, the line was there for the machine.
 - **Look for a second meaning.** If there is one, say it another way.
+- **Look for a second phrase.** If one says it already, use that one: one meaning has one phrase.
 
 ## What we do not promise
 

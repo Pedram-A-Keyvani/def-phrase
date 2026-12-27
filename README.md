@@ -10,12 +10,12 @@ Sharing a pizza, told as it happens.
 
 The slices each of PEOPLE gets of SLICES.
 -----------------------------------------
-def share of SLICES for PEOPLE
+def the share of SLICES for PEOPLE
     give up because "nobody came" when PEOPLE = 0
-    SLICES / PEOPLE
+    SLICES ÷ PEOPLE
 
 for each guests in [4, 0]
-    slices is share of 8 for guests
+    slices is the share of 8 for guests
     it did not work?
         say "I ate alone, because " the reason
         slices is 8
@@ -29,7 +29,7 @@ resources
     lib/lists
     lib/joined
     lib/comparison
-    lib/math
+    lib/formulas
 ```
 
 It says `Slices for each: 2`, then `I ate alone, because nobody came`, then `Slices for each: 8`.
@@ -220,6 +220,10 @@ chapter, which `def-phrase index --write PROGRAM` writes ([the format](https://g
 | Page | About |
 |---|---|
 | [MANIFESTO.md](MANIFESTO.md) | what the language is for, and how a word or a line is judged |
+| [GUIDE.md](https://github.com/Pedram-A-Keyvani/def-phrase-sample/blob/main/GUIDE.md) | how an app is written, step by step |
+| [CARD.md](https://github.com/Pedram-A-Keyvani/def-phrase-sample/blob/main/CARD.md) | the language on one page |
+| [def-phrase-lib](https://github.com/Pedram-A-Keyvani/def-phrase-lib#readme) | the chapters of words, and what each gives |
+| [READING.md](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/READING.md) | how a line is read and grouped, in full |
 | [KERNEL.md](KERNEL.md) | the kernel's words, and how to add words or a whole language |
 
 ## Working on the kernel
