@@ -51,17 +51,38 @@ make -C def-phrase install
 
 This puts `def-phrase` in `~/.local/bin`. `make -C def-phrase uninstall` removes it.
 
-On a Mac, run `xcode-select --install` first: it installs `git`, `make` and the C compiler. If the
-command `def-phrase` is then not found, `~/.local/bin` is not on your PATH: add it, and open a new terminal.
-
-```console
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
-```
-
-On Windows, follow [the steps below](#on-windows) instead.
+On a Mac, follow [these steps](#on-a-mac) instead, and on Windows, [these](#on-windows).
 
 In Termux, run `pkg install git make clang` first, and keep your folders in Termux's home (`~`),
 not in shared storage: Android runs no program from there.
+
+### On a Mac
+
+1. Open **Terminal**, and install Apple's command line tools: `git`, `make` and the C compiler. A window asks; choose
+   **Install**, and wait until it is done.
+
+   ```console
+   xcode-select --install
+   ```
+
+2. Get def-phrase and build it, one line at a time:
+
+   ```console
+   git clone https://github.com/Pedram-A-Keyvani/def-phrase.git
+   make -C def-phrase install
+   ```
+
+3. Put `~/.local/bin`, where it is now, on your PATH:
+
+   ```console
+   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+   ```
+
+4. Open a new Terminal window: `def-phrase --version` says the version. Keep the folder you cloned: the command is a
+   link to it.
+
+For VS Code, install [the extension](https://github.com/Pedram-A-Keyvani/def-phrase-editor#install), and quit and open VS Code
+again if it was open. For a newer def-phrase, run `git -C def-phrase pull` and `make -C def-phrase`.
 
 ### On Windows
 
