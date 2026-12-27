@@ -3,7 +3,7 @@ a loop without lines under it
 repeat 3 times
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/math

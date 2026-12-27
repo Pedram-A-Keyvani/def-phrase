@@ -4,6 +4,6 @@ a word written with brackets around its values, as in another language
 say area(16)
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/math

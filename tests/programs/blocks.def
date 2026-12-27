@@ -12,7 +12,7 @@ for each w in words of "  one two   three "
     say w
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/math

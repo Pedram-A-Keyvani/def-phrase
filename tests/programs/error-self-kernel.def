@@ -4,5 +4,5 @@
 self["units"] is a new table
 
 resources
-    lib/languages/def
+    lib/language
     lib/console

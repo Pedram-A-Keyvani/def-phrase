@@ -16,7 +16,7 @@ held what is noted
 say what is noted
 
 resources
-    lib/languages/def
+    lib/language
     lib/kernel as self
     lib/console
     lib/files

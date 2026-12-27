@@ -16,8 +16,7 @@ say ID > of 5
 say ID < of 5
 
 resources
-    lib/flags
-    lib/languages/def
+    lib/language
     lib/console
     lib/joined
     lib/comparison

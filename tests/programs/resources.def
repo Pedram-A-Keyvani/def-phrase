@@ -1,9 +1,8 @@
 The word `use` is free for a program, and a name may be `resources`.
 ====================================================================
 resources
-    lib/languages/def
+    lib/language
     lib/console
-
 use the hammer
 resources is 3
 say resources

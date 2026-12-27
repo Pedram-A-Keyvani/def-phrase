@@ -36,8 +36,8 @@ resources
 
 | Line | Brings in |
 |---|---|
-| `lib/math` | the file `math.def` of the package `lib`; a folder's name brings in every file in it |
-| `server` | the file `server.def` beside this one, or at the top of its package |
+| `lib/math` | the chapter `math` of the book the app calls `lib` (`lib from ADDRESS` in its package.txt): every file in it |
+| `server` | the chapter `server`, a folder at the top of the app, or the file `server.def` beside this one |
 | `lib/kernel as self` | the kernel, under the name `self` |
 | `total from counter` | the name `total` that `counter` shares; `total as visits from counter` calls it `visits` here |
 
@@ -95,7 +95,7 @@ recipe double NUMBER
 say double 21
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/math
 ```
@@ -112,8 +112,7 @@ machine square NUMBER
 say square 7
 
 resources
-    lib/languages/def
-    lib/languages/machine
+    lib/language
     lib/console
 ```
 
@@ -138,8 +137,7 @@ put row last in all
 say all
 
 resources
-    lib/languages/def
-    lib/languages/machine
+    lib/language
     lib/forms
     lib/console
 ```
@@ -171,8 +169,7 @@ say count of words in words of "a b c"
 say words of "a b c"
 
 resources
-    lib/languages/def
-    lib/languages/machine
+    lib/language
     lib/console
     lib/text
 ```
@@ -208,8 +205,7 @@ say first of [7, 8]
 say first of ["a", 1]
 
 resources
-    lib/languages/def
-    lib/languages/machine
+    lib/language
     lib/console
 ```
 
@@ -234,7 +230,7 @@ x becomes its name
 say x
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
 ```
@@ -257,7 +253,7 @@ def[keep KM] AMOUNT KM in meters
 say 5 KM in meters
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/math
 ```
@@ -285,8 +281,7 @@ machine cube of NUMBER
 say cube of 3
 
 resources
-    lib/languages/def
-    lib/languages/machine
+    lib/language
     lib/console
 ```
 
@@ -307,7 +302,7 @@ mistake echo WORDS
 echo 5
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
 ```
 
@@ -414,10 +409,8 @@ do 2 times
     say "hi"
 
 resources
-    lib/languages/def
-    lib/languages/machine
+    lib/language
     lib/console
-    lib/flags
 ```
 
 Output: `hi`, then `hi`. An indented place is not written in the line: `do 2 times` is the whole line.
@@ -436,9 +429,7 @@ else
     say "not bigger"
 
 resources
-    lib/languages/def
-    lib/languages/machine
-    lib/flags
+    lib/language
     lib/console
     lib/comparison
 ```
@@ -462,10 +453,8 @@ as long as x < 100
 say x
 
 resources
-    lib/languages/def
-    lib/languages/machine
+    lib/language
     lib/forms
-    lib/flags
     lib/console
     lib/comparison
     lib/math
@@ -511,10 +500,8 @@ say size of 1
 say size of 7
 
 resources
-    lib/languages/def
-    lib/languages/machine
+    lib/language
     lib/forms
-    lib/flags
     lib/console
     lib/comparison
 ```
@@ -569,9 +556,8 @@ x exceeds 3
 say x
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
-    lib/flags
     lib/console
     lib/math
 ```
@@ -614,8 +600,7 @@ def[inside boxes] COUNT pairs
 say 2 boxes 3 pairs
 
 resources
-    lib/languages/def
-    lib/flags
+    lib/language
     lib/console
     lib/math
 ```
@@ -636,8 +621,7 @@ say 5 km in meters
 say 250 cm in meters
 
 resources
-    lib/languages/def
-    lib/flags
+    lib/language
     lib/console
     lib/math
 ```
@@ -666,9 +650,7 @@ machine four times NUMBER
 say four times 5
 
 resources
-    lib/languages/def
-    lib/languages/machine
-    lib/flags
+    lib/language
     lib/console
 ```
 
@@ -763,9 +745,7 @@ def loud TEXT
 say loud "a" or else loud "b" by 2 < 1
 
 resources
-    lib/languages/def
-    lib/languages/machine
-    lib/flags
+    lib/language
     lib/console
     lib/comparison
     lib/joined
@@ -785,9 +765,7 @@ it broke?
     say "carried on, though " 2 + 2
 
 resources
-    lib/languages/def
-    lib/languages/machine
-    lib/flags
+    lib/language
     lib/console
     lib/math
     lib/joined
@@ -819,9 +797,7 @@ tries is 3 tries at (6 * 7)
 say tries
 
 resources
-    lib/languages/def
-    lib/languages/machine
-    lib/flags
+    lib/language
     lib/forms
     lib/console
     lib/math
@@ -846,7 +822,7 @@ template welcome for NAME at NUMBER
 say welcome for "Ada" at 12
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/template
 ```
@@ -934,7 +910,7 @@ statement twice
 twice say 5
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
 ```
 

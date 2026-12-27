@@ -29,6 +29,5 @@ try it
 say "nothing is left"
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/console

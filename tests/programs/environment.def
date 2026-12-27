@@ -8,6 +8,6 @@ say the environment "DEF_PHRASE_TEST_MISSING" or else "fallback"
 say the environment "DEF_PHRASE_TEST_VALUE" or else "fallback"
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/text

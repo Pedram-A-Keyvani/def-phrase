@@ -4,7 +4,7 @@ A rule with `.` ends a word, so it goes in one.
 "one" when 1 = 1.
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/comparison

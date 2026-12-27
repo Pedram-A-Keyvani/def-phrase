@@ -11,9 +11,8 @@ def a kilometer
     1 km in meters
 
 resources
-    lib/languages/def
+    lib/language
     lib/kernel as self
     lib/forms
     lib/tables
     lib/math
-    lib/flags

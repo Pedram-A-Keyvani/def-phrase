@@ -15,6 +15,5 @@ machine cube of NUMBER
 say cube of 3
 
 resources
-    lib/languages/def
-    lib/languages/machine
+    lib/language
     lib/console

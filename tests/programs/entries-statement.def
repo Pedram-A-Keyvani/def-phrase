@@ -9,5 +9,5 @@ shout hello
 say 1
 
 resources
-    lib/languages/def
+    lib/language
     lib/console

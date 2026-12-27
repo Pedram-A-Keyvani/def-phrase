@@ -24,7 +24,7 @@ otherwise
         say "never either"
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/comparison

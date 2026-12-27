@@ -5,7 +5,7 @@ x is 1
 x named
 
 resources
-    lib/languages/def
+    lib/language
     views/word
     views/tight
     views/tighter

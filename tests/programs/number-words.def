@@ -9,6 +9,6 @@ say one hundred and five
 say two thousand twenty six
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/number-words

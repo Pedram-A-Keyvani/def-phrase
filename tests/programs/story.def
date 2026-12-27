@@ -31,7 +31,7 @@ say first big of [4, 5]
 say "end"
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/forms
     lib/math
@@ -44,4 +44,3 @@ resources
     lib/formats
     lib/text
     lib/tables
-    lib/statements

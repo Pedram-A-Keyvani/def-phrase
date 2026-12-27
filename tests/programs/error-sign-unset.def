@@ -1,8 +1,7 @@
 say 2ⁿ
 
 resources
-    lib/languages/def
-    lib/flags
+    lib/language
     lib/console
     lib/math
     lib/forms

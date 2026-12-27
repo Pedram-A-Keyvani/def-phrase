@@ -4,6 +4,6 @@ Using a file does not take its shared names.
 say visits
 
 resources
-    lib/languages/def
+    lib/language
     views/counter
     lib/console

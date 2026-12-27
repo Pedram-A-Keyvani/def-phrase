@@ -21,8 +21,7 @@ x shouted
 say x
 
 resources
-    lib/languages/def
-    lib/flags
+    lib/language
     lib/forms
     lib/console
     lib/tables

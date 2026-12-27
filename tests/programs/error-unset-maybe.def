@@ -9,7 +9,7 @@ def try N
 try 0
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/comparison

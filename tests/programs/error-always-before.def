@@ -6,10 +6,8 @@ limit is always 17
 say limit
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/forms
-    lib/flags
     lib/console
     lib/comparison
     lib/math

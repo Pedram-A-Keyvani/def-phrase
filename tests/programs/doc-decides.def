@@ -11,8 +11,6 @@ else
     say "not bigger"
 
 resources
-    lib/languages/def
-    lib/languages/machine
-    lib/flags
+    lib/language
     lib/console
     lib/comparison

@@ -8,6 +8,6 @@ def f A0
 f 1
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console

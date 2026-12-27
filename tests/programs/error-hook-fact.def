@@ -10,4 +10,4 @@ describe NUMBER twice
     NUMBER
 
 resources
-    lib/languages/def
+    lib/language

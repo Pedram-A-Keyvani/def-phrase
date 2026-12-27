@@ -38,9 +38,8 @@ say item_a of p
 say y of item_a of p
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/forms
     lib/math
     lib/tables
-    lib/flags

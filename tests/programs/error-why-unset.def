@@ -3,6 +3,6 @@ a name nothing sets, and no word has
 say total + 1
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/math

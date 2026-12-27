@@ -19,10 +19,9 @@ x shouted
 say x
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/tables
-    lib/flags
     lib/joined
     lib/kernel as self

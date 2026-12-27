@@ -6,7 +6,7 @@ a horse has name
 say the name of a size with width 1
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/things

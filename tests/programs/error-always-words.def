@@ -5,8 +5,7 @@ door limit is always 3
 say 1
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/forms
     lib/console
     lib/math

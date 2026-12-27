@@ -6,10 +6,8 @@ add "a" to the end of name
 say name
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/forms
-    lib/flags
     lib/console
     lib/comparison
     lib/math

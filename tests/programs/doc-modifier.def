@@ -13,6 +13,6 @@ x becomes its name
 say x
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console

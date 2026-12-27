@@ -40,7 +40,7 @@ copy bytes 3 to 2 of "never" to the end of out
 say out
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/text
     lib/lists

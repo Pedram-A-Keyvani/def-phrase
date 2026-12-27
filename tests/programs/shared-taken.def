@@ -9,7 +9,7 @@ say both_vars
 say a_var
 
 resources
-    lib/languages/def
+    lib/language
     taking/b
     taking/c
     taking/d

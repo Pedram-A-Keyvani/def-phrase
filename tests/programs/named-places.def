@@ -21,7 +21,7 @@ def distance from POINT1 to POINT2
 say distance from (point at 0 and 0) to (point at 3 and 4)
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/math
     lib/formulas

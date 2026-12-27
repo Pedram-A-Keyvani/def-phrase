@@ -25,7 +25,7 @@ say (1 + 2)²
 say distance from x₁ y₁ to x₂ y₂
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/math
     lib/comparison

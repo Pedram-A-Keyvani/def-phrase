@@ -27,7 +27,7 @@ repeat 0 times
     say "never"
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/comparison

@@ -5,8 +5,7 @@ shared total
 say total
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/forms
     lib/console
     lib/math

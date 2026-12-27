@@ -9,7 +9,7 @@ say whole 2
 say whole "2.5"
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/kinds

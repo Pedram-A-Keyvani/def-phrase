@@ -5,10 +5,8 @@ primes is always [2, 3, 5]
 say primes
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/forms
-    lib/flags
     lib/console
     lib/comparison
     lib/math

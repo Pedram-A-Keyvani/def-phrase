@@ -6,6 +6,6 @@ for each n in x
     say n
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console

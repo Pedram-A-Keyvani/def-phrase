@@ -6,8 +6,7 @@ say φβ
 φ is 4
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/console
     lib/math
     lib/formulas

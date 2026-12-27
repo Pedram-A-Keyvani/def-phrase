@@ -76,7 +76,7 @@ say counted ["a", "b", "c"]
 say counted ["a"]
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/comparison

@@ -20,9 +20,7 @@ keep answer + 1 in answer
 say answer
 
 resources
-    lib/languages/def
-    lib/languages/machine
-    lib/flags
+    lib/language
     lib/forms
     lib/console
     lib/math

@@ -8,7 +8,7 @@ say shown size of 12345
 say shown size of "hello"
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/text
     lib/joined

@@ -198,9 +198,9 @@ int main(int count, char **arguments) {
     }
     if (!strcmp(command, "add") || !strcmp(command, "remove") || !strcmp(command, "install") || !strcmp(command, "list")) {
         const char *folder = app_folder(path);
-        if (!strcmp(command, "add")) add_package(folder, app, arguments[3], named ? arguments[5] : NULL);
-        else if (!strcmp(command, "remove")) remove_package(folder, app, arguments[3]);
-        else if (!strcmp(command, "install")) install_packages(folder, app);
+        if (!strcmp(command, "add")) add_package(folder, arguments[3], named ? arguments[5] : NULL);
+        else if (!strcmp(command, "remove")) remove_package(folder, arguments[3]);
+        else if (!strcmp(command, "install")) install_packages(folder);
         else list_packages(folder);
         return fflush(stdout) != 0;
     }

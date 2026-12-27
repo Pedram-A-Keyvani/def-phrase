@@ -22,7 +22,7 @@ for each guests in [4, 0]
     say "Slices for each: " slices
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/errors
@@ -112,8 +112,7 @@ Step 2 is what makes the app fast, and it is the same for every language.
 
 1. **A file sees what it uses.** A file reads its own words and the words of its `resources`, the files it
    names at its end, not what those files use in turn. That goes for languages too: a program written in
-   def-phrase names `lib/languages/def`, even when its other libraries use it already. Name the one
-   language file you write with: `lib/languages/def`, `lib/languages/machine`, not the whole folder.
+   def-phrase names `lib/language`, even when its other libraries use it already.
    Two files may use each other, and each sees all the other's words; but neither can take a
    name the other shares (`NAME from FILE`), and a file does not use itself.
 2. **Every word comes from a library.** `def`, `say`, `is` and `+` are all library words.
@@ -153,29 +152,68 @@ def-phrase has these; start a program with `plan`:
 | `def-phrase plan [--json] "PLAN" [PROGRAM]` | drafts a program from a plan in plain words, a step to a sentence or a line, and leaves a step no phrase says as a comment with the closest phrases and a new word that would say it; a plan under a def's line is its body |
 | `def-phrase find [--json] "WORDS" [PROGRAM]` | writes the lines for what WORDS ask, and lists phrases that say or do something like it |
 | `def-phrase describe [--json] LINE [PROGRAM]` | drafts the comment over the def at LINE: a line for each of its lines, a sign said in words, and what it gives; or the values it gives, with an example |
-| `def-phrase index [PROGRAM]` | a page with every phrase of every library; `--write` writes the libraries' standard find indexes ([the format](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/languages/def/INDEX.md)) |
+| `def-phrase index [PROGRAM]` | a page with every phrase of every library; `--write` writes the libraries' standard find indexes ([the format](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/language/def/INDEX.md)) |
 | `def-phrase read PROGRAM` | shows how each line is grouped |
 | `def-phrase check PROGRAM` | says what could be cleaner in the program's own words |
 
+## The shape of an app
+
+An app is told like a book: the story, and its chapters.
+
+```
+black-jack/
+    package.txt               what the app takes from outside
+    black-jack.def            the story: what happens, from the first line to the last
+    cards/
+        cards.def             a chapter: the words about cards
+    game/
+        game.def              a chapter: the words of the game
+```
+
+- **A chapter is a folder with all it needs.** Its files say what they use under `resources`, so it can be read, checked and
+  used alone, and chapters can be read in any order. The resource `cards` brings in the whole chapter, from the story or from another.
+- **The one `package.txt` is for the whole app.** Its own chapters are not listed in it, and have none.
+- `def-phrase check` says when a file lies beside the story in place of in a chapter.
+
 ## Packages
 
-A package is a folder with a `package.txt`, in a git repository. A version is a git tag, like
-`v1.2.0`. `my-app/package.txt`:
+What an app takes from outside comes from git repositories. One with chapters is a book, and each
+chapter has versions of its own. `my-app/package.txt`:
 
 ```
 start my-app.def
-needs github.com/Pedram-A-Keyvani/def-phrase-lib v0.53.0 as lib
+
+lib from github.com/Pedram-A-Keyvani/def-phrase-lib
+    language  v0.1.0
+    console   v0.1.0
 ```
 
 - `start FILE` is the file the app begins in. A package without it is a library.
-- `index FILE` names a library's standard find index (the default is `find.index`). The language
-  `def` reads it to rank suggestions in `find`, `plan` and the editor; `def-phrase index --write`
-  writes it. See `def-phrase-lib/languages/def/INDEX.md`.
-- `needs ADDRESS VERSION as NAME` lets the app name `NAME/FILE` under `resources`, like `lib/math`.
-- `replace ADDRESS => FOLDER` uses a folder instead, to work on a package.
-- `package.sum` records the exact versions used. Keep it with the app.
+- `NAME from ADDRESS` is a book, and each line under it a chapter the app takes, with its version: the resource
+  `lib/console`. A new version of one chapter leaves the others as they are.
+- `def-phrase add my-app lib/random` adds a chapter, or moves it to its newest version: it writes that one line.
+  `def-phrase add my-app github.com/someone/black-jack/cards` takes a chapter of anyone's app.
+- `NAME from ADDRESS VERSION` is a package without chapters: `NAME` brings in all its files, `NAME/FILE` one.
+- `NAME from ../FOLDER` is another app of the same repository, whose chapters are used as they are.
+- `replace ADDRESS => FOLDER` uses a folder instead, to work on a book.
+- What a chapter uses itself comes with it, and is not listed: the chapters beside it as they were tagged by then, and other
+  books by its own `package.txt`. When two ask for one chapter, the higher version is used, and a line of yours that has to
+  move is moved, and said.
+- `package.sum` records everything the app is built with, and a hash of it. Keep it with the app.
 - Packages are kept in `~/.def-phrase/pkg`. `run` and `build` never download anything.
 - **A package can run C on your machine while your app compiles.** Add only what you trust.
+
+### Making a chapter others can use
+
+Any chapter of an app or a library in a git repository can be used from outside. Give it a version with a tag that has its name:
+
+```console
+git tag cards/v0.1.0
+git push origin cards/v0.1.0
+```
+
+A chapter it uses needs a version too, and `def-phrase add` says when one has none. A library also has a find index in each
+chapter, which `def-phrase index --write PROGRAM` writes ([the format](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/language/def/INDEX.md)).
 
 ## Where to read more
 

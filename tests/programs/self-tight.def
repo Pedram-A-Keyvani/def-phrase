@@ -7,7 +7,7 @@ say x
 say usual
 
 resources
-    lib/languages/def
+    lib/language
     views/word
     views/tight
     views/usual

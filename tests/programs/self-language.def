@@ -42,7 +42,7 @@ say x
 say 100 uses so far
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/joined
@@ -50,4 +50,3 @@ resources
     lib/math
     lib/formats
     lib/kernel as self
-    lib/flags

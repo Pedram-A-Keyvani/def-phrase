@@ -9,5 +9,5 @@ statement shout
 shout hi
 
 resources
-    lib/languages/def
+    lib/language
     lib/console

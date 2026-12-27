@@ -19,11 +19,10 @@ prices["tea"] is prices["tea"] + 1
 say prices["tea"]
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/tables
     lib/math
     lib/formats
     lib/kernel as self
-    lib/flags

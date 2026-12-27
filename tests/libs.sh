@@ -1,5 +1,5 @@
 #!/bin/sh
-# Packages: new, add, remove, install and list, with git repositories made here. A copy of
+# Packages and chapters: new, add, remove, install and list, with git repositories made here. A copy of
 # def-phrase-lib stands in for github.com/Pedram-A-Keyvani/def-phrase-lib.
 cd "$(dirname "$0")" || exit 1
 compiler=$(cd .. && pwd)/def-phrase
@@ -27,29 +27,37 @@ check() {
 publish() { git -C "$1" add -A && git -C "$1" commit -qm "$2" && git -C "$1" tag -f "$2" >/dev/null; }
 repo() { mkdir -p "git/$1.git" && git -C "git/$1.git" init -q; }
 LIB=github.com/Pedram-A-Keyvani/def-phrase-lib
+# publish_chapter REPOSITORY CHAPTER VERSION: commits what is there and tags the chapter
+publish_chapter() { git -C "$1" add -A && git -C "$1" commit -q --allow-empty -m "$2 $3" && git -C "$1" tag -f "$2/$3" >/dev/null; }
 
 mkdir -p "git/github.com/Pedram-A-Keyvani"
 cp -r "$lib" "git/$LIB.git" && rm -rf "git/$LIB.git/.git"
-git -C "git/$LIB.git" init -q && publish "git/$LIB.git" v0.1.0
+git -C "git/$LIB.git" init -q && git -C "git/$LIB.git" add -A && git -C "git/$LIB.git" commit -qm first
+for chapter in "$lib"/*/; do git -C "git/$LIB.git" tag "$(basename "$chapter")/v0.1.0"; done
+from_lib() { printf 'lib from %s\n' $LIB; for each; do printf '    %s v0.1.0\n' "$each"; done; }
 
+# two packages without chapters, one that needs the other
 repo example.test/base
-printf 'needs %s v0.1.0 as lib\n' $LIB > git/example.test/base.git/package.txt
-printf 'def a side\n    "side"\n\nresources\n    lib/languages\n' > git/example.test/base.git/side.def
+from_lib language > git/example.test/base.git/package.txt
+printf 'def a side\n    "side"\n\nresources\n    lib/language\n' > git/example.test/base.git/side.def
 publish git/example.test/base.git v1.0.0
-
 repo example.test/shapes
-printf 'needs %s v0.1.0 as lib\nneeds example.test/base v1.0.0 as base\n' $LIB > git/example.test/shapes.git/package.txt
-printf 'def a square\n    "square " a side\n\nresources\n    lib/languages\n    lib/joined\n    base/side\n' > git/example.test/shapes.git/flat.def
+{ from_lib language joined; echo 'base from example.test/base v1.0.0'; } > git/example.test/shapes.git/package.txt
+printf 'def a square\n    "square " a side\n\nresources\n    lib/language\n    lib/joined\n    base/side\n' > git/example.test/shapes.git/flat.def
 publish git/example.test/shapes.git v1.0.0
 
 check new "$LIB" "$compiler" new app
 check new-files "Hello world!" "$compiler" run app
-check new-sum "$LIB v0.1.0" cat app/package.sum
-check new-start "start app.def" cat app/package.txt
+check new-sum "$LIB console/v0.1.0" cat app/package.sum
+check new-start "start app.def
+
+lib from $LIB
+    language  v0.1.0
+    console   v0.1.0" cat app/package.txt
 check run-here "Hello world!" sh -c 'cd app && "$0" run' "$compiler"
-check list-here "$LIB" sh -c 'cd app && "$0" list' "$compiler"
+check list-here "$LIB/console	v0.1.0" sh -c 'cd app && "$0" list' "$compiler"
 check no-start "has no \`start FILE\` line" sh -c 'mkdir -p nostart && printf "// nothing\n" > nostart/package.txt && "$0" run nostart' "$compiler"
-printf 'say a square\n\nresources\n    lib/languages\n    lib/console\n    shapes/flat\n' > app/app.def
+printf 'say a square\n\nresources\n    lib/language\n    lib/console\n    shapes/flat\n' > app/app.def
 check not-listed "is its package in package.txt" "$compiler" run app
 check add "example.test/shapes v1.0.0" "$compiler" add app example.test/shapes
 check runs "square side" "$compiler" run app
@@ -57,7 +65,7 @@ check list "example.test/base	v1.0.0" "$compiler" list app
 check sum "example.test/base v1.0.0" cat app/package.sum
 
 # a newer version of a package, asked for by the app: the highest wins
-printf 'def a side\n    "edge"\n\nresources\n    lib/languages\n' > git/example.test/base.git/side.def
+printf 'def a side\n    "edge"\n\nresources\n    lib/language\n' > git/example.test/base.git/side.def
 publish git/example.test/base.git v1.2.0
 check newest "example.test/base v1.2.0" "$compiler" add app example.test/base
 check newest-runs "square edge" "$compiler" run app
@@ -65,40 +73,107 @@ check shapes-same "example.test/shapes	v1.0.0" "$compiler" list app
 
 # everything again, with nothing kept
 rm -rf cache
-check not-installed "v1.2.0 is not installed: run \`def-phrase install $t/app\` to fetch it" "$compiler" run app
-check install "3 packages" "$compiler" install app
+check not-installed "is not installed: run \`def-phrase install $t/app\` to fetch it" "$compiler" run app
+check install "example.test/base v1.2.0" "$compiler" install app
 check installed-runs "square edge" "$compiler" run app
 
 # a tag that was moved
 rm -rf cache
-git -C git/example.test/base.git commit -q --allow-empty -m other && git -C git/example.test/base.git tag -f v1.2.0 >/dev/null
 printf 'x\n' > git/example.test/base.git/extra.txt && git -C git/example.test/base.git add -A && git -C git/example.test/base.git commit -q -m more && git -C git/example.test/base.git tag -f v1.2.0 >/dev/null
 check moved "its tag was moved" "$compiler" install app
-git -C git/example.test/base.git tag -f v1.2.0 HEAD~2 >/dev/null
-check back "3 packages" "$compiler" install app
+git -C git/example.test/base.git tag -f v1.2.0 HEAD~1 >/dev/null
+check back "packages" "$compiler" install app
 
 check no-package "git could not reach" "$compiler" add app example.test/nothing
 check bad-address "is not a package address" "$compiler" add app "ext::sh -c touch% x"
 check bad-version "is not a version" "$compiler" add app example.test/base@main
 check no-tag "has no tag v9.0.0" "$compiler" add app example.test/base@v9.0.0
-check old-version "example.test/base v1.0.0" "$compiler" add app example.test/base@v1.0.0
+check raised "base is now v1.2.0: example.test/shapes v2.0.0 needs it" sh -c '
+    sed -i.was "s/base v1.0.0/base v1.2.0/" git/example.test/shapes.git/package.txt && rm git/example.test/shapes.git/package.txt.was
+    git -C git/example.test/shapes.git commit -qam two && git -C git/example.test/shapes.git tag v2.0.0
+    "$0" add app example.test/base@v1.0.0 && "$0" add app example.test/shapes' "$compiler"
+check raised-line "base from example.test/base v1.2.0" cat app/package.txt
 check remove "removed example.test/shapes" "$compiler" remove app example.test/shapes
 check removed-gone "there is no library" "$compiler" run app
-check sum-shrinks "2" sh -c 'grep -c . app/package.sum || true'
+check sum-shrinks "none" sh -c 'grep -q shapes app/package.sum || echo none'
 check not-needed "needs no example.test/shapes" "$compiler" remove app example.test/shapes
 
-# names are the app's: `as` is required, a name is used once, `--as` chooses one
-check as-needed "a line is" sh -c 'printf "needs example.test/shapes v1.0.0\n" > bare.txt && mkdir -p bare && mv bare.txt bare/package.txt && "$0" list bare' "$compiler"
-check as-twice "is the name of" sh -c 'mkdir -p twice && printf "needs example.test/shapes v1.0.0 as x\nneeds example.test/base v1.0.0 as x\n" > twice/package.txt && "$0" list twice' "$compiler"
-check add-as "as geometry" sh -c '"$0" add app example.test/shapes --as geometry >/dev/null 2>&1; "$0" add app example.test/shapes@v1.0.0 >/dev/null 2>&1; cat app/package.txt' "$compiler"
-# a library is read in its repository, which has no package.txt: a package that needs nothing
-mkdir -p git/example.test/nolib.git/.git git/example.test/nolib.git/flags
-cp "git/$LIB.git/flags/for.def" git/example.test/nolib.git/flags/for.def
-cp "git/$LIB.git/math.def" git/example.test/nolib.git/math.def
+# a book: chapters in one repository, each with versions of its own
+book=git/example.test/book.git
+repo example.test/book
+mkdir $book/cards $book/deck $book/other
+from_lib language joined > $book/package.txt
+printf 'def a card\n    "card one"\n\nresources\n    lib/language\n' > $book/cards/cards.def
+printf 'def a deck\n    "deck of " a card\n\nresources\n    lib/language\n    lib/joined\n    cards\n' > $book/deck/deck.def
+printf 'def another\n    "other"\n\nstatement remark WORDS\n    hook line\n        return;\n\nresources\n    lib/language\n' > $book/other/other.def
+publish_chapter $book cards v0.1.0
+publish_chapter $book deck v0.1.0
+publish_chapter $book other v0.3.0
+"$compiler" new reader >/dev/null 2>&1
+printf 'say a deck\n\nresources\n    lib/language\n    lib/console\n    book/deck\n' > reader/reader.def
+check book-whole "has chapters, each with versions of its own: say which one, as example.test/book/CHAPTER. They are cards, deck, other" "$compiler" add reader example.test/book
+check chapter-none "has no chapter dek with a version; its chapters are cards, deck, other" "$compiler" add reader example.test/book/dek
+check chapter-add "example.test/book/deck v0.1.0" "$compiler" add reader example.test/book/deck
+check chapter-listed "book from example.test/book
+    deck  v0.1.0" cat reader/package.txt
+check chapter-brings "example.test/book/cards	v0.1.0" "$compiler" list reader
+check chapter-runs "deck of card one" "$compiler" run reader
+# what a chapter uses is its own business: the app does not see it, and lists what it uses itself
+printf 'say a card\n\nresources\n    lib/language\n    lib/console\n    book/cards\n' > reader/reader.def
+check chapter-not-listed "book/cards is not listed in package.txt: \`def-phrase add $t/reader book/cards\` adds its latest version" "$compiler" run reader
+printf 'say another\n\nresources\n    lib/language\n    lib/console\n    book/none\n' > reader/reader.def
+check chapter-unknown "example.test/book has no chapter none; its chapters are" "$compiler" run reader
+printf 'remark this\n\nresources\n    lib/language\n    lib/console\n    book/deck\n' > reader/reader.def
+check chapter-statement "\`remark\` is a statement of book/other, which this file does not use: it needs the resource \`book/other\`" "$compiler" run reader
+# a new version of one chapter leaves the others as they are
+printf 'def a card\n    "card two"\n\nresources\n    lib/language\n' > $book/cards/cards.def
+publish_chapter $book cards v0.2.0
+printf 'say a deck\n\nresources\n    lib/language\n    lib/console\n    book/deck\n' > reader/reader.def
+check chapter-same "deck of card one" sh -c '"$0" install reader >/dev/null && "$0" run reader' "$compiler"
+check chapter-newer "deck of card two" sh -c '"$0" add reader book/cards >/dev/null && "$0" run reader' "$compiler"
+check chapter-column "    deck   v0.1.0
+    cards  v0.2.0" cat reader/package.txt
+check chapter-old "book/cards v0.1.0" "$compiler" add reader book/cards@v0.1.0
+publish_chapter $book deck v0.2.0
+check chapter-raised "book/cards is now v0.2.0: example.test/book/deck v0.2.0 needs it" "$compiler" add reader book/deck
+check chapter-remove "removed book/deck" "$compiler" remove reader book/deck
+"$compiler" remove reader book/cards >/dev/null 2>&1
+check book-gone "none" sh -c 'grep -q book reader/package.txt || echo none'
+# a chapter that uses one with no version yet
+mkdir $book/early $book/late
+printf 'def early\n    1\n\nresources\n    lib/language\n' > $book/early/early.def
+printf 'def late\n    early\n\nresources\n    lib/language\n    early\n' > $book/late/late.def
+publish_chapter $book late v0.1.0
+check chapter-untagged "uses early, which had no version by then: tag it first, as early/v0.1.0" "$compiler" add reader example.test/book/late
+
+# another app of the same repository: its chapters are used as they are, with the versions of what they use
+mkdir -p beside/parts
+{ echo 'start beside.def'; from_lib language joined; } > beside/package.txt
+printf 'def a gizmo\n    "gizmo " 1\n\nresources\n    lib/language\n    lib/joined\n' > beside/parts/parts.def
+printf 'say a gizmo\n\nresources\n    lib/language\n    lib/console\n    near/parts\n' > reader/reader.def
+printf 'near from ../beside\n' >> reader/package.txt
+check beside-runs "gizmo 1" sh -c '"$0" install reader >/dev/null && "$0" run reader' "$compiler"
+check beside-find "a gizmo   " "$compiler" find "a gizmo" reader
+check beside-add "its chapters are there, with nothing to add or remove" "$compiler" add reader near/parts
+check beside-none "there is no folder" sh -c 'mkdir -p far && printf "near from ../nowhere\n" > far/package.txt && "$0" list far' "$compiler"
+
+# names are the app's: a name is used once, `--as` chooses one
+mkdir -p twice old
+check line-old "line 1: a line is" sh -c 'printf "needs example.test/shapes v1.0.0 as shapes\n" > old/package.txt && "$0" list old' "$compiler"
+check line-under "a line is a chapter of it and its version" sh -c 'printf "book from example.test/book\n    cards\n" > old/package.txt && "$0" list old' "$compiler"
+check name-twice "is the name of" sh -c 'printf "x from example.test/shapes v1.0.0\nx from example.test/base v1.0.0\n" > twice/package.txt && "$0" list twice' "$compiler"
+check add-as "geometry from example.test/shapes v1.0.0" sh -c '"$0" add app example.test/shapes --as geometry >/dev/null 2>&1; "$0" add app example.test/shapes@v1.0.0 >/dev/null 2>&1; cat app/package.txt' "$compiler"
+# a file is read where there is no package.txt over it: a package that needs nothing
+mkdir -p git/example.test/nolib.git/.git
+cp "$lib/language/flags.def" "$lib/math/math.def" git/example.test/nolib.git
 total=$((total + 1))
-"$compiler" problems "git/example.test/nolib.git/flags/for.def" >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED problems of a file in a package with no package.txt"; }
+"$compiler" problems "git/example.test/nolib.git/flags.def" >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED problems of a file in a package with no package.txt"; }
 check "an app still needs its package.txt" "def-phrase new" "$compiler" run "git/example.test/nolib.git/math.def"
 "$compiler" new finder >/dev/null 2>&1
+# a chapter the app does not list is found too, and named as the app would name it
+check find-unlisted "resource lib/random" "$compiler" find "a random number between 1 and 6" finder
+{ printf 'start finder.def\n\n'; from_lib $(cd "$lib" && ls -d */ | tr -d /); } | grep -v starter > finder/package.txt
+check install-all "23 packages" "$compiler" install finder
 # `def-phrase find` writes the line for a request, each step of it, and the resource it needs
 check find-line "say the largest of numbers" "$compiler" find "say the largest of the numbers" finder
 check find-steps "add 3 to list" "$compiler" find "add 3 to the list and then say the sum of it" finder
@@ -150,21 +225,21 @@ check find-index-kept "text of file PATH" "$compiler" find "open a file" finder
 check plan-index-json "text of file PATH" "$compiler" plan --json "open a file" finder
 cp -r "$lib" badlib && rm -rf badlib/.git
 mkdir -p badapp
-printf 'start bad.def\nneeds %s v0.1.0 as lib\nreplace %s => ../badlib\n' "$LIB" "$LIB" > badapp/package.txt
-printf 'say 1\n\nresources\n    lib/languages/def\n    lib/console\n' > badapp/bad.def
-python3 -c 'import os, time; os.utime("badlib/math.def", (time.time() + 10,) * 2)'
+{ printf 'start bad.def\n'; from_lib language console math; printf 'replace %s => ../badlib\n' "$LIB"; } > badapp/package.txt
+printf 'say 1\n\nresources\n    lib/language\n    lib/console\n' > badapp/bad.def
+python3 -c 'import os, time; os.utime("badlib/math/math.def", (time.time() + 10,) * 2)'
 check find-index-stale "is older than" "$compiler" find "open a file" badapp
-touch badlib/math.def
+touch badlib/math/math.def
 check index-rewrite "wrote" "$compiler" index --write badapp
-printf '\nphrase not a phrase of lib\n' >> badlib/find.index
+printf '\nphrase not a phrase of lib\n' >> badlib/math/find.index
 check find-index-mismatch "is not a phrase" "$compiler" find "open a file" badapp
-rm badlib/find.index
+rm badlib/math/find.index
 check find-index-missing "has no find index" "$compiler" find "open a file" badapp
-printf 'say larjest of [1, 2]\n\nresources\n    lib/languages/def\n    lib/console\n    lib/math\n' > finder/wrong.def
+printf 'say larjest of [1, 2]\n\nresources\n    lib/language\n    lib/console\n    lib/math\n' > finder/wrong.def
 check problems-json "ok" sh -c '"$0" problems --json finder/wrong.def | python3 -c "import json, sys; d = json.load(sys.stdin)[0]; print(\"ok\" if (d[\"line\"], d[\"column\"], d[\"letters\"]) == (1, 5, 7) else d)"' "$compiler"
-check problems-json-none "[]" "$compiler" problems --json finder/main.def
+check problems-json-none "[]" "$compiler" problems --json finder/finder.def
 # a def whose places are in small letters: its line and body written with them in capitals, quoted text as it is
-printf 'def gap between low and high\n    say "low is " low\n    high - low\n\nsay gap between 1 and 4\n\nresources\n    lib/languages/def\n    lib/console\n    lib/math\n' > finder/places.def
+printf 'def gap between low and high\n    say "low is " low\n    high - low\n\nsay gap between 1 and 4\n\nresources\n    lib/language\n    lib/console\n    lib/math\n' > finder/places.def
 check problems-rewrites "ok" sh -c '"$0" problems --json finder/places.def | python3 -c "import json, sys; d = json.load(sys.stdin)[0]; print(\"ok\" if [(r[\"line\"], r[\"text\"]) for r in d[\"rewrites\"]] == [(1, \"def gap between LOW and HIGH\"), (2, \"say \\\"low is \\\" LOW\"), (3, \"HIGH - LOW\")] else d)"' "$compiler"
 check problems-rewrites-none '"rewrites": []' "$compiler" problems --json finder/wrong.def
 # `def-phrase plan` drafts a program from a plan: a step to a sentence or a line, `it` and `them` the last
@@ -181,17 +256,17 @@ check help-plan "plan [--json] \"PLAN\" [PROGRAM]" "$compiler" help finder
 check index-kernel "# The kernel" "$compiler" index --models finder
 check index-models "# Writing def-phrase" "$compiler" index --models finder
 # each request the page for models answers is a program that runs
-check models-requests "0 failed" sh -c 'n=0 bad=0; for i in 1 2 3 4; do awk -v i="$i" "/^\`\`\`def\$/ { k++; on = (k == i); next } /^\`\`\`\$/ { on = 0 } on" "$1/languages/def/MODELS.md" > finder/request.def; n=$((n + 1)); [ -s finder/request.def ] && "$0" problems finder/request.def >/dev/null 2>&1 || bad=$((bad + 1)); done; echo "$n requests, $bad failed"' "$compiler" "$lib"
+check models-requests "0 failed" sh -c 'n=0 bad=0; for i in 1 2 3 4; do awk -v i="$i" "/^\`\`\`def\$/ { k++; on = (k == i); next } /^\`\`\`\$/ { on = 0 } on" "$1/language/def/MODELS.md" > finder/request.def; n=$((n + 1)); [ -s finder/request.def ] && "$0" problems finder/request.def >/dev/null 2>&1 || bad=$((bad + 1)); done; echo "$n requests, $bad failed"' "$compiler" "$lib"
 check index-kinds "  given value, value, gives bool" "$compiler" index --models finder
 check new-next "def-phrase help" "$compiler" new helped
-check plan-hint "\`def-phrase plan \"...\"\` writes it as phrases" sh -c 'printf "x is 3 4 5 6\n\nresources\n    lib/languages/def\n    lib/console\n    lib/forms\n" > finder/hint.def; "$0" run finder/hint.def' "$compiler"
+check plan-hint "\`def-phrase plan \"...\"\` writes it as phrases" sh -c 'printf "x is 3 4 5 6\n\nresources\n    lib/language\n    lib/console\n    lib/forms\n" > finder/hint.def; "$0" run finder/hint.def' "$compiler"
 check plan-quiet "no comment" sh -c '"$0" plan "set total to 0. say the total" finder | grep -q "---" && echo commented || echo "no comment"' "$compiler"
 check plan-none "def keep NUMBERS that are odd
     describe how you want to keep numbers that are odd" "$compiler" plan "ask for a list of numbers. keep the numbers that are odd" finder
 # what no phrase says is a new word, its body what is left to describe: the draft tells so until it is
-check plan-reads "has only a comment under it" sh -c '{ printf "resources\n    lib/languages/def\n    lib/console\n"; "$0" plan "ask for a number. keep the numbers that are odd. say the number" finder; } > finder/drafted.def && echo 4 | "$0" run finder/drafted.def 2>&1' "$compiler"
+check plan-reads "has only a comment under it" sh -c '{ printf "resources\n    lib/language\n    lib/console\n"; "$0" plan "ask for a number. keep the numbers that are odd. say the number" finder; } > finder/drafted.def && echo 4 | "$0" run finder/drafted.def 2>&1' "$compiler"
 check plan-json "ok" sh -c '"$0" plan --json "set total to 0. say the total" finder | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if [l[\"line\"] for s in d[\"steps\"] for l in s[\"lines\"]] == [\"total is 0\", \"say total\"] else d)"' "$compiler"
-check plan-reads "reads" sh -c '{ printf "resources\n    lib/languages/def\n    lib/console\n"; "$0" plan "ask for the height and the weight. the bmi is the weight divided by the height squared. say the bmi rounded to 1 place. if the bmi is more than 25, say too heavy. otherwise say fine" finder; } > finder/planned.def && "$0" problems finder/planned.def && echo reads' "$compiler"
+check plan-reads "reads" sh -c '{ printf "resources\n    lib/language\n    lib/console\n"; "$0" plan "ask for the height and the weight. the bmi is the weight divided by the height squared. say the bmi rounded to 1 place. if the bmi is more than 25, say too heavy. otherwise say fine" finder; } > finder/planned.def && "$0" problems finder/planned.def && echo reads' "$compiler"
 # a request said as one says it: its clauses are steps, the values it gives are asked for, a remark
 # stays a comment, and a step no phrase says gets a new word, its places the names so far, written over
 # the program with what is left to describe as its body
@@ -217,12 +292,12 @@ check plan-def "def the bmi of HEIGHT and WEIGHT
     WEIGHT / HEIGHT squared" "$compiler" plan "def the bmi of HEIGHT and WEIGHT
     the weight divided by the height squared" finder
 # a program with a def whose body is still a plan, only a comment, is read without it
-printf 'def the bmi of HEIGHT and WEIGHT\n    the weight divided by the height squared\n    ---\n\nsay 1\n\nresources\n    lib/languages/def\n    lib/console\n' > finder/planned.def
+printf 'def the bmi of HEIGHT and WEIGHT\n    the weight divided by the height squared\n    ---\n\nsay 1\n\nresources\n    lib/language\n    lib/console\n' > finder/planned.def
 check plan-planned-def "WEIGHT / HEIGHT squared" "$compiler" plan "def the bmi of HEIGHT and WEIGHT
     the weight divided by the height squared" finder/planned.def
 # `def-phrase describe LINE`: a draft of the comment over a def, a line for each of its lines; a sign is
 # said as its comment says it, the lines under one indented under it, and the last says what it gives
-printf 'def twice N\n    N * 2\n\ndef the size of N\n    if N > 9\n        say "big"\n    otherwise\n        say "small"\n    N - 1\n\nsay twice (the size of 3)\n\nresources\n    lib/languages/def\n    lib/forms\n    lib/console\n    lib/math\n    lib/comparison\n' > finder/described.def
+printf 'def twice N\n    N * 2\n\ndef the size of N\n    if N > 9\n        say "big"\n    otherwise\n        say "small"\n    N - 1\n\nsay twice (the size of 3)\n\nresources\n    lib/language\n    lib/forms\n    lib/console\n    lib/math\n    lib/comparison\n' > finder/described.def
 check describe-sign "gives N times 2
 ---------------" "$compiler" describe 1 finder/described.def
 check describe-blocks "if N > 9
@@ -233,9 +308,9 @@ gives N minus 1
 ---------------" "$compiler" describe 4 finder/described.def
 check describe-json "ok" sh -c '"$0" describe --json 4 finder/described.def | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if d[\"phrase\"] == \"the size of N\" and [(s[\"depth\"], s[\"line\"]) for s in d[\"steps\"]] == [(0, 5), (1, 6), (0, 5), (1, 8), (0, 9)] else d)"' "$compiler"
 check describe-none "no word is defined at line 2 of" "$compiler" describe 2 finder/described.def
-check describe-c "is not written in def-phrase: say what it does yourself" "$compiler" describe "$(grep -n '^machine A / B' "$lib/math.def" | cut -d: -f1)" "$lib/math.def"
+check describe-c "is not written in def-phrase: say what it does yourself" "$compiler" describe "$(grep -n '^machine A / B' "$lib/math/math.def" | cut -d: -f1)" "$lib/math/math.def"
 # a def that gives one of a few values says them, in the order its place reaches them, with an example
-printf 'def verdict for BMI\n    finish with "underweight" when BMI < 18.5\n    finish with "overweight" when 25 <= BMI\n    "healthy"\n\nsay verdict for 22\n\nresources\n    lib/languages/def\n    lib/forms\n    lib/console\n    lib/comparison\n' > finder/verdict.def
+printf 'def verdict for BMI\n    finish with "underweight" when BMI < 18.5\n    finish with "overweight" when 25 <= BMI\n    "healthy"\n\nsay verdict for 22\n\nresources\n    lib/language\n    lib/forms\n    lib/console\n    lib/comparison\n' > finder/verdict.def
 check describe-gives '"underweight", "healthy" or "overweight" for a BMI.
 Example: verdict for 22
          → "healthy"

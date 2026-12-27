@@ -5,7 +5,5 @@ machine[c not_a_function, later STEP] STEP twice
 say "hi" twice
 
 resources
-    lib/languages/def
-    lib/languages/machine
-    lib/flags
+    lib/language
     lib/console

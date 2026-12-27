@@ -8,5 +8,5 @@ def greet NAME
 greet "a"
 
 resources
-    lib/languages/def
+    lib/language
     lib/console

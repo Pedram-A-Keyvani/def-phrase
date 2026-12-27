@@ -6,7 +6,7 @@ b is 4
 say a+b
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/math

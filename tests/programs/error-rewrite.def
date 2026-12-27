@@ -5,7 +5,7 @@ prices is [3, 4, 5]
 say the largest prices
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/lists
     lib/forms

@@ -3,7 +3,7 @@ a word spelled wrong
 say lenght of "abc"
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/math

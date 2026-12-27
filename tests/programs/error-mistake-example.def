@@ -12,8 +12,7 @@ mistake double AMOUNT
 double unknown
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/forms
     lib/console
     lib/math

@@ -5,6 +5,6 @@ x is 1
 say x if x otherwise x is 2
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console

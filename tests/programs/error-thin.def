@@ -5,7 +5,7 @@ for each item in [2, "x"]
     say item is between 1 and 6
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/comparison

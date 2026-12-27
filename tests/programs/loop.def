@@ -11,7 +11,7 @@ give size
 say walk to size
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/comparison

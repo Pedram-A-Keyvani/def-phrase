@@ -17,6 +17,6 @@ say 0.1 + 0.2
 say 1.5 * 2
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/math

@@ -18,7 +18,7 @@ say pick 3 from 4
 say pick "x" from 4
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/joined

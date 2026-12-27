@@ -4,7 +4,7 @@ total is 1
 say totl + 1
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/math

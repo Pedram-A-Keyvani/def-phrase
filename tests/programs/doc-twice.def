@@ -10,5 +10,5 @@ statement twice
 twice say 5
 
 resources
-    lib/languages/def
+    lib/language
     lib/console

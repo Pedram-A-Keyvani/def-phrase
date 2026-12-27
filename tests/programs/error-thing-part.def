@@ -5,7 +5,7 @@ a size has width and height
 say the depth of a size with width 1 and height 2
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/things

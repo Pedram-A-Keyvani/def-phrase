@@ -23,7 +23,7 @@ level is 5
 say level + 1
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/math

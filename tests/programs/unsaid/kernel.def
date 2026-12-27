@@ -2,4 +2,4 @@ A kernel file that does not say how `self` is filled.
 =====================================================
 
 resources
-    lib/languages/def
+    lib/language

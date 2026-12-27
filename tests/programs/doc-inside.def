@@ -10,7 +10,6 @@ def[inside boxes] COUNT pairs
 say 2 boxes 3 pairs
 
 resources
-    lib/languages/def
-    lib/flags
+    lib/language
     lib/console
     lib/math

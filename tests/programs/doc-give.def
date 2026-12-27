@@ -12,9 +12,7 @@ def loud TEXT
 say loud "a" or else loud "b" by 2 < 1
 
 resources
-    lib/languages/def
-    lib/languages/machine
-    lib/flags
+    lib/language
     lib/console
     lib/comparison
     lib/joined

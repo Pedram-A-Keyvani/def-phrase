@@ -4,6 +4,6 @@ a random number between two with none between them
 say random number between 6 and 1
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/random

@@ -4,6 +4,5 @@ another library with a shared name `visits`
 shared visits is 1
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/forms

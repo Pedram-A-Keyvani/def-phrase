@@ -11,9 +11,8 @@ def[DEFINITION is its name] alongside DEFINITION
     DEFINITION["has its name"] is language["last word"]["has its name"]
 
 resources
-    lib/languages/def
+    lib/language
     lib/kernel as language
     lib/forms
     lib/tables
     lib/math
-    lib/flags

@@ -25,7 +25,7 @@ say length of time
 say length of today
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/comparison
     lib/forms

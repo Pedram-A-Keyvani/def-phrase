@@ -25,10 +25,8 @@ repeat while chips > 148
 say chips
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/forms
-    lib/flags
     lib/console
     lib/comparison
     lib/logic

@@ -5,7 +5,7 @@ x is 1
 finish with "one" when x = 1
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/comparison

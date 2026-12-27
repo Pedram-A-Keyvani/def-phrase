@@ -8,7 +8,6 @@ say 5 km in meters
 say 250 cm in meters
 
 resources
-    lib/languages/def
-    lib/flags
+    lib/language
     lib/console
     lib/math

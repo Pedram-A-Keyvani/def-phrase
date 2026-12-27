@@ -5,7 +5,7 @@ while x < 3
     x is x + 1
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/math

@@ -4,8 +4,7 @@ def[ⁿ is N] power NUMBER
 say power 2
 
 resources
-    lib/languages/def
-    lib/flags
+    lib/language
     lib/console
     lib/math
     lib/forms

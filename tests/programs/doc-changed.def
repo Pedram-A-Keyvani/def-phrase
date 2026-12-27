@@ -9,8 +9,7 @@ x exceeds 3
 say x
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
-    lib/flags
     lib/console
     lib/math

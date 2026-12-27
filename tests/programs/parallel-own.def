@@ -4,7 +4,7 @@ for each n in [1, 2, 3] in parallel
 say seen
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/parallel
     lib/math

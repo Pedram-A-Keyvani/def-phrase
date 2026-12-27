@@ -2,5 +2,5 @@ def the horse behind
     shadow
 
 resources
-    lib/languages/def
+    lib/language
     listing/hidden

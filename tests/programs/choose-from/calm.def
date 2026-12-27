@@ -5,5 +5,5 @@ def VALUE shouted
     VALUE "."
 
 resources
-    lib/languages/def
+    lib/language
     lib/joined

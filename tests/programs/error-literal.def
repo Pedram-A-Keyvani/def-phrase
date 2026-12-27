@@ -5,5 +5,5 @@ def VALUE as HTML
     "<p>" VALUE
 
 resources
-    lib/languages/def
+    lib/language
     lib/console

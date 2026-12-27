@@ -33,7 +33,7 @@ say w
 say ((("x" split by ",") # 1) split by "x")
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/math

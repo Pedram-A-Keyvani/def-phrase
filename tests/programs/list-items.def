@@ -31,8 +31,6 @@ say first of kept
 say kept
 
 resources
-    lib/languages/def
-    lib/languages/machine
-    lib/flags
+    lib/language
     lib/console
     lib/forms

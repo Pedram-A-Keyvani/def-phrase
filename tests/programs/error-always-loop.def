@@ -6,10 +6,8 @@ for each limit in [1, 2]
     say limit
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/forms
-    lib/flags
     lib/console
     lib/comparison
     lib/math

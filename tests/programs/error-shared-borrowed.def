@@ -4,6 +4,6 @@ What a file took is not passed on.
 say a_var
 
 resources
-    lib/languages/def
+    lib/language
     taking/c
     lib/console

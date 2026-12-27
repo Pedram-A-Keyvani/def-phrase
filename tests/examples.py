@@ -12,7 +12,7 @@ The result after → is checked when it is one value: a number, True or False, n
 in [brackets] or a table in {braces} (as JSON writes them), or `error: MESSAGE` for a word that
 fails. A result that says more (`like 4`, `, when ...`, `(not checked)`) is only read, not run.
 
-DIR is the library (def-phrase-lib, beside def-phrase, when left out). Every checked example runs in one program; one that fails runs alone.
+DIR is the library (def-phrase-lib, beside def-phrase, when left out), with a folder for each chapter. Every checked example runs in one program; one that fails runs alone.
 The example of a word only its package sees (`[own]`) runs in a program inside the package.
 """
 import json, os, re, shutil, subprocess, sys, tempfile
@@ -44,7 +44,7 @@ def value(text):
 
 
 examples = []  # (file, line, expression, expected, error message or None, whether its word is its package's own)
-files = []
+chapters = []
 for root, _, names in os.walk(package):
     if '/.' in slashed(root):
         continue
@@ -52,7 +52,9 @@ for root, _, names in os.walk(package):
         if not name.endswith('.def'):
             continue
         path = os.path.join(root, name)
-        files.append(slashed(os.path.relpath(path, package))[:-4])
+        chapter = slashed(os.path.relpath(root, package))
+        if chapter not in chapters:
+            chapters.append(chapter)
         lines = open(path, encoding='utf-8').read().split('\n')
         for n, line in enumerate(lines):
             found = re.match(r'\s*Example: (.*)$', line)
@@ -70,11 +72,12 @@ for root, _, names in os.walk(package):
             elif value(said) is not None or said in ('null',):
                 examples.append(where + (found.group(1), value(said), None, own))
 
-uses = 'resources\n' + ''.join('    %s/%s\n' % (named, f) for f in sorted(files))
-own_uses = 'resources\n' + ''.join('    %s\n' % f for f in sorted(files))
+uses = 'resources\n' + ''.join('    %s/%s\n' % (named, c) for c in sorted(chapters))
+own_uses = 'resources\n' + ''.join('    %s\n' % c for c in sorted(chapters))
 work, inside = os.path.realpath(tempfile.mkdtemp()), tempfile.mkdtemp(prefix='.examples-', dir=package)
 with open(os.path.join(work, 'package.txt'), 'w') as f:
-    f.write('needs example.invalid/checked v0.0.0 as %s\nreplace example.invalid/checked => %s\n' % (named, slashed(package)))
+    f.write('%s from example.invalid/checked\n%sreplace example.invalid/checked => %s\n' % (
+        named, ''.join('    %s v0.0.0\n' % c for c in sorted(chapters)), slashed(package)))
 
 
 def run(lines, own=False):

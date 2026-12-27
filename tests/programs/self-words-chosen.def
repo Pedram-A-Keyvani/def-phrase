@@ -8,7 +8,7 @@ x named
 say x
 
 resources
-    lib/languages/def
+    lib/language
     views/word
     views/tight
     views/tighter

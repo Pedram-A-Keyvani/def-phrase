@@ -13,6 +13,6 @@ rule of thumb double NUMBER
 say double 21
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/math

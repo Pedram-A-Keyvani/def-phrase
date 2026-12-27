@@ -20,7 +20,5 @@ say four times 5
 say a quarter of 10
 
 resources
-    lib/languages/def
-    lib/languages/machine
-    lib/flags
+    lib/language
     lib/console

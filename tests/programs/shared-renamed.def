@@ -5,7 +5,7 @@ say visits
 say others
 
 resources
-    lib/languages/def
+    lib/language
     visits from views/counter
     visits as others from views/other
     lib/console

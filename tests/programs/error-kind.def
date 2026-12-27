@@ -5,7 +5,7 @@ say words of 3
 say count of 3
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/text
     lib/lists

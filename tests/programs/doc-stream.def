@@ -11,7 +11,6 @@ say count of words in words of "a b c"
 say words of "a b c"
 
 resources
-    lib/languages/def
-    lib/languages/machine
+    lib/language
     lib/console
     lib/text

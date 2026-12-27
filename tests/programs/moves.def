@@ -159,7 +159,7 @@ def nested
 say nested
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/math

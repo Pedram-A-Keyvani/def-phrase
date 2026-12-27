@@ -4,6 +4,6 @@ the first of an empty list
 say first of []
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/lists

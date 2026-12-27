@@ -27,7 +27,7 @@ say 50 / 2 is between 20 and 30
 say "good" if 70 / 4 is bigger than 25 otherwise "bad"
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/logic
     lib/comparison

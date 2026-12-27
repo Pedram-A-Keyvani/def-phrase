@@ -5,5 +5,5 @@ def usual
     1 + 2 * 3
 
 resources
-    lib/languages/def
+    lib/language
     lib/math

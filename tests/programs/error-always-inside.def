@@ -8,8 +8,7 @@ def twice and one more N
 say twice and one more 4
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/forms
     lib/console
     lib/math

@@ -15,7 +15,7 @@ def down A0
 say down 5000
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/joined

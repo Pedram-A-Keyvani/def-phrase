@@ -5,5 +5,5 @@ def area of SIDE
     SIDE * SIDE
 
 resources
-    lib/languages/def
+    lib/language
     lib/math

@@ -7,5 +7,5 @@ def the count
     count
 
 resources
-    lib/languages/def
+    lib/language
     count from sharer

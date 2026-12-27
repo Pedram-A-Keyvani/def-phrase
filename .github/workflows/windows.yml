@@ -53,7 +53,7 @@ jobs:
           pacman -Sy --noconfirm --needed make diffutils mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-python
           uname -a; which gcc git make python3; gcc --version
       # a checkout writes files in any order, and an index older than a .def file is refused
-      - run: touch def-phrase-lib/find.index
+      - run: touch def-phrase-lib/*/find.index
       - name: Build
         id: build
         run: make -C def-phrase

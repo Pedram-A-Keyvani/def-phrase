@@ -14,7 +14,7 @@ say the horses here
 say the horse behind
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     listing/horses
     listing/front

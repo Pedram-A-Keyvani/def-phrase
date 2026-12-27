@@ -6,6 +6,5 @@ machine twice X₂
 say twice 5
 
 resources
-    lib/languages/def
-    lib/languages/machine
+    lib/language
     lib/console

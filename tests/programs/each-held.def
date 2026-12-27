@@ -34,7 +34,7 @@ say letters until "c" in "abcd"
 say letters until "z" in "ab"
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/comparison

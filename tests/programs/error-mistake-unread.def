@@ -9,5 +9,5 @@ mistake double
 double 4
 
 resources
-    lib/languages/def
+    lib/language
     lib/console

@@ -5,7 +5,7 @@ say 1 mile in meters
 say 1 km in meters
 
 resources
-    lib/languages/def
+    lib/language
     views/trip
     views/units
     lib/console

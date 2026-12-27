@@ -41,7 +41,7 @@ static void json_text(const char *text) {
 /* whether a message says which resources would fix it */
 static bool asks_use(const char *message) {
     return !strncmp(message, "cannot read this line without ", 30) || strstr(message, ", which this file does not use: it needs the resource `") ||
-           strstr(message, "and no word this file uses has it"); /* `say`, a word of lib/console */
+           strstr(message, "and no word this file uses has it"); /* a word of a library */
 }
 static void problem(const Line *line, const char *message) {
     Text fixes = {0};

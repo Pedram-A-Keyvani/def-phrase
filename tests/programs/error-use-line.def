@@ -1,5 +1,5 @@
 A file says what it uses under `resources`, with no `use`.
 ==========================================================
-use lib/languages/def
+use lib/language
 
 say 1

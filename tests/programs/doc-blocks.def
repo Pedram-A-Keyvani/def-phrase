@@ -9,7 +9,5 @@ do 2 times
     say "hi"
 
 resources
-    lib/languages/def
-    lib/languages/machine
+    lib/language
     lib/console
-    lib/flags

@@ -5,7 +5,7 @@ if x > 0
     say "more"
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/math

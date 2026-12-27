@@ -7,7 +7,7 @@ def f N
 say f 1
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/comparison

@@ -7,5 +7,5 @@ def ask: QUESTION
 say ask: 1
 
 resources
-    lib/languages/def
+    lib/language
     lib/console

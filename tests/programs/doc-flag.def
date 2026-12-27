@@ -11,6 +11,6 @@ def[keep KM] AMOUNT KM in meters
 say 5 KM in meters
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/math

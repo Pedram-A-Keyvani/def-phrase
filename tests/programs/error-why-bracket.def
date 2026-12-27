@@ -3,7 +3,7 @@ a bracket opened and not closed
 say (1 + 2
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/math

@@ -23,7 +23,7 @@ z is 5 if x > 3 otherwise "none"
 say z
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/comparison

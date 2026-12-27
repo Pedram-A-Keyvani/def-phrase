@@ -376,15 +376,14 @@ static const char *use_of(const char *from, const char *path, bool file) {
     const char *inside = whole + strlen(in->folder) + 1, *slash = file ? NULL : strchr(inside, '/');
     const char *name = slash ? copy(inside, slash - inside) : copy(inside, strlen(inside) - 4);
     if (in == where) return name;
-    for (size_t i = 0; where && i < where->needs.length; i++)
-        if (where->needs.at[i] == in) return form("%s/%s", (char *)where->names.at[i], name);
-    return form("%s/%s", in->path, name);
+    const char *home = where ? name_for(where, in) : in->path;
+    return *in->chapter && !strchr(inside, '/') ? home : form("%s/%s", home, name); /* a chapter's name brings all its files */
 }
 const char *use_name(const char *from, const char *path) { return use_of(from, path, false); }
-/* the same for the one file itself, even in a folder: `lib/languages/def` */
+/* the same for the one file itself, even in a folder: `languages/NAME` */
 static const char *use_file(const char *from, const char *path) { return use_of(from, path, true); }
 static _Noreturn void unused(const Line *line, const Entry *entry) {
-    /* a language by its own file: `lib/languages/def`, not all of lib/languages */
+    /* a language by its own file, not all the languages of its folder */
     const char *file = entry->home->path, *use = strcmp(entry->kind, "language") ? use_name(line->file, file) : use_file(line->file, file);
     const char *needed = form("the resource `%s`", use), *more = more_uses(line->file, line->number, needed);
     fail(line, "cannot read this line without %s%s%s", needed, *more ? "; the file also needs " : "", more);
@@ -497,9 +496,9 @@ const char *app_folder(const char *file) {
     return reading_only && repository ? repository : here;
 }
 /* The files `NAME` means for a line: NAME.def, or every file of the folder NAME, beside the line's
- * file or at the top of its package; or a library of a package the line's package needs, written
- * PACKAGE/NAME with PACKAGE the name its `needs ... as NAME` line gives (`lib/math`), and by
- * itself every file at the top of the package. Anything else that has a name twice is an error.
+ * file or at the top of its package; or a package that the line's package uses, by its name there, for
+ * every file at its top (`lists`, `BOOK/lists`), and NAME/FILE for one of them. Anything else that has a
+ * name twice is an error.
  * A file never means itself. */
 typedef struct { const char *self, *name; const Line *line; const char *file, *folder; List files; } Search;
 static void has_file(Search *search, const char *path) {
@@ -517,12 +516,6 @@ static void has_folder(Search *search, const char *folder) {
         search->folder = folder;
         push(&search->files, found.at[f]);
     }
-}
-/* what follows `prefix` in `name`, when `name` is `prefix` or `prefix/...` */
-static const char *after_package(const char *name, const char *prefix) {
-    size_t length = strlen(prefix);
-    if (strncmp(name, prefix, length) || (name[length] && name[length] != '/')) return NULL;
-    return name[length] ? name + length + 1 : name + length;
 }
 static List named(const Line *line, const char *name) {
     const char *slash = strrchr(line->file, '/');
@@ -542,12 +535,14 @@ static List named(const Line *line, const char *name) {
     }
     for (size_t i = 0; i < owner->needs.length && !search.files.length; i++) {
         const Package *package = owner->needs.at[i];
-        const char *rest = after_package(name, owner->names.at[i]);
+        const char *rest = after_name(name, owner->names.at[i]);
         if (!rest) continue;
         if (*rest) has_file(&search, form("%s/%s.def", package->folder, rest));
         has_folder(&search, *rest ? form("%s/%s", package->folder, rest) : package->folder);
         if (!search.files.length) fail(line, "%s has no library %s; its libraries are %s", package->path, rest, libraries_in(package->folder));
     }
+    const char *why = search.files.length ? NULL : why_not_there(owner, name);
+    if (why) fail(line, "%s", why);
     const char *itself = search.files.length ? NULL : real_path(form("%s/%s.def", here, name));
     if (itself && search.self && !strcmp(itself, search.self)) fail(line, "a file does not use itself: %s is this file", name);
     if (!search.files.length) fail(line, strchr(name, '/') ? "there is no library %s: is its package in package.txt? (`def-phrase add`)" : "there is no library %s", name);
@@ -1223,7 +1218,7 @@ static List resources_of(List *lines) {
     for (size_t i = 0; i < lines->length; i++) {
         const Line *line = lines->at[i];
         if (strcmp(line->text, "resources")) { push(&rest, lines->at[i]); continue; }
-        if (!line->below.length) fail(line, "nothing is under `resources`: write what the file uses there, a name on each line, like `lib/math`");
+        if (!line->below.length) fail(line, "nothing is under `resources`: write what the file uses there, a name on each line, like `shapes` for shapes.def");
         for (size_t b = 0; b < line->below.length; b++) {
             const Line *one = line->below.at[b];
             const char *name;
@@ -1235,7 +1230,7 @@ static List resources_of(List *lines) {
     *lines = rest;
     return named;
 }
-/* `use lib/math`, as it was written before there was `resources` */
+/* `use NAME`, as it was written before there was `resources` */
 static void no_use(const Line *line, bool is_program) {
     const char *name;
     if (!starts(line->text, "use", &name) || (is_program && !strchr(copy(name, strcspn(name, " ")), '/') && !strstr(name, " from "))) return;

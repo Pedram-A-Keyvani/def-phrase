@@ -4,6 +4,5 @@ A library with a name that is always one value.
 cap is always 17
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/forms

@@ -4,6 +4,6 @@ A word a library keeps for its own words (`[own]`): a program does not see it
 say 3 compared with 4
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/numbers

@@ -9,7 +9,7 @@ it did not work?
     say "hidden"
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/errors
     lib/forms

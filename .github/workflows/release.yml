@@ -44,7 +44,7 @@ jobs:
           path: def-phrase-lib
           persist-credentials: false
       # a checkout writes files in any order, and an index older than a .def file is refused
-      - run: touch def-phrase-lib/find.index
+      - run: touch def-phrase-lib/*/find.index
       - run: make -C def-phrase check
 
   make:
@@ -191,7 +191,7 @@ jobs:
         with:
           name: release
           path: files
-      - run: touch def-phrase-lib/find.index
+      - run: touch def-phrase-lib/*/find.index
       - name: Install it here, and try it
         if: ${{ !matrix.image }}
         run: PATH=/usr/bin:/bin:/usr/sbin:/sbin sh -c "$TRY" # GitHub's PATH has ~/.local/bin already
@@ -239,7 +239,7 @@ jobs:
         shell: C:\msys64\usr\bin\bash.exe -leo pipefail {0}
         run: |
           pacman -Sy --noconfirm --needed diffutils
-          touch def-phrase-lib/find.index
+          touch def-phrase-lib/*/find.index
           sh def-phrase/tests/ready.sh "$(cygpath "$LOCALAPPDATA")/Programs/def-phrase/def-phrase.exe"
       # as on a computer with no MSYS2 and no other C compiler; what it builds runs with nothing beside it
       - name: The same, from Windows' own command line, with nothing else there

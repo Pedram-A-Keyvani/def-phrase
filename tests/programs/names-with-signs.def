@@ -47,9 +47,7 @@ say first of αβ
 say each ηβ in αβ that is more than 4
 
 resources
-    lib/languages/def
-    lib/flags
-    lib/statements
+    lib/language
     lib/console
     lib/math
     lib/comparison

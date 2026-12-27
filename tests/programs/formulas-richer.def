@@ -47,8 +47,7 @@ say [4, 5]∩
 say 100 after 2 years at 0.1, rounded
 
 resources
-    lib/languages/def
-    lib/flags
+    lib/language
     lib/console
     lib/math
     lib/comparison

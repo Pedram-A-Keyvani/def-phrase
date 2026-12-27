@@ -9,9 +9,7 @@ say 3 is surely more than 2
 say "abc" surely starts with "b"
 
 resources
-    lib/languages/def
-    lib/languages/machine
-    lib/flags
+    lib/language
     lib/console
     lib/comparison
     lib/text

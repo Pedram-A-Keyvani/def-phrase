@@ -5,7 +5,7 @@ visits is 3
 say visits
 
 resources
-    lib/languages/def
+    lib/language
     views/counter
     lib/console
     lib/forms

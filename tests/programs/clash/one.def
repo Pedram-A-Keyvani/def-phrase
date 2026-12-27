@@ -9,6 +9,5 @@ statement tell one
         push(&self->replace, line_of(self->line, form("say \"%s\"", said_by_both())));
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/console

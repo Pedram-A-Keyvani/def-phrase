@@ -8,7 +8,6 @@ def visit
     visits
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/forms
     lib/math

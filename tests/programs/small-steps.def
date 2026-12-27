@@ -24,7 +24,7 @@ say down from 3
 say down from -5
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/comparison

@@ -8,6 +8,5 @@ machine square NUMBER
 say square 7
 
 resources
-    lib/languages/def
-    lib/languages/machine
+    lib/language
     lib/console

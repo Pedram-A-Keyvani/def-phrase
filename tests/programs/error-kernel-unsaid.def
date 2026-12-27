@@ -4,8 +4,7 @@ a kernel file that does not say how `self` is filled
 self["units"] is a new table
 
 resources
-    lib/languages/def
-    lib/flags
+    lib/language
     lib/tables
     lib/console
     lib/math

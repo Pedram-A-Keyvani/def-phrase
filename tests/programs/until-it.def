@@ -28,7 +28,7 @@ def the first power of N over LIMIT
 say the first power of 3 over 20
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/lists

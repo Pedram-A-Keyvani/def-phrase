@@ -3,5 +3,5 @@ say 1
 what it is, too late
 ====================
 resources
-    lib/languages/def
+    lib/language
     lib/console

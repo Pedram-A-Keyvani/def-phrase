@@ -306,11 +306,18 @@ Line *line_of(const Line *where, const char *text);
 void wrap(List *out, const Line *where, const Source *home, bool first); /* words.c: the lines that start, or end, what runs while compiling */
 /* what `lines` say, run with `self` made of the records of `state`; `program->told` is set */
 const char *compile_time(Program *program, const Line *where, List lines, const char *state);
-/* get.c: packages, fetched from git repositories */
+/* get.c: packages, fetched from git repositories: a chapter of a book, or a whole repository */
+typedef struct { const char *name, *address; } Book; /* `lib from github.com/someone/words` */
 typedef struct Package {
-    const char *path, *version, *folder, *index; /* index: the find index file, from package.txt */
+    const char *path, *version, *folder; /* path: its address, with the chapter */
+    const char *book, *chapter;          /* chapter: "" for a whole package */
     List needs, names; /* of Package, of char: the ones it may use, and what it calls each */
+    List books;        /* of Book: those its package.txt names */
+    bool shelf;        /* a chapter of a book the app uses, that the app does not list: found, not used */
 } Package;
+const char *name_for(const Package *where, const Package *in);        /* what a file of WHERE writes for IN */
+const char *why_not_there(const Package *where, const char *name);    /* why a book it names has no such library; NULL when it names none */
+const char *after_name(const char *name, const char *prefix);         /* `random` of `lib/random` after `lib`; NULL when it does not start so */
 const char *package_cache(void);
 void use_packages(const char *folder); /* reads package.txt and package.sum; fetches nothing */
 extern bool bodies_to_write; /* words.c: a language's command reads the program: a word with only a comment under it is left out */
@@ -320,9 +327,9 @@ List package_list(void);                  /* of Package: the app's own first */
 const Package *package_of(const char *file); /* the one a file is in: the app, for what is in no other */
 bool in_package(const char *file);        /* a file of a package other than the app's */
 void new_package(const char *folder, const char *app);
-void add_package(const char *folder, const char *app, const char *what, const char *alias);
-void remove_package(const char *folder, const char *app, const char *path);
-void install_packages(const char *folder, const char *app);
+void add_package(const char *folder, const char *what, const char *alias);
+void remove_package(const char *folder, const char *path);
+void install_packages(const char *folder);
 void list_packages(const char *folder);
 const char *app_folder(const char *file); /* words.c: where an app's package.txt is: its folder, or the nearest above with a package.txt */
 const char *start_of(const char *folder); /* get.c: the file a package starts in, from its `start` line, or NULL */

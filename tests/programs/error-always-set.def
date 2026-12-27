@@ -6,10 +6,8 @@ say limit
 limit is 18
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/forms
-    lib/flags
     lib/console
     lib/comparison
     lib/math

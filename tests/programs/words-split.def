@@ -7,7 +7,7 @@ for each word in found
     say word " " length of word
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/math

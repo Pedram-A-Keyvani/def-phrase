@@ -6,7 +6,7 @@ def this_is_shared
     a_var
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/math
     a_var from a

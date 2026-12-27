@@ -5,5 +5,5 @@ say 1
     say 2
 
 resources
-    lib/languages/def
+    lib/language
     lib/console

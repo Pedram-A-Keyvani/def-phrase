@@ -35,8 +35,7 @@ say x
 say 4 LOUDLY
 
 resources
-    lib/languages/def
-    lib/flags
+    lib/language
     lib/console
     lib/forms
     lib/math

@@ -5,10 +5,8 @@ limit is always 17
 limit is always 18
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/forms
-    lib/flags
     lib/console
     lib/comparison
     lib/math

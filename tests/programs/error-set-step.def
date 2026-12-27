@@ -7,7 +7,7 @@ n is n + 1
 say n
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/math

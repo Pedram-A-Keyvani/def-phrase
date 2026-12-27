@@ -20,7 +20,7 @@ find e in empty in parallel where e > 1
 say e
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/parallel
     lib/math

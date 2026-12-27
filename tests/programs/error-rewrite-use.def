@@ -5,6 +5,6 @@ names is ["ann", "bo"]
 say the names joined with a comma
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/forms

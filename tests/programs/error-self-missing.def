@@ -7,10 +7,9 @@ def[A1 is its name] A0 A1 in meters
 say 5 yard in meters
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/tables
     lib/formats
     lib/kernel as self
-    lib/flags

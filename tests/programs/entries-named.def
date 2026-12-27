@@ -12,6 +12,6 @@ def[twice N] N times A0
 say 2 times 5
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/math

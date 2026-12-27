@@ -5,7 +5,7 @@ say 1
 until it > 3
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/comparison

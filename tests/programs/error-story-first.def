@@ -5,7 +5,7 @@ it did not work?
     say 1
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/errors
     lib/math

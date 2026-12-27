@@ -7,7 +7,7 @@ say weight * 2
 say "hi " name
 
 resources
-    lib/languages/def
+    lib/language
     lib/console
     lib/joined
     lib/math

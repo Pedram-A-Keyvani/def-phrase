@@ -15,8 +15,7 @@ for each item in items
     say item " " start over
 
 resources
-    lib/languages/def
-    lib/statements
+    lib/language
     lib/forms
     lib/console
     lib/math

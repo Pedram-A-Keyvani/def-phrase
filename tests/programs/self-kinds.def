@@ -27,7 +27,7 @@ say rate digits
 say rate none
 
 resources
-    lib/languages/def
+    lib/language
     lib/forms
     lib/console
     lib/logic
@@ -35,4 +35,3 @@ resources
     lib/math
     lib/formats
     lib/kernel as self
-    lib/flags
