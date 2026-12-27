@@ -6,6 +6,17 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+/* A C compiler may come with this one: in the folder `c` beside it, as in the download for Windows. It is taken before any
+ * other, as they were tried together, unless CC says which. Its programs find what they need in PATH. */
+static void with_its_c_compiler(const char *itself) {
+    const char *set = getenv("CC");
+    const char *me = found_program(itself), *file = real_path(me ? me : program_file(itself));
+    if ((set && *set) || !file || !strrchr(file, '/')) return;
+    const char *folder = form("%.*s/c/bin", (int)(strrchr(file, '/') - file), file), *compiler = program_file(form("%s/gcc", folder));
+    if (!is_there(compiler)) return;
+    environment("CC", compiler);
+    first_in_path(folder);
+}
 /* the C compiler: CC, else gcc, else cc (Termux, and systems where only clang is there) */
 const char *c_compiler(void) {
     const char *set = getenv("CC");
@@ -29,8 +40,14 @@ static const char *temporary_folder(void) {
 #else
 #define FASTER ""
 #endif
+/* An app for Windows has all it needs inside it, so that it runs where no C compiler is. */
+#ifdef _WIN32
+#define ALONE " -static"
+#else
+#define ALONE ""
+#endif
 /* Where a function starts can make the same code an eighth slower: each starts where 32 bytes do, as its loops do. */
-static const char *flags_of(const char *flags) { return flags ? flags : "-O3 -flto=auto -falign-functions=32 -falign-jumps=32 -falign-loops=32" FASTER; }
+static const char *flags_of(const char *flags) { return flags ? flags : "-O3 -flto=auto -falign-functions=32 -falign-jumps=32 -falign-loops=32" FASTER ALONE; }
 
 /* the C compiler as it is now: its file and when it changed, so a new one builds again */
 static const char *compiler_stamp(void) {
@@ -108,6 +125,7 @@ static const char *kept_app(const char *c, const char *flags) {
 
 int main(int count, char **arguments) {
     system_ready();
+    with_its_c_compiler(arguments[0]);
     done_by_latest(&count, &arguments); /* by the compiler that has the libraries' hooks */
     bool json = count >= 3 && !strcmp(arguments[1], "problems") && !strcmp(arguments[2], "--json");
     if (json) arguments[2] = arguments[1], arguments++, count--; /* `problems --json PROGRAM` is `problems PROGRAM`, as JSON */

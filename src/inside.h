@@ -41,6 +41,7 @@ void used_now(const char *path);
 const char *network_library(void); /* what an app is linked with for the network, or NULL when the C library has it */
 const char *program_file(const char *name);
 const char *found_program(const char *name);
+void first_in_path(const char *folder);
 const char *own(const char *path);
 void write_whole(const char *path, const void *from, size_t length);
 void write_once(const char *path, const void *from, size_t length);

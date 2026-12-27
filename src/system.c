@@ -316,6 +316,11 @@ const char *said_by(const List *arguments, bool quiet, int *status) {
     if (errors) remove(errors);
     return text;
 }
+/* where programs are looked for first, by this one and all it starts */
+void first_in_path(const char *folder) {
+    const char *path = getenv("PATH");
+    environment("PATH", form("%s%s%s", folder, BETWEEN_FOLDERS, path ? path : ""));
+}
 /* The program does the rest in the place of this one, so that stopping this one stops it. Where that
  * cannot be, it is started and waited for. */
 _Noreturn void become(const List *arguments) {

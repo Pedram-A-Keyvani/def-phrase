@@ -42,59 +42,36 @@ file is.
 
 ## Install
 
-def-phrase is one file. It needs a C compiler (gcc 8 or clang 6, or newer; a gcc older than 10 needs `make` too), because it
-turns programs into C, and `git`, which fetches packages. The first program it runs takes some seconds more: it gets ready for your computer, once.
-
-### On a Mac
-
-One file for every Mac, with an Apple or an Intel chip. The first line installs Apple's command line tools, with `git` and
-the C compiler: a window asks; choose **Install**, and wait until it is done. The last puts `~/.local/bin` on your PATH.
+On a Mac or Linux, in a terminal:
 
 ```console
-xcode-select --install
-mkdir -p ~/.local/bin
-curl -fsSL https://github.com/Pedram-A-Keyvani/def-phrase/releases/latest/download/def-phrase-mac.tar.gz | tar xz -C ~/.local/bin
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+curl -fsSL https://github.com/Pedram-A-Keyvani/def-phrase/releases/latest/download/install.sh | sh
 ```
 
-Open a new Terminal window: `def-phrase --version` says the version.
-
-### On Linux
-
-Install `git` and `gcc` as your system does (`sudo apt install git gcc libc6-dev`, `sudo dnf install git gcc`,
-`sudo apk add git gcc musl-dev`). On an ARM computer, write `linux-arm64` for `linux-x64`.
+On Windows, in PowerShell:
 
 ```console
-mkdir -p ~/.local/bin
-curl -fsSL https://github.com/Pedram-A-Keyvani/def-phrase/releases/latest/download/def-phrase-linux-x64.tar.gz | tar xz -C ~/.local/bin
+irm https://github.com/Pedram-A-Keyvani/def-phrase/releases/latest/download/install.ps1 | iex
 ```
 
-If the command `def-phrase` is then not found, `~/.local/bin` is not on your PATH yet: log out and in again, or add it.
+Then open a new terminal, and [start](#start). The same line brings a newer version. The first program takes some seconds
+more: def-phrase gets ready for your computer, once.
 
-### On Windows
+What the line does, and it says so as it goes: it downloads def-phrase, checks that it is what was released, puts it in a
+folder of your own, and puts that folder on your PATH ([install.sh](install/install.sh), [install.ps1](install/install.ps1)).
+def-phrase works with two more programs, a C compiler, because it turns programs into C, and `git`, which fetches packages:
 
-1. Install [Git for Windows](https://git-scm.com/download/win) and [MSYS2](https://www.msys2.org), which has the C compiler.
-   Open MSYS2's **UCRT64** window from the Start menu, and get it:
+| | It is put in | The C compiler | `git` |
+|---|---|---|---|
+| Mac | `~/.local/bin` | Apple's command line tools: a window asks to install them, when they are not there | the same |
+| Linux | `~/.local/bin` | it says how to install gcc, when there is none | it says how |
+| Windows | `%LOCALAPPDATA%\Programs\def-phrase` | comes with it | it installs Git for Windows, with `winget`, when there is none |
 
-   ```console
-   pacman -S --needed mingw-w64-ucrt-x86_64-gcc
-   ```
+The C compiler is gcc 8 or clang 6, or newer; a gcc older than 10 needs `make` too.
 
-2. Download [def-phrase-windows-x64.zip](https://github.com/Pedram-A-Keyvani/def-phrase/releases/latest/download/def-phrase-windows-x64.zip), and unpack it in a folder of its own, like `C:\def-phrase`.
-3. Put both on your PATH. In the Start menu, find **Edit environment variables for your account**, choose **Path**,
-   **Edit**, and add these two with **New**:
-
-   ```
-   C:\msys64\ucrt64\bin
-   C:\def-phrase
-   ```
-
-4. Open a new PowerShell window: `def-phrase --version` says the version.
-
-### Newer versions, and VS Code
-
-A newer version goes over the old one the same way. For VS Code, install
-[the extension](https://github.com/Pedram-A-Keyvani/def-phrase-editor#install), then quit and open VS Code again.
+For VS Code, install [the extension](https://github.com/Pedram-A-Keyvani/def-phrase-editor#install), then quit and open VS Code again.
+To remove def-phrase, delete it from its folder. The files are also at
+[the latest release](https://github.com/Pedram-A-Keyvani/def-phrase/releases/latest), to download by hand.
 
 ### Build it yourself
 
@@ -108,7 +85,7 @@ make -C def-phrase install
 
 This makes `~/.local/bin/def-phrase` a link to the one in the folder, so keep the folder. `make -C def-phrase uninstall`
 removes it. On Windows, run them in the UCRT64 window, after `pacman -S --needed git make mingw-w64-ucrt-x86_64-gcc`, and put
-the folder on your PATH in place of `C:\def-phrase`: `C:\msys64\home\YOU\def-phrase`, where YOU is your name in Windows.
+`C:\msys64\ucrt64\bin` and `C:\msys64\home\YOU\def-phrase` on your PATH, where YOU is your name in Windows.
 
 ## Start
 
