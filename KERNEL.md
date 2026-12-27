@@ -952,8 +952,13 @@ A file with the resource `lib/kernel as self` can read the language as a table w
 - `"c"` and `"nothing"` as values of `WORD["reads"]`
 - `kernel` as a package name, and `A0` to `A7` as place names
 - `( ) [ ] ,` are never part of a phrase
-- the marks of mathematics `√ ∛ ² ³ × ÷ ≤ ≥ ≠` are each a word of their own, even next to another:
-  `N²` is `N` and `²`; the subscripts `₀` to `₉` belong to the word they are in, so `X₂` is a
+- the marks of mathematics are each a word of their own, even next to another: `×`, `÷`, `⌊ ⌋ ⌈ ⌉`,
+  and all that Unicode has in its block for them, such as `√ ∑ ∈ ≤ ∩`. `√N` is `√` and `N`
+- what is written raised is one word, however long: `N¹⁰` is `N` and `¹⁰`. In a phrase, a number is
+  that very word (`def NUMBER²`), and a letter is a place, called by its capital (`def NUMBERⁿ` has the
+  place `N`), which takes anything raised and what it says: 10 for `¹⁰`, `n + 1` for `ⁿ⁺¹`. A phrase
+  with the very word comes before one with a place
+- the subscripts `₀` to `₉` belong to the word they are in, so `X₂` is a
   name in capitals, a place
 - in the C of a word, a place's name that C does not take is rewritten, where the C says it outside
   texts: letters, digits and `_` stay, a digit first has `_` before it, and any other character is

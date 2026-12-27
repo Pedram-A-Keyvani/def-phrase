@@ -36,7 +36,14 @@ static bool starts(const char *text, const char *word, const char **rest) {
     return true;
 }
 #define LONGEST_PHRASE 64
+static bool raised_place(Token token) { /* `ⁿ`: a place written raised, called N */
+    const char *says = token.kind == RAISED ? unraised(token.text) : "";
+    for (const char *c = says; *c; c++)
+        if (!isalpha((unsigned char)*c)) return false;
+    return *says;
+}
 static bool is_argument(Token token) {
+    if (raised_place(token)) return true;
     if ((token.kind != WORD && token.kind != STRING) || token.text[0] < 'A' || token.text[0] > 'Z') return false;
     for (const char *c = token.text; *c; c++) {
         if (!strncmp(c, "\xE2\x82", 2) && (unsigned char)c[2] >= 0x80 && (unsigned char)c[2] <= 0x89) { c += 2; continue; } /* `₀` to `₉`: X₂ */
@@ -97,6 +104,11 @@ static void add_pattern(Word *word, Line *line, const char *text) {
         Token *token = &pattern->at[i];
         int n = 0;
         if (!is_argument(*token) || is_literal(word, token->text)) continue;
+        if (token->kind == RAISED) {
+            char *name = (char *)unraised(token->text);
+            for (char *c = name; *c; c++) *c = (char)toupper((unsigned char)*c);
+            token->text = name;
+        }
         if (!named) is_slot(token->text, &n), word->names[n] = token->text;
         else {
             while (n < 8 && word->names[n] && strcmp(word->names[n], token->text)) n++;
@@ -117,7 +129,7 @@ static void add_pattern(Word *word, Line *line, const char *text) {
             if (seen[n]) fail(line, "%s is there twice", token->text);
             seen[n] = true;
             if (n + 1 > word->takes) word->takes = n + 1;
-            fixed |= token->kind == STRING; /* "A0" takes a written text only */
+            fixed |= token->kind == STRING || token->kind == RAISED; /* "A0" takes a written text only, and `ⁿ` what is raised */
         } else fixed = true;
     }
     if (!fixed) fail(line, "a phrase needs a word of its own");
@@ -568,13 +580,14 @@ static void use(Loading *loading, Line *line, const char *name) {
 
 static bool mentioned(const List *lines, const char *name) {
     size_t length = strlen(name);
+    const char *up = raised(name);
     for (size_t i = 0; i < lines->length; i++) {
         const Line *line = lines->at[i];
         for (const char *at = line->text; (at = strstr(at, name)); at += length) {
             bool starts_here = at == line->text || !is_name_char(at[-1]);
             if (starts_here && !is_name_char(at[length])) return true;
         }
-        if (mentioned(&line->below, name)) return true;
+        if ((up && strstr(line->text, up)) || mentioned(&line->below, name)) return true;
     }
     return false;
 }
@@ -631,9 +644,17 @@ static char *unescaped(const char *text) {
         else add(&out, "%c", *text);
     return out.at;
 }
+const char *place_text(const Word *word, Token slot) {
+    int n = 0;
+    is_slot(slot.text, &n);
+    char *name = copy(word->names[n], strlen(word->names[n]));
+    if (slot.kind != RAISED) return name;
+    for (char *c = name; *c; c++) *c = (char)tolower((unsigned char)*c);
+    return raised(name) ? raised(name) : word->names[n];
+}
 static const char *phrase_of(const Word *word, const Tokens *pattern) {
     Text said = {0};
-    for (int t = 0, n; t < pattern->length; t++) add(&said, "%s%s", t ? " " : "", pattern->at[t].kind == WORD && is_slot(pattern->at[t].text, &n) ? word->names[n] : pattern->at[t].text);
+    for (int t = 0, n; t < pattern->length; t++) add(&said, "%s%s", t ? " " : "", pattern->at[t].kind != STRING && is_slot(pattern->at[t].text, &n) ? place_text(word, pattern->at[t]) : pattern->at[t].text);
     return said.at;
 }
 const char *phrase_text(const Word *word, size_t k) { /* a `.` at the end is written right after the last word */

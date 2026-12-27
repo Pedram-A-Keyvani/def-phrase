@@ -51,7 +51,7 @@ typedef struct Source {
     bool read;         /* all its lines are read */
     const struct Package *package; /* the package it is in, once asked */
 } Source;
-typedef enum { WORD, NUMBER, STRING, MARK } Kind;
+typedef enum { WORD, NUMBER, STRING, MARK, RAISED } Kind; /* RAISED: written small, above the line: `²`, `ⁿ` */
 typedef struct { Kind kind; const char *text; int at, length; } Token; /* at: where it starts in the line */
 typedef struct { Token *at; int length; } Tokens;
 _Noreturn void fail(const Line *line, const char *format, ...) __attribute__((format(printf, 2, 3)));
@@ -62,6 +62,8 @@ void rewrite(const Line *line, const char *text); /* a line as written another w
 List read_file(const char *path); /* the lines of level 0 */
 List read_text(const char *path, const char *text); /* the same, of a text, as if it were the file at `path` */
 Tokens tokens_of(const Line *line, const char *text);
+const char *unraised(const char *text); /* what TEXT, written raised, says: `¹⁰` is `10`, `ⁿ⁺¹` is `n + 1` */
+const char *raised(const char *text); /* TEXT written raised, or NULL when some letter of it has no raised form */
 
 /* words.c */
 struct Hook; /* below: what a library's hook is given */
@@ -164,6 +166,7 @@ void list_words(Program *program, bool tabbed);
 Program *load_all(void);
 _Noreturn void no_reader(const Line *line); /* the line's file uses no language that reads its lines: which resource it needs */
 const char *c_compiler(void); /* main.c: CC, else gcc, else cc */ /* every library of every package, to say which one a line wants */
+const char *place_text(const Word *word, Token slot); /* a place as its word's phrase says it: `NUMBER`, or `ⁿ` where it is written raised */
 const char *phrase_text(const Word *word, size_t k); /* the k-th phrase of a word, as written */
 
 /* hooks: C that an entry (`language`, `modifier`, `statement`, `flag`) of a library runs while

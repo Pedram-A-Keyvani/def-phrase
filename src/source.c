@@ -250,12 +250,66 @@ bool comment_under(const char *path, int number) {
     return number > 0 && number < count && raw[number].comment && raw[number].indent > raw[number - 1].indent;
 }
 
-/* how long the mark of mathematics at S is, a token of its own: `√` `∛` `²` `³` `×` `÷` `≤` `≥` `≠`; else 0 */
+/* ---- the signs of mathematics */
+
+/* how long the letter at S is, in bytes, with its number in CODE */
+static int letter_at(const char *s, unsigned *code) {
+    unsigned char c = (unsigned char)*s;
+    int length = c < 0xC0 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
+    *code = length == 1 ? c : c & (0x3F >> (length - 1));
+    for (int i = 1; i < length; i++) {
+        if (((unsigned char)s[i] & 0xC0) != 0x80) return 1;
+        *code = *code << 6 | ((unsigned char)s[i] & 0x3F);
+    }
+    return length;
+}
+/* how long the sign of mathematics at S is, a word of its own: `×`, `÷`, the signs of Unicode's block
+ * for mathematics (`√ ∑ ∈ ≤ ≠`), and `⌈ ⌉ ⌊ ⌋`; else 0 */
 static int math_mark(const char *s) {
-    static const char *const marks[] = {"√", "∛", "²", "³", "×", "÷", "≤", "≥", "≠"};
-    for (size_t i = 0; i < sizeof marks / sizeof *marks; i++)
-        if (!strncmp(s, marks[i], strlen(marks[i]))) return (int)strlen(marks[i]);
-    return 0;
+    if ((unsigned char)*s < 0x80) return 0;
+    unsigned code;
+    int length = letter_at(s, &code);
+    return code == 0xD7 || code == 0xF7 || (code >= 0x2200 && code <= 0x22FF) || (code >= 0x2308 && code <= 0x230B) ? length : 0;
+}
+/* what is written raised, small and above the line, and what it says */
+static const struct { const char *up, *says; } RAISED_LETTERS[] = {
+    {"⁰", "0"}, {"¹", "1"}, {"²", "2"}, {"³", "3"}, {"⁴", "4"}, {"⁵", "5"}, {"⁶", "6"}, {"⁷", "7"}, {"⁸", "8"}, {"⁹", "9"},
+    {"⁺", "+"}, {"⁻", "-"}, {"⁽", "("}, {"⁾", ")"},
+    {"ᵃ", "a"}, {"ᵇ", "b"}, {"ᶜ", "c"}, {"ᵈ", "d"}, {"ᵉ", "e"}, {"ᶠ", "f"}, {"ᵍ", "g"}, {"ʰ", "h"}, {"ⁱ", "i"}, {"ʲ", "j"}, {"ᵏ", "k"},
+    {"ˡ", "l"}, {"ᵐ", "m"}, {"ⁿ", "n"}, {"ᵒ", "o"}, {"ᵖ", "p"}, {"ʳ", "r"}, {"ˢ", "s"}, {"ᵗ", "t"}, {"ᵘ", "u"}, {"ᵛ", "v"}, {"ʷ", "w"},
+    {"ˣ", "x"}, {"ʸ", "y"}, {"ᶻ", "z"},
+    {"ᴬ", "A"}, {"ᴮ", "B"}, {"ᴰ", "D"}, {"ᴱ", "E"}, {"ᴳ", "G"}, {"ᴴ", "H"}, {"ᴵ", "I"}, {"ᴶ", "J"}, {"ᴷ", "K"}, {"ᴸ", "L"}, {"ᴹ", "M"},
+    {"ᴺ", "N"}, {"ᴼ", "O"}, {"ᴾ", "P"}, {"ᴿ", "R"}, {"ᵀ", "T"}, {"ᵁ", "U"}, {"ⱽ", "V"}, {"ᵂ", "W"},
+};
+/* which of them is at S, or -1 */
+static int raised_at(const char *s) {
+    if ((unsigned char)*s < 0x80) return -1;
+    for (int i = 0; i < (int)(sizeof RAISED_LETTERS / sizeof *RAISED_LETTERS); i++)
+        if (!strncmp(s, RAISED_LETTERS[i].up, strlen(RAISED_LETTERS[i].up))) return i;
+    return -1;
+}
+/* what TEXT, written raised, says: `¹⁰` is `10`, `⁻¹` is `-1`, `ⁿ⁺¹` is `n + 1` */
+const char *unraised(const char *text) {
+    Text out = {0};
+    for (int at; *text; text += strlen(RAISED_LETTERS[at].up)) {
+        at = raised_at(text);
+        if (at < 0) return NULL;
+        const char *says = RAISED_LETTERS[at].says;
+        bool between = strchr("+-", *says) && out.length && out.at[out.length - 1] != '(';
+        add(&out, between ? " %s " : "%s", says);
+    }
+    return out.at;
+}
+/* TEXT written raised, or NULL when some letter of it has no raised form */
+const char *raised(const char *text) {
+    Text out = {0};
+    for (; *text; text++) {
+        size_t i = 0, count = sizeof RAISED_LETTERS / sizeof *RAISED_LETTERS;
+        while (i < count && *RAISED_LETTERS[i].says != *text) i++;
+        if (i == count) return NULL;
+        add(&out, "%s", RAISED_LETTERS[i].up);
+    }
+    return out.at;
 }
 static bool in_word(unsigned char c) { return c == '_' || c >= 0x80 || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); }
 static bool digit(char c) { return c >= '0' && c <= '9'; }
@@ -281,11 +335,16 @@ Tokens tokens_of(const Line *line, const char *text) {
             while (digit(*s) || (*s == '.' && digit(s[1]))) s++;
         } else if (math_mark(s)) {
             s += math_mark(s);
+        } else if (raised_at(s) >= 0) {
+            kind = RAISED;
+            for (int at; (at = raised_at(s)) >= 0;) s += strlen(RAISED_LETTERS[at].up);
         } else if (in_word(*s)) {
             kind = WORD;
-            while (!math_mark(s) && (in_word(*s) || ((*s == '\'' || *s == '-') && in_word(s[1]) && !digit(s[1])))) s++;
+            while (!math_mark(s) && raised_at(s) < 0 && (in_word(*s) || ((*s == '\'' || *s == '-') && in_word(s[1]) && !digit(s[1])))) s++;
+        } else if (*s == '|') { /* `|-3|`: a sign after it is another word */
+            while (*s == '|') s++;
         } else if (strchr("<>=!+-*/%&|^~", *s)) {
-            while (*s && strchr("<>=!+-*/%&|^~", *s) && strncmp(s, "//", 2)) s++;
+            while (*s && strchr("<>=!+-*/%&^~", *s) && strncmp(s, "//", 2)) s++;
         } else s++;
         if (tokens.length == LONGEST) fail(line, "the line is too long");
         const char *word = kind == STRING ? copy(start + 1, s - start - 2) : copy(start, s - start);

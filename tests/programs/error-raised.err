@@ -1,0 +1,3 @@
+error-raised.def, line 5: n, written raised, is not set before this line: set it on a line before (`n is ...`)
+    say xⁿ
+         ^

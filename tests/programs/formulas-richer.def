@@ -1,0 +1,50 @@
+Formulas as in mathematics: what is raised, roots, absolute value, rounding, sums and what is in a list
+========================================================================================================
+
+What AMOUNT grows to in YEARS years at RATE a year.
+Example: 100 after 2 years at 0.1, rounded
+         → 121
+---
+def AMOUNT after T years at RATE
+    AMOUNT × (1 + RATE)ᵀ
+
+n is 3
+x is 2
+k₁ is 2
+say x⁴
+say 2¹⁰
+say 10⁻³
+say xⁿ
+say xⁿ⁺¹
+say x⁽ⁿ⁻¹⁾
+say x² + x³ - x⁴
+say 2 × xⁿ + 1
+say (x + 1)⁵
+say x² - 1
+say ∛27 + √x⁴
+say |-3| + |x - 5|
+say 2 × |x - 5|²
+say ⌊7 ÷ 2⌋ + ⌈7 ÷ 2⌉
+say ⌊-1.5⌋
+say 3³⁹
+say (0 - 1)⁹⁹⁹
+say 5! ÷ 3!
+say n!
+say ∑[1, 2, 3] ÷ 3
+say ⌊π × k₁² × 100⌋
+say 3 ∈ [1, 2, 3]
+say 3 ∉ [1, 2, 3]
+say "y" when n ∉ [1, 2]
+say "power: " xⁿ
+say 100 after 2 years at 0.1, rounded
+
+resources
+    lib/languages/def
+    lib/console
+    lib/math
+    lib/comparison
+    lib/logic
+    lib/lists
+    lib/joined
+    lib/formulas
+    lib/forms
