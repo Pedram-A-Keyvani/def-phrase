@@ -1,0 +1,2 @@
+error-limit-no-number.def, line 4: `REST many` is no limit: a place is less than a number, as `[REST is less than 100]` says
+    def[REST is less than many] AMOUNT pounds REST

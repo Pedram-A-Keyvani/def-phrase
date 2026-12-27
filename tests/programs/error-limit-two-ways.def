@@ -1,0 +1,17 @@
+an error: limit two ways
+========================
+
+def[REST is less than 100, REST is 0 when left out] AMOUNT pounds REST
+    AMOUNT * 100 + REST
+
+def[AMOUNT is less than 100] AMOUNT pence
+    AMOUNT
+
+x is 7
+say 2 pounds x pence
+
+resources
+    lib/language
+    lib/forms
+    lib/console
+    lib/math

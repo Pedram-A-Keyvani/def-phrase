@@ -1,0 +1,12 @@
+an error: limit no number
+=========================
+
+def[REST is less than many] AMOUNT pounds REST
+    AMOUNT * 100 + REST
+
+say 2 pounds 3
+
+resources
+    lib/language
+    lib/console
+    lib/math
