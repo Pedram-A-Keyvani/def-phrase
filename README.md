@@ -58,19 +58,37 @@ command `def-phrase` is then not found, `~/.local/bin` is not on your PATH: add 
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
 ```
 
-On Windows, install [MSYS2](https://www.msys2.org), open its **UCRT64** window, and run this first.
-Then do the two steps above in that window.
-
-```console
-pacman -S git make mingw-w64-ucrt-x86_64-gcc
-```
-
-To use `def-phrase` from another window too, add these to your PATH: `C:\msys64\ucrt64\bin`, and the folder
-`def-phrase` you cloned. After you build it again, run `make -C def-phrase install` again: Windows gets a
-copy, not a link.
+On Windows, follow [the steps below](#on-windows) instead.
 
 In Termux, run `pkg install git make clang` first, and keep your folders in Termux's home (`~`),
 not in shared storage: Android runs no program from there.
+
+### On Windows
+
+1. Install [Git for Windows](https://git-scm.com/download/win), which fetches packages, and
+   [MSYS2](https://www.msys2.org), which has the C compiler.
+2. Open MSYS2's **UCRT64** window from the Start menu, and run these one at a time:
+
+   ```console
+   pacman -S --needed git make mingw-w64-ucrt-x86_64-gcc
+   git clone https://github.com/Pedram-A-Keyvani/def-phrase.git
+   make -C def-phrase
+   ```
+
+   This makes `def-phrase.exe` in the folder it cloned: `C:\msys64\home\YOU\def-phrase`, where YOU is your name
+   in Windows.
+3. Put that folder and the C compiler's on your PATH. In the Start menu, find **Edit environment variables for
+   your account**, choose **Path**, **Edit**, and add these two with **New**:
+
+   ```
+   C:\msys64\ucrt64\bin
+   C:\msys64\home\YOU\def-phrase
+   ```
+
+4. Open a new PowerShell window: `def-phrase --version` says the version.
+
+For VS Code, install [the extension](https://github.com/Pedram-A-Keyvani/def-phrase-editor#install), and start VS Code again
+if it was open. For a newer def-phrase, run `git -C def-phrase pull` and `make -C def-phrase` in the UCRT64 window.
 
 ## Start
 
