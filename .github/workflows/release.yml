@@ -1,5 +1,6 @@
 # Tags a release of main: Actions > Release > Run workflow, with the version.
-# The compiler and the library are tested together, each as its main is, before the tag is made.
+# The compiler and the library are tested together, each as its main is; then the compiler is made for each system, as a
+# file to download, and tried on computers that never had it. The tag and the release come last, when all went well.
 name: Release
 on:
   workflow_dispatch:
@@ -7,6 +8,10 @@ on:
       version:
         description: The version to tag, like v0.45.0
         required: true
+      only_try:
+        description: Only make the files and try them; tag and release nothing (on any branch)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,6 +24,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: The version is new, and the branch is main
+        if: ${{ !inputs.only_try }}
         env:
           VERSION: ${{ inputs.version }}
           REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
@@ -41,16 +47,164 @@ jobs:
       - run: touch def-phrase-lib/find.index
       - run: make -C def-phrase check
 
-  tag:
+  make:
     needs: test
+    strategy:
+      matrix:
+        include:
+          # no C library of its own system is asked for: one file for every Linux
+          - { runner: ubuntu-latest, name: linux-x64, options: LDFLAGS=-static }
+          - { runner: ubuntu-24.04-arm, name: linux-arm64, options: LDFLAGS=-static }
+          # one file for both kinds of Mac
+          - { runner: macos-latest, name: mac, options: 'CC="cc -arch arm64 -arch x86_64 -mmacosx-version-min=11.0" CFLAGS="-std=gnu17 -O2 -Wall -Wextra"' }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Make it
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          make package VERSION="$VERSION" ${{ matrix.options }}
+          tar czf "def-phrase-${{ matrix.name }}.tar.gz" def-phrase
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: def-phrase-${{ matrix.name }}.tar.gz
+          if-no-files-found: error
+
+  make-windows:
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      MSYSTEM: UCRT64
+      CHERE_INVOKING: 1
+      MSYS2_PATH_TYPE: inherit
+    steps:
+      - name: Files as they are, with no line end changed
+        shell: cmd
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Make it
+        shell: C:\msys64\usr\bin\bash.exe -leo pipefail {0}
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          pacman -Sy --noconfirm --needed make mingw-w64-ucrt-x86_64-gcc
+          make package VERSION="$VERSION" LDFLAGS=-static
+      - name: Pack it
+        shell: pwsh
+        run: Compress-Archive def-phrase.exe def-phrase-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: def-phrase-windows-x64.zip
+          if-no-files-found: error
+
+  try:
+    needs: [make, make-windows]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest, name: linux-x64 }
+          - { runner: ubuntu-24.04-arm, name: linux-arm64 }
+          - { runner: macos-latest, name: mac }
+          - { runner: macos-15-intel, name: mac }
+          # an old Linux, a new one, and one with another C library
+          - { runner: ubuntu-latest, name: linux-x64, image: 'ubuntu:20.04', ready: 'apt-get update -q && apt-get install -qy gcc libc6-dev' }
+          - { runner: ubuntu-latest, name: linux-x64, image: 'fedora:latest', ready: 'dnf install -qy gcc diffutils' }
+          - { runner: ubuntu-latest, name: linux-x64, image: 'alpine:latest', ready: 'apk add gcc musl-dev' }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: def-phrase
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ github.repository_owner }}/def-phrase-lib
+          ref: main
+          path: def-phrase-lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: ${{ matrix.name }}
+          path: downloaded
+      - run: touch def-phrase-lib/find.index
+      - run: tar xzf downloaded/def-phrase-${{ matrix.name }}.tar.gz -C downloaded
+      - name: Try it here
+        if: ${{ !matrix.image }}
+        run: sh def-phrase/tests/ready.sh downloaded/def-phrase
+      - name: Try it there
+        if: ${{ matrix.image }}
+        run: docker run --rm -v "$PWD:/w" -w /w "${{ matrix.image }}" sh -c "(${{ matrix.ready }}) && sh def-phrase/tests/ready.sh downloaded/def-phrase"
+
+  try-windows:
+    needs: make-windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      MSYSTEM: UCRT64
+      CHERE_INVOKING: 1
+      MSYS2_PATH_TYPE: inherit
+    steps:
+      - name: Files as they are, with no line end changed
+        shell: cmd
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v5
+        with:
+          path: def-phrase
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ github.repository_owner }}/def-phrase-lib
+          ref: main
+          path: def-phrase-lib
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: windows-x64
+          path: downloaded
+      - shell: pwsh
+        run: Expand-Archive downloaded/def-phrase-windows-x64.zip downloaded
+      - name: Try it
+        shell: C:\msys64\usr\bin\bash.exe -leo pipefail {0}
+        run: |
+          pacman -Sy --noconfirm --needed diffutils mingw-w64-ucrt-x86_64-gcc
+          touch def-phrase-lib/find.index
+          sh def-phrase/tests/ready.sh downloaded/def-phrase.exe
+      - name: The same, from Windows' own command line
+        shell: cmd
+        working-directory: def-phrase/tests/programs
+        run: |
+          set PATH=C:\msys64\ucrt64\bin;%PATH%
+          ..\..\..\downloaded\def-phrase run always.def
+
+  release:
+    needs: [try, try-windows]
+    if: ${{ !inputs.only_try }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - name: Tag the commit that was tested
+      - uses: actions/download-artifact@v5
+        with:
+          path: files
+          merge-multiple: true
+      - name: Tag the commit that was tested, and give it the files
         env:
           VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          (cd files && sha256sum * > SHA256SUMS && cat SHA256SUMS)
           git tag "$VERSION" "$GITHUB_SHA"
           git push origin "refs/tags/$VERSION"
+          gh release create "$VERSION" --verify-tag --title "def-phrase $VERSION" --notes "How to install it: https://github.com/$GITHUB_REPOSITORY#install" files/*

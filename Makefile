@@ -16,15 +16,22 @@ VERSION := $(shell git -C $(CURDIR) describe --tags --always --dirty 2>/dev/null
 # what the compiler carries inside it, so that it works wherever it is put (src/home.c): what the C of apps and
 # hooks is compiled with, and its own objects, for a compiler with the hooks of libraries (src/hooks.c)
 CARRIED = runtime/dl.c runtime/dl.h src/def-phrase.h src/inside.h KERNEL.md
+# a compiler that is used where it is built carries its own objects. One made to be used elsewhere (`make package`) carries
+# its sources, and compiles them there once, at its first use: objects are for one system's C library, sources for all
+ifdef PACKAGE
+OWN = $(SOURCES:src/plain.c=) $(wildcard src/*.h)
+else
+OWN = $(OBJECTS:%=build/%.o)
+endif
 # tells what one compiler keeps from what another does
-BUILD = $(shell { cat $(SOURCES) $(CARRIED) .version; echo '$(CC) $(CFLAGS)'; } | cksum)
+BUILD = $(shell { cat $(SOURCES) $(CARRIED) .version; echo '$(CC) $(CFLAGS) $(PACKAGE)'; } | cksum)
 
 def-phrase: $(SOURCES) src/pack.c $(CARRIED) .version
 	mkdir -p build
 	cd build && $(CC) $(CFLAGS) -DDEF_PHRASE_VERSION='"$(VERSION)"' -DOBJECTS='"$(OBJECTS)"' -DBUILD='"$(BUILD)"' -c $(SOURCES:%=../%)
 	$(CC) $(CFLAGS) src/pack.c -o build/pack
-	build/pack $(foreach file,$(CARRIED) $(OBJECTS:%=build/%.o),$(file)=$(file)) > build/carried.c
-	$(CC) $(OBJECTS:%=build/%.o) build/plain.o build/carried.c -o $@
+	build/pack $(foreach file,$(sort $(CARRIED) $(OWN)),$(file)=$(file)) > build/carried.c
+	$(CC) $(LDFLAGS) $(OBJECTS:%=build/%.o) build/plain.o build/carried.c -o $@
 
 # changes when the version does, so a pull or a new tag builds again
 .version: FORCE
@@ -33,6 +40,11 @@ FORCE:
 
 # `def-phrase` as a command: a link to this folder's, so that building it again is enough
 BIN ?= $(HOME)/.local/bin
+# the compiler as a file to download: `make package` makes `def-phrase`, which works on other computers like this one
+package:
+	rm -f def-phrase
+	$(MAKE) PACKAGE=yes def-phrase
+
 install: def-phrase
 	mkdir -p $(BIN)
 	ln -sfn $(CURDIR)/def-phrase $(BIN)/def-phrase
@@ -45,7 +57,7 @@ check: def-phrase
 	sh tests/libs.sh
 	python3 tests/examples.py
 
-.PHONY: install uninstall check clean FORCE
+.PHONY: package install uninstall check clean FORCE
 
 clean:
 	rm -f def-phrase .version build/*.o build/carried.c build/pack

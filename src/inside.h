@@ -3,6 +3,9 @@
 #ifndef INSIDE_H
 #define INSIDE_H
 #include "def-phrase.h"
+#ifndef DEF_PHRASE_VERSION
+#define DEF_PHRASE_VERSION "unknown" /* built without make */
+#endif
 
 /* memory.c */
 /* What WORK gives, with nothing of what it did left, as `tried`, but an error there is an error: said, and the end of it all. */

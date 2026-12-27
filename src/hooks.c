@@ -109,6 +109,28 @@ static const char *table(const List *set) {
     add(&functions, "const BuiltIn built_in[] = {\n%s    {0}};\nconst char *const built_home = %s;\nconst Packed packed[] = {{0}};\n", rows.at, in_c(kernel_home()));
     return functions.at;
 }
+/* This compiler's own objects, in the order `make` names them. One that was downloaded carries its sources in their
+ * place, and compiles them here, once: they fit the C library and the C compiler of the computer it runs on. */
+static List own_objects(void) {
+    List all = {0};
+    char *names = copy(OBJECTS, strlen(OBJECTS)), *rest;
+    bool said = false;
+    for (char *name = strtok_r(names, " ", &rest); name; name = strtok_r(NULL, " ", &rest)) {
+        const char *object = form("%s/build/%s.o", kernel_home(), name);
+        push(&all, (void *)object);
+        if (is_there(object)) continue;
+        if (!said) fprintf(stderr, "def-phrase: the first use on this computer: a few seconds to get ready\n"), said = true;
+        make_folders(form("%s/build", kernel_home()));
+        const char *mine = own(object);
+        const char *const words[] = {c_compiler(), "-std=gnu17", "-O2", "-w", "-D__USE_MINGW_ANSI_STDIO=1", form("-DOBJECTS=\"%s\"", OBJECTS), form("-DBUILD=\"%s\"", BUILD),
+                                     form("-DDEF_PHRASE_VERSION=\"%s\"", DEF_PHRASE_VERSION), "-c", form("%s/src/%s.c", kernel_home(), name), "-o", mine};
+        List compile = {0};
+        for (size_t i = 0; i < sizeof words / sizeof *words; i++) push(&compile, (void *)words[i]);
+        if (start(&compile, NULL, NULL) || !kept_as(mine, object))
+            remove(mine), fail(NULL, "def-phrase needs a C compiler (gcc 8 or clang 6, or newer), and `%s` could not compile it", c_compiler());
+    }
+    return all;
+}
 /* the compiler that has SET, linked unless it is there; NULL when it cannot be, with why in *WHY */
 static const char *linked(const List *set, const char **why) {
     const char *folder = made_folder(), *c = table(set), *name = program_file(form("compiler-%016llx", hash_of(c, HASH)));
@@ -118,8 +140,8 @@ static const char *linked(const List *set, const char **why) {
     write_whole(source, c, strlen(c));
     List link = {0};
     push(&link, (void *)c_compiler()), push(&link, "-I"), push(&link, form("%s/src", kernel_home())), push(&link, (char *)source);
-    char *objects = copy(OBJECTS, strlen(OBJECTS));
-    for (char *object = strtok(objects, " "); object; object = strtok(NULL, " ")) push(&link, form("%s/build/%s.o", kernel_home(), object));
+    List objects = own_objects();
+    for (size_t i = 0; i < objects.length; i++) push(&link, objects.at[i]);
     for (size_t i = 0; i < set->length; i++) push(&link, form("%s/%.*s.o", folder, (int)strcspn(set->at[i], " "), (char *)set->at[i]));
     push(&link, "-o"), push(&link, (char *)mine);
     bool made = !start(&link, NULL, errors) && kept_as(mine, path);

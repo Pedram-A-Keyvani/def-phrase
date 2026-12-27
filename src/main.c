@@ -9,7 +9,10 @@
 /* the C compiler: CC, else gcc, else cc (Termux, and systems where only clang is there) */
 const char *c_compiler(void) {
     const char *set = getenv("CC");
-    return set && *set ? set : found_program("gcc") ? "gcc" : "cc";
+    if (set && *set) return set;
+    if (!found_program("gcc") && !found_program("cc"))
+        fail(NULL, "def-phrase needs a C compiler, and finds none here: install gcc or clang (https://github.com/Pedram-A-Keyvani/def-phrase#install says how), or set CC to yours");
+    return found_program("gcc") ? "gcc" : "cc";
 }
 /* a folder for what is built and run once */
 static const char *temporary_folder(void) {
@@ -100,10 +103,6 @@ static const char *kept_app(const char *c, const char *flags) {
     }
     return app;
 }
-
-#ifndef DEF_PHRASE_VERSION
-#define DEF_PHRASE_VERSION "unknown" /* built without make */
-#endif
 
 int main(int count, char **arguments) {
     system_ready();

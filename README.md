@@ -42,74 +42,73 @@ file is.
 
 ## Install
 
-You need Linux, a Mac, Windows or Termux on Android, with `git`, `make` and a C compiler (`gcc`, `clang` or `cc`).
+def-phrase is one file. It needs a C compiler (gcc 8 or clang 6, or newer), because it turns programs into C, and `git`,
+which fetches packages. The first program it runs takes some seconds more: it gets ready for your computer, once.
+
+### On a Mac
+
+One file for every Mac, with an Apple or an Intel chip. The first line installs Apple's command line tools, with `git` and
+the C compiler: a window asks; choose **Install**, and wait until it is done. The last puts `~/.local/bin` on your PATH.
+
+```console
+xcode-select --install
+mkdir -p ~/.local/bin
+curl -fsSL https://github.com/Pedram-A-Keyvani/def-phrase/releases/latest/download/def-phrase-mac.tar.gz | tar xz -C ~/.local/bin
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+```
+
+Open a new Terminal window: `def-phrase --version` says the version.
+
+### On Linux
+
+Install `git` and `gcc` as your system does (`sudo apt install git gcc libc6-dev`, `sudo dnf install git gcc`,
+`sudo apk add git gcc musl-dev`). On an ARM computer, write `linux-arm64` for `linux-x64`.
+
+```console
+mkdir -p ~/.local/bin
+curl -fsSL https://github.com/Pedram-A-Keyvani/def-phrase/releases/latest/download/def-phrase-linux-x64.tar.gz | tar xz -C ~/.local/bin
+```
+
+If the command `def-phrase` is then not found, `~/.local/bin` is not on your PATH yet: log out and in again, or add it.
+
+### On Windows
+
+1. Install [Git for Windows](https://git-scm.com/download/win) and [MSYS2](https://www.msys2.org), which has the C compiler.
+   Open MSYS2's **UCRT64** window from the Start menu, and get it:
+
+   ```console
+   pacman -S --needed mingw-w64-ucrt-x86_64-gcc
+   ```
+
+2. Download [def-phrase-windows-x64.zip](https://github.com/Pedram-A-Keyvani/def-phrase/releases/latest/download/def-phrase-windows-x64.zip), and unpack it in a folder of its own, like `C:\def-phrase`.
+3. Put both on your PATH. In the Start menu, find **Edit environment variables for your account**, choose **Path**,
+   **Edit**, and add these two with **New**:
+
+   ```
+   C:\msys64\ucrt64\bin
+   C:\def-phrase
+   ```
+
+4. Open a new PowerShell window: `def-phrase --version` says the version.
+
+### Newer versions, and VS Code
+
+A newer version goes over the old one the same way. For VS Code, install
+[the extension](https://github.com/Pedram-A-Keyvani/def-phrase-editor#install), then quit and open VS Code again.
+
+### Build it yourself
+
+With `git`, `make` and a C compiler, on any of these or in Termux on Android (`pkg install git make clang`; keep your folders in
+Termux's home, `~`, as Android runs no program from shared storage):
 
 ```console
 git clone https://github.com/Pedram-A-Keyvani/def-phrase.git
 make -C def-phrase install
 ```
 
-This puts `def-phrase` in `~/.local/bin`. `make -C def-phrase uninstall` removes it.
-
-On a Mac, follow [these steps](#on-a-mac) instead, and on Windows, [these](#on-windows).
-
-In Termux, run `pkg install git make clang` first, and keep your folders in Termux's home (`~`),
-not in shared storage: Android runs no program from there.
-
-### On a Mac
-
-1. Open **Terminal**, and install Apple's command line tools: `git`, `make` and the C compiler. A window asks; choose
-   **Install**, and wait until it is done.
-
-   ```console
-   xcode-select --install
-   ```
-
-2. Get def-phrase and build it, one line at a time:
-
-   ```console
-   git clone https://github.com/Pedram-A-Keyvani/def-phrase.git
-   make -C def-phrase install
-   ```
-
-3. Put `~/.local/bin`, where it is now, on your PATH:
-
-   ```console
-   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
-   ```
-
-4. Open a new Terminal window: `def-phrase --version` says the version. Keep the folder you cloned: the command is a
-   link to it.
-
-For VS Code, install [the extension](https://github.com/Pedram-A-Keyvani/def-phrase-editor#install), and quit and open VS Code
-again if it was open. For a newer def-phrase, run `git -C def-phrase pull` and `make -C def-phrase`.
-
-### On Windows
-
-1. Install [Git for Windows](https://git-scm.com/download/win), which fetches packages, and
-   [MSYS2](https://www.msys2.org), which has the C compiler.
-2. Open MSYS2's **UCRT64** window from the Start menu, and run these one at a time:
-
-   ```console
-   pacman -S --needed git make mingw-w64-ucrt-x86_64-gcc
-   git clone https://github.com/Pedram-A-Keyvani/def-phrase.git
-   make -C def-phrase
-   ```
-
-   This makes `def-phrase.exe` in the folder it cloned: `C:\msys64\home\YOU\def-phrase`, where YOU is your name
-   in Windows.
-3. Put that folder and the C compiler's on your PATH. In the Start menu, find **Edit environment variables for
-   your account**, choose **Path**, **Edit**, and add these two with **New**:
-
-   ```
-   C:\msys64\ucrt64\bin
-   C:\msys64\home\YOU\def-phrase
-   ```
-
-4. Open a new PowerShell window: `def-phrase --version` says the version.
-
-For VS Code, install [the extension](https://github.com/Pedram-A-Keyvani/def-phrase-editor#install), and start VS Code again
-if it was open. For a newer def-phrase, run `git -C def-phrase pull` and `make -C def-phrase` in the UCRT64 window.
+This makes `~/.local/bin/def-phrase` a link to the one in the folder, so keep the folder. `make -C def-phrase uninstall`
+removes it. On Windows, run them in the UCRT64 window, after `pacman -S --needed git make mingw-w64-ucrt-x86_64-gcc`, and put
+the folder on your PATH in place of `C:\def-phrase`: `C:\msys64\home\YOU\def-phrase`, where YOU is your name in Windows.
 
 ## Start
 
