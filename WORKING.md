@@ -4,19 +4,20 @@
 
 1. The language's reader, from a library, reads the lines into a tree of calls.
 2. The kernel works out which kind of value is where, makes a copy of each word for each kind, and writes plain C.
-3. The C compiler makes the app.
+3. It shows what each word needs and proves, from what is known before each line.
+4. The C compiler makes the app.
 
 Step 2 is what makes the app fast, and it is the same for every language.
 
 | Folder | Holds |
 |---|---|
-| `src/` | the kernel: lines, `resources`, entries and hooks, the tree, kinds, C |
+| `src/` | the kernel: lines, `resources`, entries and hooks, the tree, kinds, proofs, C |
 | `runtime/` | what every app carries: values, memory, errors |
 | `tests/` | programs, with the output they must give |
 
 ## Guidelines
 
-1. **The kernel knows six words:** `resources`, `language`, `modifier`, `statement`, `flag` and `mistake`
+1. **The kernel knows four words:** `resources`, `language`, `statement` and `mistake`
    ([KERNEL.md](KERNEL.md)). Every other word, `def`, `say`, `is` and `+` too, comes from a library.
 2. **A file sees what it uses:** its own words, and those of its `resources`; not what those use in turn.
    Two files may use each other. A file does not use itself.
@@ -32,7 +33,8 @@ Keep [def-phrase-lib](https://github.com/Pedram-A-Keyvani/def-phrase-lib) beside
 make check
 ```
 
-It runs every test program, the package checks, and every `Example:` in the comments of the library. It fails when an
+It runs every test program, the package checks, every `Example:` in the comments of the library, its proofs in C on odd values, and
+every example of KERNEL.md. It fails when an
 app leaves memory unfreed.
 
 | To test with | Run |

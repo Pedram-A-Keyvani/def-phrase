@@ -67,7 +67,7 @@ When you need more:
 | [MANIFESTO.md](MANIFESTO.md) | what the language is for, and how a word is judged |
 | [PACKAGES.md](PACKAGES.md) | using someone's words, and sharing yours |
 | [READING.md](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/READING.md) | the exact rules a line is read by |
-| [KERNEL.md](KERNEL.md) | making statements, flags or a whole language |
+| [KERNEL.md](KERNEL.md) | making statements, mistakes or a whole language |
 | [WORKING.md](WORKING.md) | changing the compiler |
 
 ## Install

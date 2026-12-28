@@ -1,4 +1,4 @@
-/* Loading: `resources`, and the words libraries define. The kernel reads `resources` and the five words that
+/* Loading: `resources`, and the words libraries define. The kernel reads `resources` and the three words that
  * declare an entry (`language`, `statement`, `mistake`); every other word of a line is an
  * entry some library declared, and what it does is the C of its hooks. A word defined earlier is
  * looser: a line is split by it first. */

@@ -1,16 +1,16 @@
 # The kernel
 
-The kernel is the part of def-phrase that every language shares. It reads `resources` and five words
-for declaring entries, and it turns a tree of calls into C. Everything else, including the
-language `def` itself, comes from libraries.
+The kernel is the part of def-phrase that every language shares. It has four words of its own, and it turns a tree
+of calls into C. Everything else, including the language `def` itself, comes from libraries.
 
-Every example on this page is a test (`tests/programs/doc-*.def`), so the outputs shown are real.
+`tests/pages.py` runs every example on this page, so the outputs shown are real.
 The examples use a library called `lib` for everyday words such as `say`, `+` and `def`.
 
 | Part | Read it to |
 |---|---|
 | [The four words](#the-four-words), [Resources](#resources), [Comments](#comments) | know what every file shares |
-| [Entries, one example each](#entries-one-example-each) | add a language, a flag, a statement or a mistake |
+| [The parts of a word](#the-parts-of-a-word) | know what goes under a word: flags, needs, its body, its proofs |
+| [Entries, one example each](#entries-one-example-each) | add a language, a statement or a mistake |
 | [What goes under an entry](#what-goes-under-an-entry), [Facts](#facts) | look up a hook or a fact |
 | [The C of a word that holds lines](#the-c-of-a-word-that-holds-lines) | write a loop or a choice of your own |
 | [A new language](#a-new-language), [Hooks in C](#hooks-in-c) | make a language with its own reader |
@@ -22,8 +22,62 @@ The examples use a library called `lib` for everyday words such as `say`, `+` an
 |---|---|
 | `resources` | the files whose words and entries this file can use, a line each under it (see [Resources](#resources)) |
 | `language` | a way to start a word, like `def` or `machine` |
-| `statement` | a line with a meaning of its own, which is not a call of a word: about the line (see [statement](#statement)), or about the word it is written in, like `ITEM is changed` over its body (a [flag](#flag)) |
+| `statement` | a line with a meaning of its own, which is not a call of a word. It says something of its line, like `prefer lib/math`, or of the word it is in, like `ITEM is changed`: that one is called a [flag](#flag) |
 | `mistake` | a line that is often written wrong, and the message for it |
+
+The last three declare **entries**. What an entry does is said by its **hooks**, and most hooks only
+set **facts**: `WORD["FACT"] is VALUE`.
+
+The kernel declares none itself: `def` and `machine` are languages of the library, and `shared`, `prefer` and
+`Proofs:` its statements.
+
+## Resources
+
+A file ends with its resources: a line `resources`, and under it what the file uses, a name on each line.
+
+```
+resources
+    lib/math
+    server
+    lib/kernel as self
+    total from counter
+    total as visits from counter
+```
+
+| Line | Brings in |
+|---|---|
+| `lib/math` | the chapter `math` of the book the app calls `lib` (`lib from ADDRESS` in its package.txt): every file in it |
+| `server` | the chapter `server`, a folder at the top of the app, or the file `server.def` beside this one |
+| `lib/kernel as self` | the kernel, under the name `self` |
+| `total from counter` | the name `total` that `counter` shares; `total as visits from counter` calls it `visits` here |
+
+They are read before the other lines, so the section can stand at the end of the page, where it is out
+of the way of what the page says.
+
+## Comments
+
+A comment is plain lines with a line of `---` under them, or `===` under what the file is, at its
+top. Three marks are enough; more are up to the writer. The lines of a comment are the ones just
+above that line, back to an empty line or a line less indented than it.
+
+```
+Prices in a shop, and what they come to.
+========================================
+
+What a price comes to, with the tax.
+------------------------------------
+```
+
+The kernel leaves comments out of the lines it gives a language, so no language reads them. A
+tool's C gets the comment over a line with `comment_over(path, number)`, and whether one is
+indented under a line with `comment_under(path, number)`. There is no comment at the end of a line:
+`//` there, or `//` or `# ` at the start of a line, is an error that says how to write it.
+
+A word with only a comment under it has its body still to write, as the comment says. Building the
+program says so; a language's own command reads the program without that word, so that a tool can
+work on its body.
+
+## The parts of a word
 
 A word has up to three parts, in this order, whichever language reads its body:
 
@@ -78,6 +132,8 @@ resources
 
 Output: `3`
 
+### Needs and proofs
+
 A need or a proof is read as a line of the body is, and may use any phrase. `the result` (a word with
 [`WORD["is the result"]`](#wordis-the-result)) is what the word gives. Of a word in C that holds
 lines, a line holds in those lines, and `QUESTION when it ends` ([`WORD["is the end"]`](#wordis-the-end)) holds after them.
@@ -95,64 +151,6 @@ The compiler shows each line from what is known before it, with no fixed list of
 A need that is not shown is asked as the program runs, before the word: an answer other than yes is an error at the line that
 used it. `def-phrase proofs` shows it all, `def-phrase build` refuses while something of the app is not shown, and
 `def-phrase run` says how many are left.
-
-An `answers` line of a word in C lets the compiler work the word out:
-
-| `answers` | The word gives |
-|---|---|
-| `and`, `or`, `not` | the questions it is given, joined or turned |
-| `int or float`, or other kinds | whether its place is one of these kinds |
-| `+`, `-`, `*`, `/`, `%` | what C's sign makes of its two numbers |
-| `<`, `<=`, `>`, `>=` | what C's sign says of its two numbers |
-
-The last five words are **entries**. What an entry does is said by its **hooks**, and most hooks only
-set **facts**: `WORD["FACT"] is VALUE`.
-
-## Resources
-
-A file ends with its resources: a line `resources`, and under it what the file uses, a name on each line.
-
-```
-resources
-    lib/math
-    server
-    lib/kernel as self
-    total from counter
-    total as visits from counter
-```
-
-| Line | Brings in |
-|---|---|
-| `lib/math` | the chapter `math` of the book the app calls `lib` (`lib from ADDRESS` in its package.txt): every file in it |
-| `server` | the chapter `server`, a folder at the top of the app, or the file `server.def` beside this one |
-| `lib/kernel as self` | the kernel, under the name `self` |
-| `total from counter` | the name `total` that `counter` shares; `total as visits from counter` calls it `visits` here |
-
-They are read before the other lines, so the section can stand at the end of the page, where it is out
-of the way of what the page says.
-
-## Comments
-
-A comment is plain lines with a line of `---` under them, or `===` under what the file is, at its
-top. Three marks are enough; more are up to the writer. The lines of a comment are the ones just
-above that line, back to an empty line or a line less indented than it.
-
-```
-Prices in a shop, and what they come to.
-========================================
-
-What a price comes to, with the tax.
-------------------------------------
-```
-
-The kernel leaves comments out of the lines it gives a language, so no language reads them. A
-tool's C gets the comment over a line with `comment_over(path, number)`, and whether one is
-indented under a line with `comment_under(path, number)`. There is no comment at the end of a line:
-`//` there, or `//` or `# ` at the start of a line, is an error that says how to write it.
-
-A word with only a comment under it has its body still to write, as the comment says. Building the
-program says so; a language's own command reads the program without that word, so that a tool can
-work on its body.
 
 ## Guidelines
 
@@ -239,6 +237,15 @@ list, and its `done` lets go of what it holds; the word that makes it says what 
 anywhere else it is a list. A version that gives one is written out where it is used, so a loop
 that takes `next` from it at once calls that function itself.
 
+An `answers` line of a word in C lets the compiler work the word out:
+
+| `answers` | The word gives |
+|---|---|
+| `and`, `or`, `not` | the questions it is given, joined or turned |
+| `int or float`, or other kinds | whether its place is one of these kinds |
+| `+`, `-`, `*`, `/`, `%` | what C's sign makes of its two numbers |
+| `<`, `<=`, `>`, `>=` | what C's sign says of its two numbers |
+
 A text is whole, with its letters after it; a part of another text, which it holds (its `owner`);
 or a text that grows, with no owner and its letters apart from it, in room for `dl_room_of` of its
 length (see [runtime/dl.h](runtime/dl.h)). A C word may add to the end of a text that grows where
@@ -252,8 +259,8 @@ machine count of words in STREAM
         for (dl_value word; STREAM.as.stream->next(STREAM.as.stream, &word); n++) dl_drop(word);
         return n;
 
-say count of words in words of "a b c"
-say words of "a b c"
+say count of words in the words of "a b c"
+say the words of "a b c"
 
 resources
     lib/language
@@ -299,34 +306,12 @@ resources
 Output: `7`, then `a`. The first call is to a `first of` made for a list of whole numbers: it has a
 whole number to give, with no check of its kind.
 
-### flag
-
-A flag is a statement with `hook define`: it says something of a word. It goes right under the word's line, further in than the body. Here `keep` adds to `WORD["literal"]`, so `KM`
-is part of the phrase, not a place:
-
-```
-statement keep NAMES
-    hook define WORD
-        add "NAMES" to WORD["literal"]
-
-def AMOUNT KM in meters
-        keep KM
-    AMOUNT * 1000
-
-say 5 KM in meters
-
-resources
-    lib/language
-    lib/console
-    lib/math
-```
-
-Output: `5000`
-
 ### statement
 
-A statement is a line that is not a call of a word. Its `hook line` runs when such a line is
-read. Here the lines under `helpers` become C that the file's C words share, because the hook sets
+A statement is a line that is not a call of a word. It says something of its line, with `hook line`, or of the
+word it is in, with `hook define`; never both.
+
+Its `hook line` runs when such a line is read. Here the lines under `helpers` become C that the file's C words share, because the hook sets
 `LINE["shared c"]`:
 
 ```
@@ -350,6 +335,30 @@ resources
 
 Output: `27`
 
+#### flag
+
+A flag is a statement about a word, with `hook define`. It goes right under the word's line, further in than the body. Here `keep` adds to `WORD["literal"]`, so `KM`
+is part of the phrase, not a place:
+
+```
+statement keep NAMES
+    hook define WORD
+        add "NAMES" to WORD["literal"]
+
+def AMOUNT KM in meters
+        keep KM
+    AMOUNT * 1000
+
+say 5 KM in meters
+
+resources
+    lib/language
+    lib/console
+    lib/math
+```
+
+Output: `5000`
+
 ### mistake
 
 A mistake teaches the compiler a line that people often write wrong. It has no hook. It says how
@@ -372,7 +381,7 @@ resources
 The compiler stops with:
 
 ```
-doc-mistake.def, line 8: def-phrase shows a value with `say`: `say 5`
+shop.def, line 5: def-phrase shows a value with `say`: `say 5`
     echo 5
     ^^^^
 ```
@@ -439,6 +448,8 @@ These are set in a `hook define WORD` of a language or a flag.
 | [`WORD["own"]`](#wordown) | `true` or `false` | only the files of the word's own package see it |
 | [`WORD["stops"]`](#wordstops) | `true` or `false` | the word never comes back |
 | [`WORD["outside"]`](#wordoutside) | `true` or `false` | the word reaches outside the program: what it said while compiling is not kept |
+| [`WORD["is the result"]`](#wordis-the-result) | `true` or `false` | the word is what a def gives, for its proofs |
+| [`WORD["is the end"]`](#wordis-the-end) | `true` or `false` | the word is when a word that holds lines ends, for its proofs |
 | [`WORD["has its name"]`](#wordhas-its-name) | a place name, or `""` | the place is a variable's name, which gets what the word gives |
 | [`WORD["is changed"]`](#wordis-changed) | place names, added | places of a def that are the names given there, which its lines set; of a word in C, the lists and tables it changes |
 | [`WORD["literal"]`](#wordliteral) | words, added | words in capitals that are part of the phrase |
@@ -718,7 +729,7 @@ resources
     lib/math
 ```
 
-Output: `5000`, then `2.5`. The flag `for` sets `WORD["one for each"]` to `"UNIT SIZE in [km 1000, cm 0.01]"`.
+Output: `5000`, then `2.5`. The flag `for each NAMES in ITEMS` sets `WORD["one for each"]` to `"UNIT SIZE in [km 1000, cm 0.01]"`.
 
 #### `WORD["c name"]`
 
@@ -782,7 +793,7 @@ from the file's folder.
 #### `LINE["title of"]`
 
 `"proofs"`: the lines under the line are what always holds of the word. The statement's name is one word with a capital, and a
-colon. See [The four words](#the-four-words).
+colon. See [The parts of a word](#the-parts-of-a-word).
 
 #### `LINE["runs first"]` and `LINE["runs last"]`
 
@@ -951,7 +962,7 @@ is as fast as if you had written that line yourself.
 |---|---|
 | `hook read` | reads a word's lines into a tree |
 | `hook lines` | reads a program's own lines |
-| `hook command` | `def-phrase read`, `check`, `find` and `index` |
+| `hook command` | `def-phrase plan`, `find`, `describe`, `index`, `read` and `check` |
 
 A program's own lines are read by the language with `hook lines` that the program uses.
 
@@ -961,7 +972,7 @@ A C hook is the body of `void hook(Hook *self)`, written against [src/def-phrase
 
 | Field | Is |
 |---|---|
-| `self->word` | the word being made (NULL for a statement) |
+| `self->word` | the word being made (NULL in a `hook line`) |
 | `self->before` | the word made before it |
 | `self->phrase` | the phrase as written; a hook may change it |
 | `self->line` | the line being read |
@@ -1064,7 +1075,7 @@ Change the kernel only for something no fact, flag or hook can make.
 
 1. `src/def-phrase.h`: the fields it needs, in `Word` or `Node`.
 2. `src/words.c`: how its fact is set and read.
-3. `src/kinds.c`, `src/proofs.c` and `src/emit.c`: its kinds, what is known of it, and its C.
+3. `src/kinds.c`, `src/proofs.c` and `src/emit.c`: its kinds, what is known of it, and its C. `src/follows.c` shows what follows from what is known.
 4. Tests for it, then `make check`, with gcc and with clang.
 5. The C of every other test must not change, but where the change is meant to change it. Time a
    few programs before and after.
