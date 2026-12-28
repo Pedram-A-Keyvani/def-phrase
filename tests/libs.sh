@@ -183,6 +183,11 @@ check plan-line-before "It did not work?" "$compiler" plan "say 5 / 0. if it did
 check find-use "resource lib/math" "$compiler" find "round the price to 2 places" finder
 check find-number-words "Number rounded to 2 places" "$compiler" find "round a number to two decimal places" finder
 check find-not-less ">= 0" "$compiler" find "a number is not less than zero" finder
+# a sentence that is still being written stops only who reads it: the finder and the list of words go on
+printf 'Total is 0. say the\n\ndef half N\n    N / (2\n\nresources\n    lib/grammar\n    lib/math\n' > finder/typed.def
+check find-half-typed "price rounded to 2 places" "$compiler" find "round the price to 2 places" finder/typed.def
+check words-half-typed "half N" "$compiler" words finder/typed.def
+check problems-half-typed "a \`(\` without its \`)\`" "$compiler" problems finder/typed.def
 # a long request: each part's phrases, and none for a word of it alone
 check find-parts 'phrases for "ask for a bill amount"' "$compiler" find "ask for a bill amount and tip percentage, and split between people" finder
 check find-parts-alone "no split by" sh -c '"$0" find "ask for a bill amount and split between people" finder | grep -q "split by" && echo "split by listed" || echo "no split by"' "$compiler"

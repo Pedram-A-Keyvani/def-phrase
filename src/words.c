@@ -768,6 +768,7 @@ const char *literal_flag(const Program *program, const Line *line, const char *n
 }
 /* A word in capitals is an argument; one the body never uses is more likely an abbreviation. */
 static void all_used(const Loading *loading, const Word *word) {
+    if (word->line->below.length && ((Line *)word->line->below.at[0])->wrong) return; /* what it uses is not known */
     for (int n = 0, number; n < word->takes; n++) {
         const char *name = word->names[n];
         if (is_slot(name, &number) || word->written & 1u << n || n == word->naming - 1 || mentioned(&word->line->below, name) || said_by_sign(&word->line->below, name)) continue; /* a name that gets what it gives */

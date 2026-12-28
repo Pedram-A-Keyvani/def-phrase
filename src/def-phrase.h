@@ -35,8 +35,10 @@ struct Line {
     const char *taken_apart; /* a name, for a line that is one, read as its letters and signs: `x²` as `x` and `²` */
     size_t about;          /* how many of `below` come first, further in than the rest: what is said of the word (see parts_of) */
     List pieces;           /* of Piece: where a sentence is in the file, when it is not a line of its own as it stands */
+    struct Wrong *wrong;   /* what is wrong with it, for whoever reads it to say; the rest of the file reads without it */
     bool left_out;         /* the header of a phrase without a place that may be left out (`WORD["left out"]`) */
 };
+typedef struct Wrong { const Line *line; const char *said, *help; } Wrong;
 /* What of a sentence is in one line of the file: its letters from FROM on are those of OF, the line's text, from AT on. */
 typedef struct { int from, at, number; const char *of; } Piece;
 /* The lines under `line`, for the start or the end of what runs while compiling, in files that use
