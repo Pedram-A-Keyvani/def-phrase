@@ -1148,7 +1148,12 @@ char *translate(Program *program) {
     Writer w = {.program = program, .types = work_out(program)};
     if (!program->reached_only) prove_all(w.types); /* while compiling, what a word needs is asked */
     Text head = {0};
-    add(&head, "#include \"dl.h\"\n");
+    for (size_t i = 0; i < program->links.length; i++) {
+        bool again = false;
+        for (size_t j = 0; j < i; j++) again |= !strcmp(program->links.at[i], program->links.at[j]);
+        if (!again) add(&head, "%s%s ", i ? "" : LINKS_WITH, (char *)program->links.at[i]);
+    }
+    add(&head, "%s#include \"dl.h\"\n", program->links.length ? "*/\n" : "");
     for (size_t i = 0; i < program->words.length; i++) c_named(&head, program->words.at[i]);
     for (size_t i = 0; i < program->shared.length; i++) raw(&head, &((Line *)program->shared.at[i])->below);
     for (size_t i = 0; i < program->words.length; i++)

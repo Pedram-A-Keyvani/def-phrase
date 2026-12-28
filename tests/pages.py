@@ -23,10 +23,11 @@ words = page.split('\n## The four words\n')[1].split('\n## ')[0]
 declares = re.search(r'kinds\[\] = \{(.*?)\};', source)[1]
 differ('the word', set(re.findall(r'^\| `(\w+)` \|', words, re.M)), {'resources', *re.findall(r'"(\w+)"', declares)})
 
-facts = set(re.findall(r'strcmp\((?:fact|field), "([a-z ]+)"\)', source)) - {'phrase', 'lines', 'text', 'places', 'definition'}
+table = re.search(r'word_facts\[\] = \{(.*?)\n\};', source, re.S)[1]
+facts = {*re.findall(r'strcmp\((?:fact|field), "([a-z ]+)"\)', source), *re.findall(r'\{"([a-z ]+)"', table)} - {'definition'}
 FACT = r'`(?:WORD|LINE)\["([a-z ]+)"\]`'
 rows = {name for row in re.findall(r'^\| \[`(?:WORD|LINE)\[.*', page, re.M) for name in re.findall(FACT, row.split('|')[1])}
-heads = {name for head in re.findall(r'^#### .*', page, re.M) for name in re.findall(FACT, head)}
+heads = {name for head in re.findall(r'^#### .*', page, re.M) for name in re.findall(FACT, head)} | {'lines', 'instead'}  # they have parts of their own
 differ('the fact', rows, facts)
 differ('the part on the fact', heads, facts)
 

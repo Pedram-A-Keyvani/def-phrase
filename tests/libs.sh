@@ -165,15 +165,15 @@ check name-twice "is the name of" sh -c 'printf "x from example.test/shapes v1.0
 check add-as "geometry from example.test/shapes v1.0.0" sh -c '"$0" add app example.test/shapes --as geometry >/dev/null 2>&1; "$0" add app example.test/shapes@v1.0.0 >/dev/null 2>&1; cat app/package.txt' "$compiler"
 # a file is read where there is no package.txt over it: a package that needs nothing
 mkdir -p git/example.test/nolib.git/.git
-cp "$lib/grammar/flags.def" "$lib/math/math.def" git/example.test/nolib.git
+cp "$lib/grammar/machine.def" "$lib/math/math.def" git/example.test/nolib.git
 total=$((total + 1))
-"$compiler" problems "git/example.test/nolib.git/flags.def" >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED problems of a file in a package with no package.txt"; }
+"$compiler" problems "git/example.test/nolib.git/machine.def" >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED problems of a file in a package with no package.txt"; }
 check "an app still needs its package.txt" "def-phrase new" "$compiler" run "git/example.test/nolib.git/math.def"
 "$compiler" new finder >/dev/null 2>&1
 # a chapter the app does not list is found too, and named as the app would name it
 check find-unlisted "resource lib/random" "$compiler" find "a random number between 1 and 6" finder
 { printf 'start finder.def\n\n'; from_lib $(cd "$lib" && ls -d */ | tr -d /); } | grep -v starter > finder/package.txt
-check install-all "23 packages" "$compiler" install finder
+check install-all "22 packages" "$compiler" install finder
 # `def-phrase find` writes the line for a request, each step of it, and the resource it needs
 check find-line "Say the largest of numbers" "$compiler" find "say the largest of the numbers" finder
 check find-steps "Add 3 to list" "$compiler" find "add 3 to the list and then say the sum of it" finder
@@ -351,7 +351,7 @@ Example: verdict for 22
 ---------------------------------------------------' "$compiler" describe 1 finder/verdict.def
 check describe-gives-runs "healthy" "$compiler" run finder/verdict.def
 check help-describe "describe [--json] LINE [PROGRAM]" "$compiler" help finder
-check no-command "there is no command \`def-phrase hello\`: the language def reads this program with has none" "$compiler" hello finder
+check no-command "there is no command \`def-phrase hello\`: the language def, which reads this program, has none" "$compiler" hello finder
 # a def whose last line calls a def made after it gives what that def gives, not nothing too
 check kinds-later "outer (int)  gives bool" "$compiler" kinds "$programs/kinds-later.def"
 # a def that surely finishes on a line gives nothing of the lines below it

@@ -20,7 +20,6 @@ lib from github.com/Pedram-A-Keyvani/def-phrase-lib
     parallel  v0.1.0
     random  v0.1.0
     tables  v0.1.0
-    template  v0.1.0
     text  v0.1.0
     things  v0.1.0
     time  v0.1.0

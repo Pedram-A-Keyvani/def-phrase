@@ -38,7 +38,7 @@ struct Line {
     struct Wrong *wrong;   /* what is wrong with it, for whoever reads it to say; the rest of the file reads without it */
     bool nested;           /* the header of a word written in the body of another, as the language that reads the body found it */
     struct Word *within;   /* the word whose body it is in, for one that has words of its own */
-    bool left_out;         /* the header of a phrase without a place that may be left out (`WORD["left out"]`) */
+    List facts;            /* of FactKept: what a hook that made the line says of it, for whoever reads it */
 };
 typedef struct Wrong { const Line *line; const char *said, *help; } Wrong;
 /* What of a sentence is in one line of the file: its letters from FROM on are those of OF, the line's text, from AT on. */
@@ -98,6 +98,11 @@ typedef struct { const char *given[8]; const char *gives; List among; Line *line
                  int adds; /* 1 + the later place whose values its C puts in the list it gives, with ADD(PLACE), or 0 */
                  unsigned set_before; /* the block places whose line in the C comes right after SET(NAME, ...) */ } Version;
 typedef struct { const char *name, *value; const Line *line; /* where a hook says it */ } FactKept;
+/* the value of a fact kept under NAME, the last said, or NULL; and how one is kept */
+const char *fact_in(const List *facts, const char *name);
+void keep_fact(List *facts, const char *name, const char *value, const Line *line);
+/* the lines under a title in a word's body; OF: what its statement says, `LINE["title of"] is "proofs"` */
+typedef struct { const char *of; const Line *title; List lines; } Titled;
 typedef struct Word {
     Does does;
     BodyKind reads;
@@ -113,6 +118,7 @@ typedef struct Word {
     const char *language; /* the one it was defined in */
     const char *reader;   /* `reads`: the language whose `hook read` reads its body */
     List said;            /* of char: the lines a `hook body WORD` wrote for its body, `WORD["lines"]` */
+    List instead;         /* of char: the lines a hook wrote to be read in the place of the word (`WORD["instead"]`) */
     bool translated;      /* it wrote some: they are the body */
     const char *names[8]; /* what the arguments are called: A0, A1, ... or words in capitals */
     List literal;  /* of char: words in capitals that are part of the phrase, not arguments */
@@ -127,6 +133,7 @@ typedef struct Word {
     List block, later; /* of char: place names */
     List changed; /* of char: the places of a def that are the caller's names, which its lines set (`WORD["is changed"]`) */
     const char *decides;
+    List titled; /* of Titled: what is under each title, `proofs` too */
     List proofs; /* of Line: the lines under `Proofs:`, what always holds, for the language that reads the body */
     List needs;  /* the same over its body: what whoever uses the word shows */
     List flags;  /* of Line: what else is said there of the word and its places */
@@ -173,6 +180,7 @@ typedef struct Word {
 typedef struct Program {
     List words;  /* of Word, in the order they are defined */
     List shared; /* of Line: C that a library's words share */
+    List links;  /* of char: the libraries of C that the app is linked with (`LINE["links with"]`) */
     List main;   /* of Line: the program's own lines */
     const char *app;   /* what the app was called on the command line, for what to run to fix it */
     const char *state; /* the sections that are the kernel's: words, entries */
@@ -188,7 +196,7 @@ typedef struct Program {
     struct Source *top; /* the file that was asked for */
     void (*read_lines)(struct Hook *); /* `hook lines` of the language that reads the program's own lines */
     void (*done_lines)(struct Hook *); /* and its `hook done` */
-    void (*command)(struct Hook *);    /* and its `hook command`: the commands of that language */
+    List commands; /* of a function of a Hook: `hook command` of each language the program uses, that one's first */
     const char *language;              /* its name */
     /* set by a reader: how a line it read is grouped, said with an error in the app; NULL: not said */
     const char *(*shown)(const struct Program *program, const Line *line, const struct Node *node);
@@ -199,8 +207,8 @@ typedef struct { Tokens words; const char *write, *because; struct Source *home;
 /* an entry, as declared: `starts`, the words a line of it starts with; `reads_lines`, a language with
  * `hook lines`; for a statement, how it is written (`words`, and its names in capitals) and the facts
  * its hook in def-phrase sets: `facts` holds a fact, then its value, as the hook wrote them. A fact
- * the kernel does not know is for the language that reads the line. `title`: it is the title of the proofs; `says_literal`: a flag that says a word in capitals is part of the phrase. */
-typedef struct { const char *kind, *name; struct Source *home; const char *starts; bool reads_lines; Tokens words; const char *names[8]; List facts; bool title, says_literal; } Declared;
+ * the kernel does not know is for the language that reads the line. `title`: what it is the title of, or NULL; `says_literal`: a flag that says a word in capitals is part of the phrase. */
+typedef struct { const char *kind, *name; struct Source *home; const char *starts; bool reads_lines; Tokens words; const char *names[8]; List facts; const char *title; bool says_literal; } Declared;
 /* a name that words share while the app runs: one C variable */
 typedef struct { const char *name; struct Source *home; unsigned kinds; int number; bool set_by_words; const Line *fixed; /* the one line that sets it, as written, or NULL when any may */ } Global;
 Program *load(const char *file, const char *app);
@@ -225,6 +233,7 @@ typedef struct Hook {
     const char *phrase;  /* a word's phrase as written, after its language; a hook may change it */
     const char *args[8]; /* what the names in capitals of a flag's or statement's `words` took, in order */
     List replace;        /* lines to read in the place of `line`, when a hook sets it */
+    List instead;        /* of char: the same, as a hook in def-phrase writes them (`LINE["instead"]`) */
     bool in_program;     /* the line is in the program, not a library */
     bool declined;       /* a statement's hook: the line is not mine, read it as any other */
     List *lines;         /* `hook read` and `hook lines`: the lines to read, each with the lines under it */
@@ -380,6 +389,7 @@ List comment_over(const char *path, int number); /* source.c: the lines of the c
 bool comment_under(const char *path, int number); /* source.c: whether a comment is indented under a line of a file */
 bool is_title(const char *text); /* a word with a capital, and a colon: `Proofs:`, which a library declares (a statement with `LINE["title of"]`) */
 const char *literal_flag(const Program *program, const Line *line, const char *name);
+const List *titled(const Word *word, const char *of); /* of Line: what is under that title of the word, or NULL */
 const char *title_of(const Program *program); /* the title over what always holds of a word: `Proofs:` */
 bool comment_after(const char *path, int number); /* and whether one comes right after it */
 const char *more_uses(const char *file, int number, const char *said); /* source.c: the other resources a file needs */ /* hooks.c: a file's text, "" when it cannot be read */

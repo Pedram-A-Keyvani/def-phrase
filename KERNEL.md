@@ -11,13 +11,56 @@ the language `def`, whose [`hook page`](#a-new-language) makes lines of them.
 
 | Part | Read it to |
 |---|---|
+| [Add to the language](#add-to-the-language), [What stays as it is](#what-stays-as-it-is) | find how a library adds what you need, without the compiler |
 | [The four words](#the-four-words), [Resources](#resources), [Comments](#comments) | know what every file shares |
 | [The parts of a word](#the-parts-of-a-word) | know what goes under a word: flags, needs, its body, its proofs |
 | [Entries, one example each](#entries-one-example-each) | add a language, a statement or a mistake |
 | [What goes under an entry](#what-goes-under-an-entry), [Facts](#facts) | look up a hook or a fact |
+| [A hook that writes lines](#a-hook-that-writes-lines) | make one line or word out of others |
 | [The C of a word that holds lines](#the-c-of-a-word-that-holds-lines) | write a loop or a choice of your own |
 | [A new language](#a-new-language), [Hooks in C](#hooks-in-c) | make a language with its own reader |
 | [Changing the kernel](#changing-the-kernel) | change the compiler itself |
+
+## Add to the language
+
+What the language can do is said in libraries. A new behavior is a new entry in a library's file, and the compiler stays as it is:
+
+| To add | Write | See |
+|---|---|---|
+| a word | a `def`, or a `machine` in C | the library's [MODELS.md](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/grammar/def/MODELS.md) |
+| something to say of a word (a flag) | a `statement` with `hook define` | [flag](#flag) |
+| a line that stands for other lines | a `statement` whose hook adds to `LINE["instead"]` | [A hook that writes lines](#a-hook-that-writes-lines) |
+| a flag that makes other words of its word | a `statement` whose hook adds to `WORD["instead"]` | [the same](#a-hook-that-writes-lines) |
+| a loop, a choice, a way to end a word | a `machine` with flags | [The C of a word that holds lines](#the-c-of-a-word-that-holds-lines) |
+| a title in a word's body | a `statement` that sets `LINE["title of"]` | [`LINE["title of"]`](#linetitle-of) |
+| a line that is often written wrong | a `mistake` | [mistake](#mistake) |
+| a way to write a body | a `language` | [A new language](#a-new-language) |
+| a command, `def-phrase COMMAND` | a `language` with `hook command` | [`hook command`](#a-command) |
+| a library of C, like `sqlite3` | a `statement` that sets `LINE["links with"]` | [`LINE["links with"]`](#linelinks-with) |
+| a fact of your own | any name the kernel does not have | [Any other `WORD["FACT"]`](#any-other-wordfact) |
+
+1. **Write a hook with facts first.** `WORD["has its name"] is "NAME"` is done by the kernel itself, with
+   nothing run or compiled.
+2. **Use def-phrase for more**, when a hook must decide something. It runs while compiling.
+3. **Use C only when you must**, for example to write a reader.
+4. **Never make the app slower.** Hooks cost compile time, never app time.
+5. **Give every entry a comment and a test.**
+
+The test program `tests/programs/grows.def` does several of these from one small library.
+
+## What stays as it is
+
+A library written for one version of def-phrase is read by every later one with the same first number (`v1.0.0`, `v1.4.2`):
+
+- the four words, what goes under an entry, and the hooks
+- every fact on this page, and what it does
+- the kinds of a `given` line, what is after `answers`, and what the C of a word may write (`GIVE`, `END`, …)
+- the table `self`
+- in C: the fields and functions under [Hooks in C](#hooks-in-c), and what [runtime/dl.h](runtime/dl.h) says of values
+
+A fact, a hook or a kind may be added. The rest of [src/def-phrase.h](src/def-phrase.h), which a reader in C uses, may change with
+any version. A library says the oldest def-phrase it is for in its package.txt, `needs def-phrase v0.59.0`, and an older one then says
+that it is too old. Before `v1.0.0`, the second number is the one that counts.
 
 ## The four words
 
@@ -151,7 +194,6 @@ Invite "Ada" to "the party".
 resources
     lib/grammar
     lib/console
-    lib/template
 ```
 
 Output:
@@ -187,16 +229,6 @@ The compiler shows each line from what is known before it, with no fixed list of
 A need that is not shown is asked as the program runs, before the word: an answer other than yes is an error at the line that
 used it. `def-phrase proofs` shows it all, `def-phrase build` refuses while something of the app is not shown, and
 `def-phrase run` says how many are left.
-
-## Guidelines
-
-1. **Write a hook with facts first.** `WORD["has its name"] is "NAME"` is done by the kernel itself, with
-   nothing run or compiled.
-2. **Use def-phrase for more**, when a hook must decide something. It runs while compiling.
-3. **Use C only when you must**, for example to make new lines or to write a reader.
-4. **Put library behavior in a library.** Change the kernel only for something no hook can do.
-5. **Never make the app slower.** Hooks cost compile time, never app time.
-6. **Give every entry a comment and a test.**
 
 ## Entries, one example each
 
@@ -345,7 +377,7 @@ whole number to give, with no check of its kind.
 ### statement
 
 A statement is a line that is not a call of a word. It says something of its line, with `hook line`, or of the
-word it is in, with `hook define`; never both.
+word it is in, with `hook define`; never both. One that [writes other lines](#a-hook-that-writes-lines) may be in a word's body too.
 
 Its `hook line` runs when such a line is read. Here the lines under `helpers` become C that the file's C words share, because the hook sets
 `LINE["shared c"]`:
@@ -455,8 +487,75 @@ An entry's name is how it is written: `statement helpers` is written `helpers`, 
 | `hook command` | language | `def-phrase COMMAND` is one the kernel does not know | C |
 
 With a NAME in capitals (`WORD`, `LINE`), the hook is written in def-phrase and NAME is the table
-of the word or the line. Without one, it is C. When a word is made, the hooks run in order: the
+of the word or the line. Without one, it is C. An entry may have both for one moment: facts in def-phrase, which tell a reader or
+an editor what is said, and the C that does it. When a word is made, the hooks run in order: the
 language's, then the flags', in the order they are written.
+
+### A hook that writes lines
+
+A statement can stand for other lines: its hook adds them to `LINE["instead"]`, and they are read in the place of its own, wherever it
+is, in a word's body too.
+
+```
+statement twice WORDS
+    hook line LINE
+        Add "WORDS" to LINE["instead"].
+        Add "WORDS" to LINE["instead"].
+
+def greet NAME
+    Twice say "hello " NAME.
+
+Twice say 5.
+Greet "Ada".
+
+resources
+    lib/grammar
+    lib/console
+    lib/joined
+```
+
+Output: `5`, `5`, `hello Ada`, then `hello Ada`
+
+In a flag, `WORD["instead"]` are lines to read in the place of the whole word. This one gives a word a second phrase:
+
+```
+statement also said OTHER
+    hook define WORD
+        Add ("def " WORD["phrase"]) to WORD["instead"].
+        Add "def OTHER" to WORD["instead"].
+        For each line in (WORD["text"] split exactly by a line break):
+            Add ("    " line) to WORD["instead"].
+
+def double NUMBER
+        Also said NUMBER doubled.
+    NUMBER * 2.
+
+Say double 4.
+Say 5 doubled.
+
+resources
+    lib/grammar
+    lib/kernel
+    lib/console
+    lib/lists
+    lib/joined
+    lib/forms
+    lib/tables
+    lib/text
+    lib/math
+```
+
+Output: `8`, then `10`
+
+| The hook has | Which is |
+|---|---|
+| `WORD["phrase"]` | the word's phrase, as written |
+| `WORD["text"]`, `LINE["text"]` | what is under the word or the line, as text; without this flag |
+| `WORD["took"]["NAME"]` | what the place NAME of the entry took; `"NAME"` in a text of the hook is that too |
+
+- What it writes is lines, not sentences: one thing on each, indented as in a file, with no `.` at the end.
+- They see the file's words, and those of the hook's file.
+- A hook of only such lines runs nothing. One that does more needs the resource `kernel` in its file.
 
 ## Facts
 
@@ -468,7 +567,7 @@ Add VALUE to WORD["FACT"].
 LINE["FACT"] is VALUE.
 ```
 
-FACT is one of the names below. VALUE is a number, a text, `true`, `false`, or a place of
+FACT is one of the names below, or [one of your own](#any-other-wordfact). VALUE is a number, a text, `true`, `false`, or a place of
 the entry, like `NAMES`. A hook of only fact lines is done by the kernel, with nothing compiled.
 
 ### A word's facts
@@ -491,11 +590,11 @@ These are set in a `hook define WORD` of a language or a flag.
 | [`WORD["is changed"]`](#wordis-changed) | place names, added | places of a def that are the names given there, which its lines set; of a word in C, the lists and tables it changes |
 | [`WORD["literal"]`](#wordliteral) | words, added | words in capitals that are part of the phrase |
 | [`WORD["signs"]`](#wordsigns) | a sign and a name, added | a sign beside a place, like the `ⁿ` of `NUMBERⁿ`, is a place of that name |
-| [`WORD["left out"]`](#wordleft-out) | text | a place a line may leave out, and what it is then |
 | [`WORD["is its name"]`](#wordis-its-name) | place names, added | the value of the place is the name written there, as a text |
-| [`WORD["one for each"]`](#wordone-for-each) | `"NAMES in [ITEM, ITEM]"` | the word is made once for each item |
 | [`WORD["c name"]`](#wordc-name) | a C name | what other C calls the word by |
-| [any other](#any-other-wordfact) | any | for the language that reads the program's lines |
+| [`WORD["lines"]`](#a-new-language) | lines, added | the word's body, in a `hook body WORD` |
+| [`WORD["instead"]`](#a-hook-that-writes-lines) | lines, added | what is read in the place of the word |
+| [any other](#any-other-wordfact) | any | what a library says of its own |
 
 #### `WORD["reads"]`
 
@@ -725,49 +824,6 @@ Names of places, added with `add "NAMES" to WORD["is its name"]`. Such a place t
 it is written in the line, and the word gets it as a text: with `ITEM` added, `ITEM of TABLE` reads
 `x of point` with ITEM the text `"x"`. The library's flag `ITEM is taken as written` sets it.
 
-#### `WORD["left out"]`
-
-A text, `"NAME is VALUE"`. A line may say the phrase without NAME, and NAME is VALUE then:
-
-```
-def AMOUNT pounds REST
-        REST is 0 when left out.
-    AMOUNT * 100 + REST.
-
-Say 2 pounds.
-Say 2 pounds 50.
-
-resources
-    lib/grammar
-    lib/console
-    lib/math
-```
-
-Output: `200`, then `250`. The word is made twice: as it is, and with no REST in its phrase and VALUE in place of
-REST in its body (a text in quotes stays as it is). The body is lines of def-phrase, right under the phrase; a
-word in C cannot leave a place out. The flag `NAME is VALUE when left out` sets it.
-
-#### `WORD["one for each"]`
-
-A text, `"NAMES in [ITEM, ITEM]"`. The word is made once for each item, with the names written as
-that item in the phrase and the body. Several names take several words from each item:
-
-```
-def AMOUNT UNIT in meters
-        For each UNIT SIZE in [km 1000, cm 0.01].
-    AMOUNT * SIZE.
-
-Say 5 km in meters.
-Say 250 cm in meters.
-
-resources
-    lib/grammar
-    lib/console
-    lib/math
-```
-
-Output: `5000`, then `2.5`. The flag `for each NAMES in ITEMS` sets `WORD["one for each"]` to `"UNIT SIZE in [km 1000, cm 0.01]"`.
-
 #### `WORD["c name"]`
 
 A name C can have, like `"dl_letters"`, for a word whose body is C. Any C in the program, in
@@ -799,10 +855,9 @@ Output: `20`.
 
 #### Any other `WORD["FACT"]`
 
-The kernel does not know it, so it is kept with the word (`facts` of a `Word`, in a reader's C) for the language
-that reads the program's lines, which decides what it means, and refuses one it does not know either. The library's
-statement `comes after rules` sets such a fact on `otherwise RULE.`: `def`'s reader then sees that each rule over it ends
-the word.
+A library may set facts of its own. They are kept with the word, for whoever asks: C with `fact_in(&word->facts, "FACT")`, and lines that
+run while compiling with `self["words"][PHRASE]["FACT"]`. The file that sets a fact reads it too. The language `def` stops at one
+that nothing reads, as it would do nothing and not say so.
 
 ### A statement line's facts
 
@@ -813,7 +868,9 @@ These are set in a `hook line LINE` of a statement.
 | [`LINE["shared c"]`](#lineshared-c) | `true` | the lines under it are C the program's words share |
 | [`LINE["hook c"]`](#linehook-c) | `true` | the lines under it are C this file's hooks share |
 | [`LINE["runs first"]`, `LINE["runs last"]`](#lineruns-first-and-lineruns-last) | a name | the lines under it run before, or after, lines that run while compiling |
-| [`LINE["title of"]`](#linetitle-of) | `"proofs"` | the line is the title of what always holds of a word |
+| [`LINE["title of"]`](#linetitle-of) | `"proofs"`, or a name of your own | the line is a title in a word's body |
+| [`LINE["links with"]`](#linelinks-with) | the name of a library of C | the app is linked with it |
+| [`LINE["instead"]`](#a-hook-that-writes-lines) | lines, added | what is read in the place of the line |
 | [any other `LINE["FACT"]`](#any-other-linefact) | anything | for the language that reads the program's lines |
 
 #### `LINE["shared c"]`
@@ -829,8 +886,14 @@ from the file's folder.
 
 #### `LINE["title of"]`
 
-`"proofs"`: the lines under the line are what always holds of the word. The statement's name is one word with a capital, and a
-colon. See [The parts of a word](#the-parts-of-a-word).
+The lines under the line, after the body, are kept with the word under this name. `"proofs"` is what always holds of the word, which the
+compiler shows (see [The parts of a word](#the-parts-of-a-word)). Any other name is a library's own: its C has the lines with
+`titled(word, "notes")`. The statement's name is one word with a capital, and a colon: `statement Notes:`.
+
+#### `LINE["links with"]`
+
+The name of a library of C, as the linker has it: `"sqlite3"` for `-lsqlite3`. Every app that uses the file is linked with it. `m` and
+threads are always there.
 
 #### `LINE["runs first"]` and `LINE["runs last"]`
 
@@ -963,35 +1026,43 @@ There are two ways to add a whole language.
 
 **1. Write its body as def-phrase, while compiling.** A `hook body WORD` in def-phrase gets the body
 in `WORD["text"]` and the places in `WORD["places"]`, and adds def-phrase lines to `WORD["lines"]`.
-The library's `template` language does this:
+This one makes a word of a list of lines:
 
 ```
-template welcome for NAME at NUMBER
-    Dear NAME,
-        your seat is "NUMBER".
-    See you soon.
+language list
+    hook define WORD
+        WORD["reads"] is "def".
+    hook body WORD
+        Add "all is an empty list" to WORD["lines"].
+        For each line in (WORD["text"] split exactly by a line break):
+            Add ("add " line " to all") to WORD["lines"].
+        Add "all" to WORD["lines"].
 
-Say welcome for "Ada" at 12.
+list small primes
+    2
+    3
+    5
+
+Say small primes.
 
 resources
     lib/grammar
+    lib/kernel
     lib/console
-    lib/template
+    lib/lists
+    lib/joined
+    lib/forms
+    lib/text
+    lib/tables
 ```
 
-Output:
-
-```
-Dear Ada,
-    your seat is "12".
-See you soon.
-```
+Output: `[2, 3, 5]`
 
 A `hook body WORD` in def-phrase runs when every word of the file is known, those below it too. When it stops, as with
 `give up because`, the error is told at the word's line.
 
-While compiling, the body becomes one def-phrase line that joins the text and the values. The app
-is as fast as if you had written that line yourself.
+A `hook body` in C may write the body as C instead: it puts `given` lines with their C under `self->word->line`, and sets `does` to
+`CCODE` and `reads` to `BODY_VERSIONS`. The library's `template` does this.
 
 **2. Bring a reader, in C.** This is how the language `def` is made:
 
@@ -1003,6 +1074,12 @@ is as fast as if you had written that line yourself.
 | `hook command` | `def-phrase plan`, `find`, `describe`, `index`, `read` and `check` |
 
 A program's own lines are read by the language with `hook lines` that the program uses.
+
+#### A command
+
+`hook command` has the words after `def-phrase` in `self->args`, and sets `self->declined` when the command is not its own. The
+language that reads the program's lines is asked first, then each other language its file uses. So a language with nothing but a
+`hook command` is how a library adds a command.
 
 `hook page` gets every line of a file in `self->lines`, each with what is indented under it, and changes them in place. It runs once
 a file, before any word is known, so it can go only by how the file is written. A line it makes says in `line->pieces` where
@@ -1020,7 +1097,7 @@ A C hook is the body of `void hook(Hook *self)`, written against [src/def-phrase
 | `self->phrase` | the phrase as written; a hook may change it |
 | `self->line` | the line being read |
 | `self->args[0]` ... `[7]` | what the places of `words` took |
-| `self->replace` | lines to read instead of this one |
+| `self->replace` | lines (`Line`) to read in the place of this one |
 | `self->declined` | set to `true` in a statement: "this line is not mine" |
 | `self->lines`, `self->scope` | `hook read`, `hook lines`: the lines to read, and the names they see |
 | `self->read` | `hook read`, `hook lines`: the tree, one `Statement` per line |
@@ -1041,6 +1118,9 @@ Useful functions:
 | `add(&text, "%s", more)` | adds to a growing `Text` |
 | `fail(self->line, "message")` | stops with an error at the line |
 | `rewrite(line, "text")` | before `fail`: the line written another way that fixes the error; `problems --json` lists each as `{"line", "text"}` in `rewrites` |
+| `fact_in(&word->facts, "FACT")`, `keep_fact(...)` | a fact a library set, of a word or of a line its C made; and keeps one |
+| `titled(word, "notes")` | the lines under that title in the word's body, or `NULL` |
+| `phrase_text(word, 0)` | the word's phrase, as written |
 | `node_numbered()` | the number for a node a reader makes |
 
 A C hook that needs to know whether something works, such as whether a line reads another way, can
@@ -1114,10 +1194,11 @@ A file with the resource `lib/kernel as self` can read the language as a table w
 
 ## Changing the kernel
 
-Change the kernel only for something no fact, flag or hook can make.
+Change the kernel only for something no fact, flag or hook can make: see [Add to the language](#add-to-the-language) first. If it is a gap, close the
+gap, so that the next behavior like it is a library's.
 
 1. `src/def-phrase.h`: the fields it needs, in `Word` or `Node`.
-2. `src/words.c`: how its fact is set and read.
+2. `src/words.c`: its fact, a row in `word_facts`, or in `set_fact` when it sets more than one field.
 3. `src/kinds.c`, `src/proofs.c` and `src/emit.c`: its kinds, what is known of it, and its C. `src/follows.c` shows what follows from what is known.
 4. Tests for it, then `make check`, with gcc and with clang.
 5. The C of every other test must not change, but where the change is meant to change it. Time a

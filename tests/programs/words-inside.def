@@ -74,7 +74,6 @@ Show 3. Print "x".
 resources
     lib/grammar
     lib/console
-    lib/template
     lib/forms
     lib/math
     lib/comparison

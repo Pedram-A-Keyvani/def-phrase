@@ -11,4 +11,3 @@ say welcome for "Ada" at 12.
 resources
     lib/grammar
     lib/console
-    lib/template

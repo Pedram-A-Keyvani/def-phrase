@@ -3,7 +3,7 @@
 # NAME.out on standard output, NAME.err for a program that fails, NAME.in typed in,
 # NAME.c lines that the C written for it must contain (after `not `, must not), NAME.words what `words` lists for it,
 # NAME.read how `read` says its lines are read, NAME.check what `check` finds, NAME.proofs what `proofs` says,
-# NAME.problems what `problems` says (a record for an editor).
+# NAME.notes what the command `notes` of its library says, NAME.problems what `problems` says (a record for an editor).
 cd "$(dirname "$0")/programs" || exit 1
 export DEF_PHRASE_TEST_VALUE="hello from the environment"
 unset DEF_PHRASE_TEST_MISSING
@@ -36,6 +36,11 @@ for program in *.def; do
     if [ -f "$name.check" ] && ! ../../def-phrase check "$program" | cmp -s - "$name.check"; then
         failed=$((failed + 1))
         echo "FAILED $name: check says something else"
+        continue
+    fi
+    if [ -f "$name.notes" ] && ! ../../def-phrase notes "$program" | cmp -s - "$name.notes"; then
+        failed=$((failed + 1))
+        echo "FAILED $name: a command of a library says something else"
         continue
     fi
     if [ -f "$name.problems" ] && ! ../../def-phrase problems "$program" | cmp -s - "$name.problems"; then

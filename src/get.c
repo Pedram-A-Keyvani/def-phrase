@@ -8,6 +8,7 @@
  *     shapes from github.com/someone/shapes v1.2.0  a package without chapters: the resource `shapes`
  *     bmi from ../bmi                               another app of this repository: its chapters, as they are
  *     replace github.com/someone/words => ../words  a folder in place of a book, to work on it
+ *     needs def-phrase v0.59.0                     in a book: the compiler it is written for, or a newer one
  * The one package.txt is for the whole folder: its own chapters have none, and are not listed.
  * A version is a tag: `random/v0.1.3` for a chapter, `v1.2.0` for a whole package. What a chapter uses, its files say
  * under `resources`: another chapter of its book is taken as it was tagged when this one was, and any other book by
@@ -285,8 +286,11 @@ static Manifest manifest_from(const char *file, const char *text) {
             Replace *replace = take(sizeof *replace);
             *replace = (Replace){word[1], slashed(word[3])};
             push(&m.replaces, replace);
+        } else if (!strcmp(word[0], "needs") && words == 3 && !strcmp(word[1], "def-phrase") && version_ok(word[2])) {
+            const char *mine = DEF_PHRASE_VERSION; /* one built from the source between two versions is not asked */
+            if (version_ok(mine) && newer(word[2], mine) > 0) fail(NULL, "%sthis needs def-phrase %s, and yours is %s: install the newest, https://github.com/Pedram-A-Keyvani/def-phrase#install", say, word[2], mine);
         } else fail(NULL, "%sa line is `start FILE`, `NAME from ADDRESS` with a line for each chapter under it (`    lists v0.1.0`), "
-                          "`NAME from ADDRESS v1.0.0` for a package without chapters, `NAME from ../FOLDER`, or `replace ADDRESS => FOLDER`", say);
+                          "`NAME from ADDRESS v1.0.0` for a package without chapters, `NAME from ../FOLDER`, `replace ADDRESS => FOLDER`, or `needs def-phrase v1.0.0`", say);
     }
     return m;
 }

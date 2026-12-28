@@ -95,8 +95,15 @@ bool build_c(const char *c, const char *out, const char *flags) {
     FILE *file = fopen(source, "wb");
     if (!file || fputs(c, file) < 0 || fclose(file)) fail(NULL, "cannot write %s", source);
     const char *runtime = runtime_object(flags);
-    const char *files[] = {source, runtime ? runtime : form("%s/runtime/dl.c", kernel_home()), "-o", out, "-lm", "-pthread", network_library()};
-    int status = compile(flags, files, network_library() ? 7 : 6);
+    List files = {0};
+    const char *always[] = {source, runtime ? runtime : form("%s/runtime/dl.c", kernel_home()), "-o", out, "-lm", "-pthread", network_library()};
+    for (size_t i = 0; i < sizeof always / sizeof *always && always[i]; i++) push(&files, (void *)always[i]);
+    size_t mark = strlen(LINKS_WITH); /* the first line of the C says what else it is linked with */
+    if (!strncmp(c, LINKS_WITH, mark)) {
+        char *names = copy(c + mark, strcspn(c + mark, "*"));
+        for (char *one = strtok(names, " "); one; one = strtok(NULL, " ")) push(&files, (void *)form("-l%s", one));
+    }
+    int status = compile(flags, (const char **)files.at, files.length);
     if (!getenv("DEF_PHRASE_KEEP_C")) remove(source);
     return !status;
 }
@@ -163,9 +170,11 @@ int main(int count, char **arguments) {
         Hook hook = {.program = program};
         hook.args[0] = arguments[1];
         for (int i = 2, n = 1; i < count - given && n < 8; i++, n++) hook.args[n] = arguments[i];
-        if (program->command) program->command(&hook);
-        if (!program->command || hook.declined)
-            fail(NULL, "there is no command `def-phrase %s`: %s", arguments[1], program->language ? form("the language %s reads this program with has none", program->language) : "this program uses no language that reads its lines");
+        hook.declined = true;
+        for (size_t i = 0; hook.declined && i < program->commands.length; i++)
+            hook.declined = false, ((HookFunction)program->commands.at[i])(&hook);
+        if (hook.declined)
+            fail(NULL, "there is no command `def-phrase %s`: %s", arguments[1], program->language ? form("the language %s, which reads this program, has none, nor has another it uses", program->language) : "this program uses no language that reads its lines");
         return fflush(stdout) != 0 || hook.status;
     }
     bool tabs = known && !strcmp(commands[chosen].name, "words") && count >= 3 && !strcmp(arguments[count - 1], "--tabs");
