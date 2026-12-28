@@ -5,7 +5,10 @@ self["units"] is a new table
 self["units"]["km"] is 1000
 self["units"]["mile"] is 1.609 * self["units"]["km"]
 
-def[A1 is taken as written] A0 A1 in meters
+def A0 A1 in meters
+    Phrase:
+    A1 is taken as written
+    Body:
     A0 * self["units"][A1]
 
 say 5 km in meters

@@ -1,0 +1,2 @@
+error-title-brackets.def, line 1: what is said of the phrase goes under it, a line for each: `Phrase:`, then `NUMBER is changed`, then `Body:` over the body
+    def[NUMBER is changed] bump NUMBER

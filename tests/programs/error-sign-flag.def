@@ -1,4 +1,7 @@
-def[ⁿ is N] power NUMBER
+def power NUMBER
+    Phrase:
+    ⁿ is N
+    Body:
     NUMBER
 
 say power 2

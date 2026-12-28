@@ -1,2 +1,2 @@
-error-limit-over.def, line 10: REST of `AMOUNT pounds REST` is less than 100, and here it is 300
+error-limit-over.def, line 17: REST of `AMOUNT pounds REST` is less than 100, and here it is 300
     say 2 pounds 300

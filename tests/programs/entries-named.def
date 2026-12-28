@@ -6,7 +6,10 @@ flag twice NAME
         Line *one = hook_substitute(self->line, 0, self->args[0], "2");
         push(&self->replace, one);
 
-def[twice N] N times A0
+def N times A0
+    Phrase:
+    twice N
+    Body:
     N * A0
 
 say 2 times 5

@@ -1,0 +1,10 @@
+def twice NUMBER
+    NUMBER * 2
+    Proofs:
+
+say twice 2
+
+resources
+    lib/language
+    lib/console
+    lib/math

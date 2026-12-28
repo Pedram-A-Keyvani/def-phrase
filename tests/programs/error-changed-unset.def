@@ -1,7 +1,10 @@
 a place that is changed, which no line sets
 ===========================================
 
-def[ITEM is changed] ITEM exceeds STEP
+def ITEM exceeds STEP
+    Phrase:
+    ITEM is changed
+    Body:
     say ITEM + STEP
 
 x is 1

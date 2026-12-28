@@ -3,7 +3,10 @@ A word for a part of a table: it gives the part, and a line sets the part throug
 
 The part of TABLE named ITEM, the word written there: `x of point`.
 ------------------------------------------------------------------
-def[ITEM is taken as written] ITEM of TABLE
+def ITEM of TABLE
+    Phrase:
+    ITEM is taken as written
+    Body:
     TABLE[ITEM]
 
 The part of TABLE named KEY, a value.

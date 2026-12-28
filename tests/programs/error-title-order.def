@@ -1,0 +1,12 @@
+def twice NUMBER
+    Proofs:
+    NUMBER is less than 9
+    Body:
+    NUMBER * 2
+
+say twice 2
+
+resources
+    lib/language
+    lib/console
+    lib/math

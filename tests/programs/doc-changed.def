@@ -1,7 +1,10 @@
 KERNEL.md: a def whose place is changed
 =======================================
 
-def[ITEM is changed] ITEM exceeds STEP
+def ITEM exceeds STEP
+    Phrase:
+    ITEM is changed
+    Body:
     ITEM is ITEM + STEP
 
 x is 5

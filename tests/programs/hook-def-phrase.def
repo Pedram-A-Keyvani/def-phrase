@@ -25,7 +25,10 @@ names what it gives, as the word before it does
 -----------------------------------------------
 describe alongside NAME shouted
     NAME "!"
-describe[shouted LOUDLY] NUMBER LOUDLY
+describe NUMBER LOUDLY
+    Phrase:
+    shouted LOUDLY
+    Body:
     NUMBER * 10
 
 x is 0

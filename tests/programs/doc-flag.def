@@ -5,7 +5,10 @@ flag keep NAMES
     hook define WORD
         add "NAMES" to WORD["literal"]
 
-def[keep KM] AMOUNT KM in meters
+def AMOUNT KM in meters
+    Phrase:
+    keep KM
+    Body:
     AMOUNT * 1000
 
 say 5 KM in meters

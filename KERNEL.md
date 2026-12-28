@@ -23,11 +23,38 @@ The examples use a library called `lib` for everyday words such as `say`, `+` an
 | `resources` | the files whose words and entries this file can use, a line each under it (see [Resources](#resources)) |
 | `language` | a way to start a word, like `def` or `machine` |
 | `modifier` | a word written before a language, like `changes` in `changes def` (see [modifier](#modifier)) |
-| `flag` | something written in `[...]` after a language, like `def[ITEM is changed]` |
+| `flag` | something said of a word's phrase, like `ITEM is changed` under `Phrase:` (see [flag](#flag)) |
 | `statement` | a line of its own kind, which is not a call of a word |
 | `mistake` | a line that is often written wrong, and the message for it |
 
-The last five are **entries**. What an entry does is said by its **hooks**, and most hooks only
+A body that a language reads, as `def` does, may have up to three parts, each under its title and in this order:
+
+| Title | Under it |
+|---|---|
+| `Phrase:` | the flags, one on a line |
+| `Body:` | the lines of the body; the title is needed only after `Phrase:` |
+| `Proofs:` | what always holds, one on a line, for the language to read (`word->proofs`) |
+
+```
+def AMOUNT pounds REST
+    Phrase:
+    REST is 0 when left out
+    Body:
+    AMOUNT * 100 + REST
+    Proofs:
+    REST is less than 100
+
+say 2 pounds
+
+resources
+    lib/language
+    lib/console
+    lib/math
+```
+
+Output: `200`
+
+The last five words are **entries**. What an entry does is said by its **hooks**, and most hooks only
 set **facts**: `WORD["FACT"] is VALUE`.
 
 ## Resources
@@ -248,7 +275,7 @@ Output: `x`
 
 ### flag
 
-A flag is written in `[...]` after the language. Here `keep` adds to `WORD["literal"]`, so `KM`
+A flag goes under `Phrase:`, or for a word in C in `[...]` after the language: `machine[keep KM]`. Here `keep` adds to `WORD["literal"]`, so `KM`
 is part of the phrase, not a place:
 
 ```
@@ -256,7 +283,10 @@ flag keep NAMES
     hook define WORD
         add "NAMES" to WORD["literal"]
 
-def[keep KM] AMOUNT KM in meters
+def AMOUNT KM in meters
+    Phrase:
+    keep KM
+    Body:
     AMOUNT * 1000
 
 say 5 KM in meters
@@ -545,7 +575,7 @@ variable's name instead, and the variable gets what the word gives. See `changes
 [modifier](#modifier): `x becomes its name` sets `x` to `"x"`. `NAME is VALUE` works the same way,
 and so does a place that is not the first: `put twice VALUE into NAME`. A C word gets the name as a
 text, or sets the variable itself with `SET(NAME, VALUE)`, below. The library's flag
-`[NAME is set]` sets it.
+`NAME is set` sets it.
 
 #### `WORD["is changed"]`
 
@@ -553,11 +583,14 @@ Names of places of a def, added with `add "NAMES" to WORD["is changed"]`. A def'
 normally a value it is given, and its lines may not set it. A place named here is the name given
 there, as it is, not a copy of its value: the lines read it and set it, and the caller's name has
 what they set, of whatever kind. Such a place is given a name, never a value, and a line that
-gives it to a word that changes it sets that name too. The library's flag `[ITEM is changed]`
+gives it to a word that changes it sets that name too. The library's flag `ITEM is changed`
 sets it:
 
 ```
-def[ITEM is changed] ITEM exceeds STEP
+def ITEM exceeds STEP
+    Phrase:
+    ITEM is changed
+    Body:
     ITEM is ITEM + STEP
 
 x is 5
@@ -579,27 +612,30 @@ runs.
 
 Words, added with `add "NAMES" to WORD["literal"]`. In a pattern, a word in capitals is a place
 and any other word is part of the phrase. A word listed here is part of the phrase, as written. See
-`keep` under [flag](#flag): `def[keep KM] AMOUNT KM in meters` is written `5 KM in meters`.
+`keep` under [flag](#flag): `def AMOUNT KM in meters`, with `keep KM`, is written `5 KM in meters`.
 
 #### `WORD["signs"]`
 
 A sign that is a place, and what the place is called, added with `add "SIGN NAME" to WORD["signs"]`. A sign
 is what a phrase writes right beside a place, as `²` in `NUMBER²`; it is part of the phrase, unless it is
-added here. The library's flag `[ⁿ is N]` does that: in `def[ⁿ is N] NUMBERⁿ`, `ⁿ` is the place N. What `ⁿ` says in
+added here. The library's flag `ⁿ is N` does that: in `def NUMBERⁿ`, `ⁿ` is the place N. What `ⁿ` says in
 a line is for the language that reads it: for `def`, the name `n`, N in small letters.
 
 #### `WORD["is its name"]`
 
 Names of places, added with `add "NAMES" to WORD["is its name"]`. Such a place takes one word, as
 it is written in the line, and the word gets it as a text: with `ITEM` added, `ITEM of TABLE` reads
-`x of point` with ITEM the text `"x"`. The library's flag `[ITEM is taken as written]` sets it.
+`x of point` with ITEM the text `"x"`. The library's flag `ITEM is taken as written` sets it.
 
 #### `WORD["left out"]`
 
 A text, `"NAME is VALUE"`. A line may say the phrase without NAME, and NAME is VALUE then:
 
 ```
-def[REST is 0 when left out] AMOUNT pounds REST
+def AMOUNT pounds REST
+    Phrase:
+    REST is 0 when left out
+    Body:
     AMOUNT * 100 + REST
 
 say 2 pounds
@@ -613,7 +649,7 @@ resources
 
 Output: `200`, then `250`. The word is made twice: as it is, and with no REST in its phrase and VALUE in place of
 REST in its body (a text in quotes stays as it is). The body is lines of def-phrase, right under the phrase; a
-word in C cannot leave a place out. The flag `[NAME is VALUE when left out]` sets it.
+word in C cannot leave a place out. The flag `NAME is VALUE when left out` sets it.
 
 #### `WORD["one for each"]`
 
@@ -621,7 +657,10 @@ A text, `"NAMES in [ITEM, ITEM]"`. The word is made once for each item, with the
 that item in the phrase and the body. Several names take several words from each item:
 
 ```
-def[for each UNIT SIZE in [km 1000, cm 0.01]] AMOUNT UNIT in meters
+def AMOUNT UNIT in meters
+    Phrase:
+    for each UNIT SIZE in [km 1000, cm 0.01]
+    Body:
     AMOUNT * SIZE
 
 say 5 km in meters

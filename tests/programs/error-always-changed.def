@@ -3,7 +3,10 @@ Nor by a word that changes the name it is given.
 
 limit is always 17
 
-def[COUNT is changed] COUNT exceeds STEP
+def COUNT exceeds STEP
+    Phrase:
+    COUNT is changed
+    Body:
     COUNT is COUNT + STEP
 
 limit exceeds 1

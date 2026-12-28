@@ -4,10 +4,16 @@ a library that names the kernel `language`, not `self`
 language["units"] is a new table
 language["units"]["km"] is 1000
 
-def[UNIT is taken as written] AMOUNT UNIT in meters
+def AMOUNT UNIT in meters
+    Phrase:
+    UNIT is taken as written
+    Body:
     AMOUNT * language["units"][UNIT]
 
-def[DEFINITION is taken as written] alongside DEFINITION
+def alongside DEFINITION
+    Phrase:
+    DEFINITION is taken as written
+    Body:
     DEFINITION["has its name"] is language["last word"]["has its name"]
 
 resources

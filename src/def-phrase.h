@@ -65,7 +65,7 @@ List read_file(const char *path); /* the lines of level 0 */
 List read_text(const char *path, const char *text); /* the same, of a text, as if it were the file at `path` */
 Tokens tokens_of(const Line *line, const char *text);
 /* A sign of a def in the file HOME, before a place (`√NUMBER`) or after one (`NUMBER²`); PLACE is what the
- * sign itself is called when it is a place (`[ⁿ is N]`), else "". PHRASE is the def's, as written. */
+ * sign itself is called when it is a place (`ⁿ is N`), else "". PHRASE is the def's, as written. */
 typedef struct { const char *text; bool before; const char *place, *phrase; const Source *home; } Sign;
 void add_sign(const Sign *sign);
 const Sign *sign_beside(const Line *line, const char *s, size_t length, bool before);
@@ -118,6 +118,7 @@ typedef struct {
     List block, later; /* of char: place names */
     List changed; /* of char: the places of a def that are the caller's names, which its lines set (`WORD["is changed"]`) */
     const char *decides;
+    List proofs; /* of Line: the lines under `Proofs:`, what always holds, for the language that reads the body */
     List facts; /* of FactKept: those the kernel does not know, for the language that reads the program's lines */
     bool outside;        /* what it does or gives is of the world outside the program: never kept from an earlier run */
     bool unwritten;      /* def-phrase writes its body when the whole file is read */
@@ -342,5 +343,8 @@ const char *cache_folder(void);
 char *contents(const char *path);
 List comment_over(const char *path, int number); /* source.c: the lines of the comment over a line of a file */
 bool comment_under(const char *path, int number); /* source.c: whether a comment is indented under a line of a file */
+typedef enum { PHRASE, BODY, PROOFS, PARTS } Part; /* the parts of a word, and the title over each */
+extern const char *const titles[PARTS];
+bool comment_after(const char *path, int number); /* and whether one comes right after it */
 const char *more_uses(const char *file, int number, const char *said); /* source.c: the other resources a file needs */ /* hooks.c: a file's text, "" when it cannot be read */
 #endif

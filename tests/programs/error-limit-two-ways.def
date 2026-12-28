@@ -1,11 +1,18 @@
 an error: limit two ways
 ========================
 
-def[REST is less than 100, REST is 0 when left out] AMOUNT pounds REST
+def AMOUNT pounds REST
+    Phrase:
+    REST is 0 when left out
+    Body:
     AMOUNT * 100 + REST
+    Proofs:
+    REST is less than 100
 
-def[AMOUNT is less than 100] AMOUNT pence
+def AMOUNT pence
     AMOUNT
+    Proofs:
+    AMOUNT is less than 100
 
 x is 7
 say 2 pounds x pence

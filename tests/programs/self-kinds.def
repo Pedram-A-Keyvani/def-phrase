@@ -11,10 +11,16 @@ self["r"]["unit"] is "km"
 self["r"]["digits"] is "007"
 self["r"]["none"] is ""
 
-def[NAME is taken as written] rate NAME
+def rate NAME
+    Phrase:
+    NAME is taken as written
+    Body:
     self["r"][NAME]
 
-def[NAME is taken as written] AMOUNT times rate NAME
+def AMOUNT times rate NAME
+    Phrase:
+    NAME is taken as written
+    Body:
     AMOUNT * self["r"][NAME]
 
 say 3 times rate many

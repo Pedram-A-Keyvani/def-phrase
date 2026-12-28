@@ -1,13 +1,24 @@
 `[... is a word]`: words in capitals that are part of the phrase
 ==============================================================
 
-def[HTML is a word] VALUE as paragraph HTML
+def VALUE as paragraph HTML
+    Phrase:
+    HTML is a word
+    Body:
     "<p>" VALUE "</p>"
 
-def[JSON is a word, URL is a word] JSON from URL VALUE
+def JSON from URL VALUE
+    Phrase:
+    JSON is a word
+    URL is a word
+    Body:
     "read " VALUE
 
-def[ID is a word, for each SIGN in [>, <]] ID SIGN of NUMBER
+def ID SIGN of NUMBER
+    Phrase:
+    ID is a word
+    for each SIGN in [>, <]
+    Body:
     NUMBER SIGN 1
 
 say "hi" as paragraph HTML

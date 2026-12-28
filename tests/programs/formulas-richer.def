@@ -10,7 +10,10 @@ def AMOUNT after N years at RATE
 
 A sign of this file's own, and a place of its own.
 --------------------------------------------------
-def[ᵏ is K] NUMBERᵏ
+def NUMBERᵏ
+    Phrase:
+    ᵏ is K
+    Body:
     NUMBER to the power of K
 
 def SOME∩

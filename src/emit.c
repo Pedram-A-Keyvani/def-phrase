@@ -925,7 +925,7 @@ static void define(Writer *w, Instance *instance) {
         for (int n = 0; n < instance->word->takes; n++) {
             Statement *s = instance->body->lines.at[i];
             if (!(changed & 1u << n) && (node_sets(s->node, n) || sets(&s->block, n)))
-                fail(s->line, "a word cannot set what it was given: %s. To set the name it is given, write `def[%s is changed]`", instance->word->names[n], instance->word->names[n]);
+                fail(s->line, "a word cannot set what it was given: %s. To set the name it is given, write `%s is changed` under `Phrase:`", instance->word->names[n], instance->word->names[n]);
         }
     for (int n = 0; n < instance->word->takes; n++)
         if (changed & 1u << n && !sets(&instance->body->lines, n)) fail(instance->word->line, "%s is changed, but no line sets it", instance->word->names[n]);

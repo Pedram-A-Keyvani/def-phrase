@@ -3,7 +3,10 @@ a place other than the first has its name
 
 the variable named in NAME gets VALUE doubled
 ---------------------------------------------
-def[NAME is set] put twice VALUE into NAME
+def put twice VALUE into NAME
+    Phrase:
+    NAME is set
+    Body:
     VALUE * 2
 
 the variable named in NAME gets VALUE, set by the C itself

@@ -3,10 +3,16 @@ a modifier written in def-phrase
 
 a modifier written in def-phrase: it changes what is being made, while compiling
 --------------------------------------------------------------------------------
-def[A0 is taken as written] alongside A0
+def alongside A0
+    Phrase:
+    A0 is taken as written
+    Body:
     A0["has its name"] is self["last word"]["has its name"]
 
-def[NAME is set] NAME named
+def NAME named
+    Phrase:
+    NAME is set
+    Body:
     NAME
 
 names what it gives, as the word before it does; without alongside the last line is not a step

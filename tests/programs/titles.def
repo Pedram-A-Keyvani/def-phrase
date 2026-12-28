@@ -1,0 +1,43 @@
+The parts of a def, each under its title
+========================================
+
+a def with all three
+--------------------
+def AMOUNT pounds REST
+    Phrase:
+    REST is 0 when left out
+    Body:
+    AMOUNT * 100 + REST
+    Proofs:
+    REST is less than 100
+
+two phrases share a body, and what is said of them
+--------------------------------------------------
+def bump NUMBER
+def NUMBER goes on
+    Phrase:
+    NUMBER is changed
+
+    Body:
+    the first line of the body has a comment
+    ----------------------------------------
+    NUMBER is NUMBER + 1
+
+`Body:` may stand alone
+-----------------------
+def twice NUMBER
+    Body:
+    NUMBER * 2
+
+say 2 pounds
+say 2 pounds 3
+x is 5
+bump x
+x goes on
+say twice x
+
+resources
+    lib/language
+    lib/console
+    lib/math
+    lib/forms

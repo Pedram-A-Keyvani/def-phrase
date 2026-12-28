@@ -1,24 +1,42 @@
 places of a def that are the names given there
 ==============================================
 
-def[ITEM is changed] ITEM exceeds STEP
+def ITEM exceeds STEP
+    Phrase:
+    ITEM is changed
+    Body:
     ITEM is ITEM + STEP
 
-def[OUT is changed] write N into OUT
+def write N into OUT
+    Phrase:
+    OUT is changed
+    Body:
     add N to the end of OUT
     N > 0?
         write (N - 1) into OUT
 
-def[ITEM is changed] twice ITEM
+def twice ITEM
+    Phrase:
+    ITEM is changed
+    Body:
     ITEM exceeds ITEM
 
-def[OUT is changed] grow OUT with PIECE
+def grow OUT with PIECE
+    Phrase:
+    OUT is changed
+    Body:
     add PIECE to the end of OUT
 
-def[OUT is changed] reset OUT
+def reset OUT
+    Phrase:
+    OUT is changed
+    Body:
     OUT is [1, 2]
 
-def[N is changed] bump N
+def bump N
+    Phrase:
+    N is changed
+    Body:
     N exceeds 1
     N
 

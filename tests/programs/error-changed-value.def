@@ -1,7 +1,10 @@
 a value given to a place that is changed
 ========================================
 
-def[ITEM is changed] ITEM exceeds STEP
+def ITEM exceeds STEP
+    Phrase:
+    ITEM is changed
+    Body:
     ITEM is ITEM + STEP
 
 (1 + 2) exceeds 3

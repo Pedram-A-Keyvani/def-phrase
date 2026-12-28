@@ -1,7 +1,10 @@
 KERNEL.md: `[REST is 0 when left out]`, a place a line may leave out
 ===================================================================
 
-def[REST is 0 when left out] AMOUNT pounds REST
+def AMOUNT pounds REST
+    Phrase:
+    REST is 0 when left out
+    Body:
     AMOUNT × 100 + REST
 
 def AMOUNT pence
@@ -10,7 +13,10 @@ def AMOUNT pence
 say 2 pounds
 say 2 pounds (3 pence)
 
-def[NAME is "NAME!" when left out] hello NAME
+def hello NAME
+    Phrase:
+    NAME is "NAME!" when left out
+    Body:
     "NAME: " NAME
 
 say hello "Ada"

@@ -1,2 +1,2 @@
-error-limit-no-place.def, line 4: PENCE is no place of the phrase, so it has no limit
-    def[PENCE is less than 100] AMOUNT pounds REST
+error-limit-no-place.def, line 7: PENCE is no place of the phrase, so it has no limit
+    PENCE is less than 100

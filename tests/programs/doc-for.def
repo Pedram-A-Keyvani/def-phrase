@@ -1,7 +1,10 @@
 KERNEL.md: `[for each NAME in [...]]`, one word for each item
 ========================================================
 
-def[for each UNIT SIZE in [km 1000, cm 0.01]] AMOUNT UNIT in meters
+def AMOUNT UNIT in meters
+    Phrase:
+    for each UNIT SIZE in [km 1000, cm 0.01]
+    Body:
     AMOUNT * SIZE
 
 say 5 km in meters

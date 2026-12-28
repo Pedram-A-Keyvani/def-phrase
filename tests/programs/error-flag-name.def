@@ -1,7 +1,10 @@
 a word named in brackets, with no phrase after them
 ===================================================
 
-def[total]
+def total
+    Phrase:
+    total
+    Body:
     16
 
 resources

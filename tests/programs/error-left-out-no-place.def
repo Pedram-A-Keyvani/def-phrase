@@ -1,7 +1,10 @@
 an error: left out no place
 ===========================
 
-def[PENCE is 0 when left out] AMOUNT pounds REST
+def AMOUNT pounds REST
+    Phrase:
+    PENCE is 0 when left out
+    Body:
     AMOUNT × 100 + REST
 
 say 2 pounds 3

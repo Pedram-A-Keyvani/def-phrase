@@ -1,7 +1,10 @@
 a place given on to a def that changes it
 =========================================
 
-def[ITEM is changed] ITEM exceeds STEP
+def ITEM exceeds STEP
+    Phrase:
+    ITEM is changed
+    Body:
     ITEM is ITEM + STEP
 
 def bump N

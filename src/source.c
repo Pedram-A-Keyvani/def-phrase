@@ -140,6 +140,12 @@ static char marks_line(const char *text) {
 
 typedef struct { const char *text; int indent; bool comment; } Raw;
 /* the lines of a text, each marked when it is a line of a comment or the marks under one */
+const char *const titles[PARTS] = {"Phrase:", "Body:", "Proofs:"};
+static bool is_title(const Raw *raw) {
+    for (int p = 0; raw->indent && p < PARTS; p++) if (!strcmp(raw->text + raw->indent, titles[p])) return true;
+    return false;
+}
+/* a comment goes up from its `---` to an empty line, or to a title: `Body:` over a comment is no part of it */
 static Raw *raw_lines(const char *path, const char *text, size_t size, int *count) {
     Raw *raw = NULL;
     int length = 0, room = 0;
@@ -161,7 +167,7 @@ static Raw *raw_lines(const char *path, const char *text, size_t size, int *coun
         if (mark) {
             Line at = {path, raw[length].text + indent, length + 1, indent, {0}, NULL, false, NULL, NULL, NULL, false};
             int top = length;
-            while (top && raw[top - 1].text[raw[top - 1].indent] && !raw[top - 1].comment && raw[top - 1].indent >= indent) raw[--top].comment = true;
+            while (top && raw[top - 1].text[raw[top - 1].indent] && !is_title(&raw[top - 1]) && !raw[top - 1].comment && raw[top - 1].indent >= indent) raw[--top].comment = true;
             if (top == length) fail(&at, "--- under nothing: write the comment on the lines over it");
             for (int i = 0; mark == '=' && i < top; i++)
                 if (raw[i].text[raw[i].indent] && !raw[i].comment)
@@ -251,6 +257,11 @@ bool comment_under(const char *path, int number) {
     Raw *raw = raw_of(path, &count);
     return number > 0 && number < count && raw[number].comment && raw[number].indent > raw[number - 1].indent;
 }
+bool comment_after(const char *path, int number) {
+    int count;
+    Raw *raw = raw_of(path, &count);
+    return number > 0 && number < count && raw[number].comment;
+}
 
 /* ---- signs: what a def writes right beside a place in capitals, like the `²` of `NUMBER²` and the `√` of
  * `√NUMBER`. The lines of a file that sees the word take the sign apart from what it stands beside, as the
@@ -311,7 +322,7 @@ void keep_name(const Source *home, const char *name, const Line *line) {
     *one = (Spelled){home, name, line};
     push(&spelled, one);
 }
-/* whether LINES say the place called NAME by the sign that is it: `ⁿ`, after `[ⁿ is N]` */
+/* whether LINES say the place called NAME by the sign that is it: `ⁿ`, after `ⁿ is N` */
 bool said_by_sign(const List *lines, const char *name) {
     for (size_t l = 0; l < lines->length; l++) {
         const Line *line = lines->at[l];

@@ -1,0 +1,13 @@
+def twice NUMBER
+def double NUMBER
+    Phrase:
+    NUMBER is 1 when left out
+    Body:
+    NUMBER * 2
+
+say twice 2
+
+resources
+    lib/language
+    lib/console
+    lib/math

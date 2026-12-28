@@ -23,7 +23,10 @@ describe A0 plus A1
 alongside describe A0 minus A1
     A0 - A1
 
-describe[foreach V of first last] pick V A0
+describe pick V A0
+    Phrase:
+    foreach V of first last
+    Body:
     the V item of A0
 
 say 5 plus 3
