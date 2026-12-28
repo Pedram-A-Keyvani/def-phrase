@@ -2,9 +2,9 @@ a comma in a phrase
 ===================
 
 def the pair A, B
-    A
+    A.
 
-say the pair 1, 2
+say the pair 1, 2.
 
 resources
     lib/grammar

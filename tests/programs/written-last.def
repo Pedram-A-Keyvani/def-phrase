@@ -2,16 +2,16 @@ A body written while compiling knows every word of its file, those below it too,
 ================================================================================================================
 
 horse flash
-    "Flash"
+    "Flash".
 
 stable the horses here
     here:
 
 horse comet
-    "Comet"
+    "Comet".
 
-say the horses here
-say the horse behind
+say the horses here.
+say the horse behind.
 
 resources
     lib/grammar

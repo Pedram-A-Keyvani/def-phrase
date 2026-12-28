@@ -1,9 +1,9 @@
 a loop through a number
 =======================
 
-x is 2.5
-for each n in x
-    say n
+x is 2.5.
+for each n in x:
+    say n.
 
 resources
     lib/grammar

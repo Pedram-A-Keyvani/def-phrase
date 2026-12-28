@@ -2,13 +2,13 @@ an error: left out two ways
 ===========================
 
 def AMOUNT pounds REST
-        REST is 0 when left out
-    AMOUNT × 100 + REST
+        REST is 0 when left out.
+    AMOUNT × 100 + REST.
 
 def AMOUNT pence
-    AMOUNT
+    AMOUNT.
 
-say 2 pounds 3 pence
+say 2 pounds 3 pence.
 
 resources
     lib/grammar

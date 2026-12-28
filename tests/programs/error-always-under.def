@@ -2,8 +2,8 @@ Nor in the lines under a question.
 ==================================
 
 1 > 0?
-    limit is always 3
-    say limit
+    limit is always 3.
+    say limit.
 
 resources
     lib/grammar

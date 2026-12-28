@@ -1,10 +1,10 @@
-`:` is a word of a phrase like any other
+In brackets, `:` is a word of a phrase like any other
 ========================================
 
 def ask: QUESTION
-    QUESTION
+    QUESTION.
 
-say ask: 1
+say (ask: 1).
 
 resources
     lib/grammar

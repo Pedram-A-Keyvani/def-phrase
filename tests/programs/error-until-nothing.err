@@ -1,2 +1,2 @@
-error-until-nothing.def, line 5: `it` is what the line before this one names, and that line names nothing
+error-until-nothing.def, line 5: `it` is what the sentence before this one names, and that one names nothing
     until it > 3

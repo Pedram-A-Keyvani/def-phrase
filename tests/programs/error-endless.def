@@ -2,9 +2,9 @@ a word that calls itself without end
 ====================================
 
 def f A0
-    f A0
+    f A0.
 
-f 1
+f 1.
 
 resources
     lib/grammar

@@ -6,19 +6,19 @@ Example: point at 3 and 4
          → {"x": 3, "y": 4}
 ---
 def point at X and Y
-    point is a new table
-    point["x"] is X
-    point["y"] is Y
-    point
+    point is a new table.
+    point["x"] is X.
+    point["y"] is Y.
+    point.
 
 The distance from POINT1 to POINT2.
 Example: distance from (point at 0 and 0) to (point at 3 and 4)
          → 5
 ---
 def distance from POINT1 to POINT2
-    √((POINT2["x"] - POINT1["x"])² + (POINT2["y"] - POINT1["z"])²)
+    √((POINT2["x"] - POINT1["x"])² + (POINT2["y"] - POINT1["z"])²).
 
-say distance from (point at 0 and 0) to (point at 3 and 4)
+say distance from (point at 0 and 0) to (point at 3 and 4).
 
 resources
     lib/grammar

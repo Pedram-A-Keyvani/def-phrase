@@ -1,7 +1,7 @@
 a library with a shared name, `a_var`
 =====================================
 
-shared a_var is 0
+shared a_var is 0.
 
 resources
     lib/grammar

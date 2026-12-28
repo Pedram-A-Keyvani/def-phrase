@@ -1,8 +1,8 @@
 a part of a value written with a dot, as in another language
 =============================================================
 
-point is 4
-say point.x
+point is 4.
+say point.x.
 
 resources
     lib/grammar

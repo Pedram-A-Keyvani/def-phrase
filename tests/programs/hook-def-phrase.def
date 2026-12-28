@@ -4,36 +4,36 @@ itself; reading `self` runs while compiling, like a modifier in def-phrase.
 
 language describe
     hook define WORD
-        WORD["reads"] is "def"
+        WORD["reads"] is "def".
 language describe naming
     hook define WORD
-        WORD["reads"] is "def"
-        WORD["has its name"] is "NAME"
+        WORD["reads"] is "def".
+        WORD["has its name"] is "NAME".
 language describe alongside
     hook define WORD
-        WORD["reads"] is "def"
-        WORD["has its name"] is self["last word"]["has its name"]
+        WORD["reads"] is "def".
+        WORD["has its name"] is self["last word"]["has its name"].
 statement shouted
     words shouted NAMES
     hook define WORD
-        add "NAMES" to WORD["literal"]
+        add "NAMES" to WORD["literal"].
 
 describe naming NAME named
-    NAME
+    NAME.
 
 names what it gives, as the word before it does
 -----------------------------------------------
 describe alongside NAME shouted
-    NAME "!"
+    NAME "!".
 describe NUMBER LOUDLY
-        shouted LOUDLY
-    NUMBER * 10
+        shouted LOUDLY.
+    NUMBER * 10.
 
-x is 0
-x named
-x shouted
-say x
-say 4 LOUDLY
+x is 0.
+x named.
+x shouted.
+say x.
+say 4 LOUDLY.
 
 resources
     lib/grammar

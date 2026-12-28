@@ -5,7 +5,7 @@ mistake echo WORDS
     write say WORDS
     because def-phrase shows a value with `say`
 
-echo 5
+echo 5.
 
 resources
     lib/grammar

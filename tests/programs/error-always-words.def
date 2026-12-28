@@ -1,8 +1,8 @@
 Its name is one word.
 =====================
 
-door limit is always 3
-say 1
+door limit is always 3.
+say 1.
 
 resources
     lib/grammar

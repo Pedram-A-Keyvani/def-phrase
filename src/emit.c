@@ -612,6 +612,11 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
     Kinds given[8];
     for (int n = 0; n < word->takes; n++) given[n] = !(later & 1u << n) ? values[n].kinds : blocks & 1u << n || skipped & 1u << n ? NOTHING : kinds_of(w->instance, node->at[n]);
     int k = sure_version(word, given);
+    for (int n = 0; k < 0 && n < word->takes; n++) { /* a step's place, and the word there gives a value: there is no use for it */
+        bool steps = later & ~blocks & 1u << n && given[n] != NOTHING;
+        for (size_t v = 0; steps && v < word->versions.length; v++) steps = !strcmp(((Version *)word->versions.at[v])->given[n], "nothing");
+        if (steps) fail(w->line, "`%s` gives a value here, and nothing takes it: only something that is done goes there", node->at[n]->word ? phrase_text(node->at[n]->word, 0) : "this");
+    }
     if (k < 0) fail(w->line, "the compiler cannot tell which `given` line of `%s` fits here: add one for `value`", phrase_text(word, 0));
     Version *version = word->versions.at[k];
     const char *where = NULL; /* made when the C names it */
@@ -962,7 +967,7 @@ static void define(Writer *w, Instance *instance) {
                 fail(s->line, "a word cannot set what it was given: %s. To set the name it is given, write `%s is changed` over the body, further in than it", instance->word->names[n], instance->word->names[n]);
         }
     for (int n = 0; n < instance->word->takes; n++)
-        if (changed & 1u << n && !sets(&instance->body->lines, n)) fail(instance->word->line, "%s is changed, but no line sets it", instance->word->names[n]);
+        if (changed & 1u << n && !sets(&instance->body->lines, n)) fail(instance->word->line, "%s is changed, but nothing sets it", instance->word->names[n]);
     w->instance = instance, w->next = 0, w->through = through(w, instance), w->ends = false;
     w->sure = take(instance->body->scope.names.length + 1);
     Kinds result = instance->result ? instance->result : NOTHING;

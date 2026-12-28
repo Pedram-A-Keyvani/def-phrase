@@ -1,8 +1,8 @@
 `from lib/math:` with no lines under it
 =======================================
 
-from lib/math:
-say 2 + 5
+from lib/math.
+say 2 + 5.
 
 resources
     lib/grammar

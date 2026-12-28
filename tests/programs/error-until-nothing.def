@@ -1,8 +1,8 @@
 `it` is what the line before names.
 ===================================
 
-say 1
-until it > 3
+say 1.
+until it > 3.
 
 resources
     lib/grammar

@@ -1,8 +1,8 @@
 `from` a file this file does not use
 ====================================
 
-from lib/vectors
-    say 1 + 2
+from lib/vectors:
+    say 1 + 2.
 
 resources
     lib/grammar

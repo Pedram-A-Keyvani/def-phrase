@@ -1,11 +1,11 @@
 Changing it in this file chooses.
 =================================
 
-self["words"]["NAME named"]["has its name"] is "NAME"
+self["words"]["NAME named"]["has its name"] is "NAME".
 
-x is 1
-x named
-say x
+x is 1.
+x named.
+say x.
 
 resources
     lib/grammar

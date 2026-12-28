@@ -1,7 +1,7 @@
 says hello to the world
 =======================
 
-say "Hello world!"
+say "Hello world!".
 
 resources
     lib/grammar

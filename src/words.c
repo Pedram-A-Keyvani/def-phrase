@@ -17,6 +17,7 @@ typedef struct {
     const char *arguments[8]; /* the names in capitals in its `words`, in order: what a hook calls each */
     Slot *define, *body, *line;
     Slot *read, *lines, *done; /* a language: its reader, of a word's body and of a program's lines, and what runs after */
+    Slot *page;                /* a language: what it makes of the lines of a file that uses it, before any is read */
     Slot *command;             /* a language: the commands of `def-phrase` it knows, for a program it reads */
     const char *write, *because; /* a mistake: what is meant, and why */
     bool title;              /* a statement that is the title of what always holds */
@@ -274,16 +275,26 @@ static Slot *slot_of(Loading *loading, Line *line, const char *name, const char 
     if (!name) push(&loading->pending, slot);
     return slot;
 }
+/* a line of a hook that sets a fact, with or without the dot of a sentence: a file may set facts before any language reads it */
+static Tokens fact_tokens(const Line *line) {
+    Tokens t = tokens_of(line, line->text);
+    if (t.length && !strcmp(t.at[t.length - 1].text, ".")) t.length--;
+    return t;
+}
 /* the facts a statement's hook in def-phrase sets to what it took (`LINE["prefer"] is "FILES"`), kept
  * with the entry: a language's reader can then know such a line wherever it is written */
+static bool mentioned(const List *lines, const char *name);
 static List facts_of(const Entry *entry) {
     List facts = {0};
-    if (!entry->line || !entry->line->name) return facts;
-    const List *lines = &entry->line->code->below;
+    const Slot *slot = !strcmp(entry->kind, "language") ? entry->define : entry->line;
+    if (entry->body) push(&facts, "written by"), push(&facts, (void *)entry->name); /* a language's `hook body` writes its bodies */
+    if (slot && !slot->name && mentioned(&slot->code->below, "BODY_WORDS")) push(&facts, "reads"), push(&facts, "def");
+    if (!slot || !slot->name) return facts;
+    const List *lines = &slot->code->below;
     for (size_t i = 0; i < lines->length; i++) {
         const Line *line = lines->at[i];
-        Tokens t = tokens_of(line, line->text);
-        if (t.length != 6 || strcmp(t.at[0].text, entry->line->name) || strcmp(t.at[1].text, "[") || t.at[2].kind != STRING || strcmp(t.at[4].text, "is")) continue;
+        Tokens t = fact_tokens(line);
+        if (t.length != 6 || strcmp(t.at[0].text, slot->name) || strcmp(t.at[1].text, "[") || t.at[2].kind != STRING || strcmp(t.at[4].text, "is")) continue;
         push(&facts, (void *)t.at[2].text), push(&facts, (void *)t.at[5].text);
     }
     return facts;
@@ -297,7 +308,6 @@ static void names_of(Entry *entry, const Line *line) {
             entry->arguments[n++] = entry->words.at[t].text;
         }
 }
-static bool mentioned(const List *lines, const char *name);
 /* a statement says something of its line (`hook line`), or of the word it is written in (`hook define`): that one is a flag */
 static const char *statement_kind(const Line *line) {
     bool of_line = false, of_word = false;
@@ -308,6 +318,18 @@ static const char *statement_kind(const Line *line) {
     if (of_line && of_word) fail(line, "a statement says something of its line, with `hook line`, or of a word, with `hook define`, not both");
     if (!of_line && !of_word) fail(line, "a statement needs `hook line`, or `hook define` when it is said of a word");
     return of_word ? "flag" : "statement";
+}
+/* the entry goes under its name, for the lines that say it and for messages */
+static void known_as(Loading *loading, Entry *entry, List facts) {
+    Declared *known = take(sizeof *known);
+    Text starts = {0}; /* the words before the first name in capitals: `prefer` of `prefer FILES` */
+    for (int t = 0; t < entry->words.length && !(is_argument(entry->words.at[t]) && entry->words.at[t].kind == WORD); t++)
+        add(&starts, "%s%s", starts.length ? " " : "", entry->words.at[t].text);
+    *known = (Declared){entry->kind, entry->name, entry->home, strcmp(entry->kind, "language") && starts.length ? starts.at : entry->name, entry->lines != NULL, entry->words, {0}, facts, entry->title,
+                        !strcmp(entry->kind, "flag") && entry->define && entry->define->code && mentioned(&entry->define->code->below, "\"literal\"")};
+    memcpy(known->names, entry->arguments, sizeof known->names);
+    push(&loading->program->declared, known);
+    push(&loading->entries, entry);
 }
 static void declare(Loading *loading, Line *line, const char *kind, const char *name) {
     if (!strcmp(kind, "statement")) kind = statement_kind(line);
@@ -334,6 +356,9 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
         } else if (is_hook(field, "body", &name)) {
             if (strcmp(kind, "language")) fail(field, "only a language reads a body");
             entry->body = slot_of(loading, field, name, entry->arguments);
+        } else if (is_hook(field, "page", &name)) {
+            if (strcmp(kind, "language")) fail(field, "only a language has `hook page`");
+            entry->page = slot_of(loading, field, NULL, entry->arguments);
         } else if (is_hook(field, "read", &name) || is_hook(field, "lines", &name) || is_hook(field, "done", &name) || is_hook(field, "command", &name)) {
             if (strcmp(kind, "language")) fail(field, "only a language has `%s`", field->text);
             Slot **slot = !strcmp(field->text, "hook read") ? &entry->read : !strcmp(field->text, "hook lines") ? &entry->lines : !strcmp(field->text, "hook done") ? &entry->done : &entry->command;
@@ -357,15 +382,7 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
         entry->title = true;
         if (!is_title(name)) fail(line, "a title is one word with a capital, and a colon, as `Proofs:`");
     }
-    Declared *known = take(sizeof *known);
-    Text starts = {0}; /* the words before the first name in capitals: `prefer` of `prefer FILES` */
-    for (int t = 0; t < entry->words.length && !(is_argument(entry->words.at[t]) && entry->words.at[t].kind == WORD); t++)
-        add(&starts, "%s%s", starts.length ? " " : "", entry->words.at[t].text);
-    *known = (Declared){kind, name, entry->home, strcmp(kind, "language") && starts.length ? starts.at : name, entry->lines != NULL, entry->words, {0}, facts, entry->title,
-                        !strcmp(kind, "flag") && entry->define && entry->define->code && mentioned(&entry->define->code->below, "\"literal\"")};
-    memcpy(known->names, entry->arguments, sizeof known->names);
-    push(&loading->program->declared, known);
-    push(&loading->entries, entry);
+    known_as(loading, entry, facts);
 }
 static bool declared(Loading *loading, Line *line) {
     static const char *kinds[] = {"language", "statement", "mistake"};
@@ -408,7 +425,7 @@ static _Noreturn void unused(const Line *line, const Entry *entry) {
     /* a language by its own file, not all the languages of its folder */
     const char *file = entry->home->path, *use = strcmp(entry->kind, "language") ? use_name(line->file, file) : use_file(line->file, file);
     const char *needed = form("the resource `%s`", use), *more = more_uses(line->file, line->number, needed);
-    fail(line, "cannot read this line without %s%s%s", needed, *more ? "; the file also needs " : "", more);
+    fail(line, "cannot read this sentence without %s%s%s", needed, *more ? "; the file also needs " : "", more);
 }
 
 /* ---- the parts of a word. The lines right under its header and further in than the rest say something of it: a flag, or a
@@ -1010,7 +1027,7 @@ static void take_back(Loading *loading, const Line *where, const char *given, Wo
             entry->home = where->source; /* the new name reaches as far as what this file defines */
             Line named = *where;
             if (strcmp(entry->kind, "language")) entry->words = tokens_of(&named, key); /* its names in capitals, in the same order */
-            push(&loading->entries, entry);
+            known_as(loading, entry, facts_of(entry));
         }
     }
     self_wrote(where->source, given, data.at);
@@ -1067,7 +1084,7 @@ static void run_self(Loading *loading, const Line *where, List lines, Word *defi
  * false, or a name of the pattern: the fact and the value, with what `words` took written in for
  * the pattern's names (in a text too); NULL when the line is something else */
 static const char *fact_said(const Line *line, const char *name, const char *const *names, const char *const *args, const char **fact, bool *adding) {
-    Tokens t = tokens_of(line, line->text);
+    Tokens t = fact_tokens(line);
     int at = t.length == 6 && !strcmp(t.at[4].text, "is") ? 0 : t.length == 7 && !strcmp(t.at[0].text, "add") && !strcmp(t.at[2].text, "to") ? 3 : -1;
     if (at < 0 || line->below.length || strcmp(t.at[at].text, name) || strcmp(t.at[at + 1].text, "[") || t.at[at + 2].kind != STRING || strcmp(t.at[at + 3].text, "]")) return NULL;
     Token value = t.at[at ? 1 : 5];
@@ -1457,6 +1474,12 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
         use(loading, resources.at[i], line->text);
     }
     source->using = NULL;
+    for (size_t i = 0; lines.length && i < loading->entries.length; i++) { /* a language the file uses may lay out its lines first */
+        Entry *entry = loading->entries.at[i];
+        if (!entry->page || !uses(source, entry->home)) continue;
+        Hook hook = {.program = loading->program, .line = lines.at[0], .lines = &lines, .in_program = is_program};
+        run(loading, entry->page, &hook);
+    }
     Word *open = NULL; /* phrases waiting for the body they share */
     Entry *open_language = NULL;
     Program *program = loading->program;
@@ -1631,7 +1654,7 @@ _Noreturn void no_reader(const Line *line) {
         const Declared *known = all->declared.at[i];
         if (!known->reads_lines) continue;
         const char *needed = form("the resource `%s`", use_file(line->file, known->home->path)), *more = more_uses(line->file, line->number, needed);
-        fail(line, "cannot read this line without %s, whose language `%s` reads a program's lines%s%s", needed, known->name, *more ? "; the file also needs " : "", more);
+        fail(line, "cannot read this sentence without %s, whose language `%s` reads a program's lines%s%s", needed, known->name, *more ? "; the file also needs " : "", more);
     }
     fail(line, "no language reads these lines: no library has one with `hook lines`");
 }

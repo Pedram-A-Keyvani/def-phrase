@@ -1,7 +1,7 @@
 a word written with brackets around its values, as in another language
 =======================================================================
 
-say area(16)
+say area(16).
 
 resources
     lib/grammar

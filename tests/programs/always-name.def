@@ -1,9 +1,9 @@
 A name can be called `always`, and be what another is.
 ======================================================
 
-always is 3
-limit is always
-say limit
+always is 3.
+limit is always.
+say limit.
 
 resources
     lib/grammar

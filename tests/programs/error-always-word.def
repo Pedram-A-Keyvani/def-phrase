@@ -1,16 +1,16 @@
 Nor in a word, in the lines under another.
 ==========================================
 
-limit is always 17
+limit is always 17.
 
 def raise by STEP
-    if STEP > 0
-        limit is limit + STEP
-    otherwise
-        say "no"
+    if STEP > 0:
+        limit is limit + STEP.
+    otherwise:
+        say "no".
 
-raise by 1
-say limit
+raise by 1.
+say limit.
 
 resources
     lib/grammar

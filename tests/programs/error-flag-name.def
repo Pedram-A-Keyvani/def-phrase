@@ -2,10 +2,10 @@ a line over the body that is no flag, and that no phrase says
 =============================================================
 
 def total
-        totl
-    16
+        totl.
+    16.
 
-say total
+say total.
 
 resources
     lib/grammar

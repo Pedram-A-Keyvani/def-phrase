@@ -1,8 +1,8 @@
 lines indented under a line that takes none
 ===========================================
 
-say 1
-    say 2
+say 1:
+    say 2.
 
 resources
     lib/grammar

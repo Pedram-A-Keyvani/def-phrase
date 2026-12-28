@@ -1,7 +1,7 @@
 A file that does not use the one that made the change reads as before.
 ======================================================================
 
-say 1 + 2 * 3
+say 1 + 2 * 3.
 
 resources
     lib/grammar

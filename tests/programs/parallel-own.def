@@ -1,7 +1,7 @@
-seen is 0
-for each n in [1, 2, 3] in parallel
-    seen is seen + n
-say seen
+seen is 0.
+for each n in [1, 2, 3] in parallel:
+    seen is seen + n.
+say seen.
 
 resources
     lib/grammar

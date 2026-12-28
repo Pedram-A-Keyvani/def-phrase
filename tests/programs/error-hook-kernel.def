@@ -3,10 +3,10 @@ a hook that does more than set facts, in a file with no resource `kernel`
 
 language describe
     hook define WORD
-        WORD["has its name"] is self["last word"]["has its name"]
+        WORD["has its name"] is self["last word"]["has its name"].
 
 describe NUMBER twice
-    NUMBER
+    NUMBER.
 
 resources
     lib/grammar

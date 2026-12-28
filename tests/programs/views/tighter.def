@@ -1,7 +1,7 @@
 a library that makes `NAME named` name nothing
 ==============================================
 
-self["words"]["NAME named"]["has its name"] is ""
+self["words"]["NAME named"]["has its name"] is "".
 
 resources
     lib/grammar

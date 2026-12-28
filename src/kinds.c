@@ -492,7 +492,7 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
         }
         if (word->ends) { /* what its later places give is what the word it ends gives */
             for (int n = 0; n < word->takes; n++)
-                if (later & 1u << n && given[n] && instance != types->instances.at[0]) more(types, &instance->result, listed(given[n]));
+                if (later & 1u << n && given[n] && instance != types->instances.at[0] && !(node->at[n]->what == CALL && node->at[n]->word->stops)) more(types, &instance->result, listed(given[n]));
             kinds = NOTHING;
             break;
         }
@@ -550,6 +550,25 @@ static Kinds statements(Types *types, Instance *instance, List *lines, Kinds res
     return result;
 }
 
+/* whether a line says a value, itself or in the lines under its question */
+static bool says_value(const Instance *instance, const Statement *s) {
+    if (!s->question) return kinds_of(instance, s->node) & ~NOTHING;
+    for (size_t i = 0; i < s->block.length; i++) if (says_value(instance, s->block.at[i])) return true;
+    return false;
+}
+/* The value said last is what a word gives, so one before it in the same block is lost. */
+static void none_lost(const Instance *instance, const List *lines) {
+    const Statement *said = NULL;
+    for (size_t i = 0; i < lines->length; i++) {
+        const Statement *s = lines->at[i];
+        none_lost(instance, &s->block);
+        for (int n = 0; s->node && s->node->what == CALL && n < s->node->length; n++) if (s->node->at[n]) none_lost(instance, &s->node->at[n]->block);
+        if (!says_value(instance, s)) continue;
+        if (said) fail(said->line, "this value may be lost, as the sentence at line %d says another: put `;` between the two when only one of them holds, or `finish with` before this one", s->line->number);
+        said = s;
+    }
+}
+
 static bool speaks_of_the_kernel(const List *lines, const char *name) {
     for (size_t i = 0; i < lines->length; i++) {
         const Line *line = lines->at[i];
@@ -590,6 +609,10 @@ Types *work_out(Program *program) {
             more(types, &instance->result, result);
         }
     } while (types->changed);
+    for (size_t i = 1; i < types->instances.length; i++) {
+        const Instance *instance = types->instances.at[i];
+        if (instance->word->line->source->sentences) none_lost(instance, &instance->body->lines);
+    }
     return types;
 }
 

@@ -4,7 +4,7 @@ a library that takes a shared name of the file that uses it
 the count shared by sharer
 --------------------------
 def the count
-    count
+    count.
 
 resources
     lib/grammar

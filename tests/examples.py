@@ -67,7 +67,7 @@ for root, _, names in os.walk(package):
             said = result.group(1)
             at = next((i for i in range(n, len(lines)) if re.match(r'(def|machine)\b', lines[i])), len(lines))
             top = lines[at:at + 1] + list(itertools.takewhile(lambda l: l.startswith(('    ', 'def ')), lines[at + 1:]))
-            own = '        only in this chapter' in top
+            own = '        Only in this chapter.' in top
             where = (slashed(os.path.relpath(path, package)), n + 1)
             if said.startswith('error: '):
                 examples.append(where + (found.group(1), None, said[7:], own))
@@ -86,7 +86,7 @@ def run(lines, own=False):
     """What a program of these lines says, and whether it ran: inside the package for its own words."""
     folder = inside if own else work
     with open(os.path.join(folder, 'examples.def'), 'w', encoding='utf-8') as f:
-        f.write((own_uses if own else uses) + ''.join(l + '\n' for l in lines))
+        f.write((own_uses if own else uses) + ''.join(l + '.\n' for l in lines))
     done = subprocess.run([compiler, 'run', 'examples.def'], cwd=folder, capture_output=True, encoding='utf-8',
                           env=dict(os.environ, NO_COLOR='1'))
     return done.stdout, done.stderr, done.returncode == 0
@@ -125,7 +125,7 @@ for e in examples:
     if e[4] is None:
         continue
     one, why, ok = run(['say %s' % e[2]], e[5])
-    if not ok and 'cannot read this line' in why:  # a step, which gives nothing to say
+    if not ok and 'cannot read this sentence' in why:  # a step, which gives nothing to say
         one, why, ok = run([e[2]], e[5])
     if ok or e[4] not in why:
         failed += 1

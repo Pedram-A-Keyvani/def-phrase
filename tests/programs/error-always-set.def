@@ -1,9 +1,9 @@
 A name that is always one value is not set again.
 =================================================
 
-limit is always 17
-say limit
-limit is 18
+limit is always 17.
+say limit.
+limit is 18.
 
 resources
     lib/grammar

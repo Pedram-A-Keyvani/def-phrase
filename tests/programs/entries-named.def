@@ -7,10 +7,10 @@ statement twice NAME
         push(&self->replace, one);
 
 def N times A0
-        twice N
-    N * A0
+        twice N.
+    N * A0.
 
-say 2 times 5
+say 2 times 5.
 
 resources
     lib/grammar

@@ -1,8 +1,8 @@
 a question with lines under it, without its `?`
 ===============================================
-x is 1
-x > 0
-    say "more"
+x is 1.
+x > 0:
+    say "more".
 
 resources
     lib/grammar

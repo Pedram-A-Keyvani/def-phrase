@@ -1,3 +1,2 @@
-error-rule-last.def, line 6: the last of some rules ends with `.`, as each rule over it does: `otherwise "many".`
-    otherwise "many"
-    ^^^^^^^^^
+error-rule-last.def, line 7: this is never reached: the sentence before it, `otherwise "many".`, ends the word
+    "none" when N = 0.

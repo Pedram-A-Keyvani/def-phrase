@@ -40,8 +40,30 @@ static void json_text(const char *text) {
 #define RESOURCE "the resource `"
 /* whether a message says which resources would fix it */
 static bool asks_use(const char *message) {
-    return !strncmp(message, "cannot read this line without ", 30) || strstr(message, ", which this file does not use: it needs the resource `") ||
+    return !strncmp(message, "cannot read this sentence without ", 34) || strstr(message, ", which this file does not use: it needs the resource `") ||
            strstr(message, "and no word this file uses has it"); /* a word of a library */
+}
+static int letters_of(const char *text, int bytes) { /* the letters in the first BYTES of TEXT */
+    int letters = 0;
+    for (int i = 0; i < bytes && text[i]; i++) letters += (text[i] & 0xC0) != 0x80;
+    return letters;
+}
+/* where letter COLUMN (from 1) of the text of LINE is in the file: moves it, and gives its line's number. With none, a sentence that
+ * is one of several in its line is told by its own letters */
+static int in_file(const Line *line, int *column, int *letters) {
+    if (!line->pieces.length) return line->number;
+    const Piece *piece = line->pieces.at[0], *next = line->pieces.length > 1 ? line->pieces.at[1] : NULL;
+    if (!*column) {
+        int length = next ? (int)strlen(piece->of) - piece->at : (int)strlen(line->text);
+        if (!piece->at && piece->of[length] && !piece->of[length + 1]) return piece->number;
+        *column = letters_of(piece->of, piece->at) + 1, *letters = letters_of(piece->of + piece->at, length);
+        return piece->number;
+    }
+    int at = 0;
+    for (int seen = 0; line->text[at] && (seen += (line->text[at] & 0xC0) != 0x80) < *column; at++) {}
+    for (size_t i = 1; i < line->pieces.length && ((Piece *)line->pieces.at[i])->from <= at; i++) piece = line->pieces.at[i];
+    *column = letters_of(piece->of, piece->at + at - piece->from) + 1;
+    return piece->number;
 }
 static void problem(const Line *line, const char *message) {
     Text fixes = {0};
@@ -53,15 +75,6 @@ static void problem(const Line *line, const char *message) {
             add(&fixes, "%s%.*s", fixes.length ? "|" : "", (int)(end - s), s);
         }
     if (as_json) { /* [{"file", "line", "text", "message", "uses", "column", "letters", "note", "rewrites"}]: the line is 0 when the error is in no line */
-        fputs("[{\"file\": ", stdout), json_text(line ? line->file : "");
-        printf(", \"line\": %d, \"text\": ", line ? line->number : 0), json_text(line ? line->text : "");
-        fputs(", \"message\": ", stdout), json_text(message);
-        fputs(", \"uses\": [", stdout);
-        for (const char *s = fixes.length ? fixes.at : "", *end; *s; s = *end ? end + 1 : end) {
-            end = strchr(s, '|');
-            if (!end) end = s + strlen(s);
-            printf("%s", s > fixes.at ? ", " : ""), json_text(form("%.*s", (int)(end - s), s));
-        }
         /* a note that starts with a line of carets under the line says where in it: a letter from 1, and how many */
         const char *rest = after;
         int column = 0, letters = 0;
@@ -71,6 +84,16 @@ static void problem(const Line *line, const char *message) {
             while (s[letters] == '^') letters++;
             if (letters && (!s[letters] || s[letters] == '\n')) column = (int)(s - rest) - 3, rest = s[letters] ? s + letters + 1 : NULL;
             else letters = 0;
+        }
+        int number = line ? in_file(line, &column, &letters) : 0;
+        fputs("[{\"file\": ", stdout), json_text(line ? line->file : "");
+        printf(", \"line\": %d, \"text\": ", number), json_text(line ? line->text : "");
+        fputs(", \"message\": ", stdout), json_text(message);
+        fputs(", \"uses\": [", stdout);
+        for (const char *s = fixes.length ? fixes.at : "", *end; *s; s = *end ? end + 1 : end) {
+            end = strchr(s, '|');
+            if (!end) end = s + strlen(s);
+            printf("%s", s > fixes.at ? ", " : ""), json_text(form("%.*s", (int)(end - s), s));
         }
         if (column) printf("], \"column\": %d, \"letters\": %d, \"note\": ", column, letters);
         else fputs("], \"column\": null, \"letters\": null, \"note\": ", stdout);
@@ -164,7 +187,7 @@ static Raw *raw_lines(const char *path, const char *text, size_t size, int *coun
         raw[length] = (Raw){copy(buffer, got), indent, false};
         char mark = indent < got ? marks_line(raw[length].text + indent) : 0;
         if (mark) {
-            Line at = {path, raw[length].text + indent, length + 1, indent, {0}, NULL, false, NULL, NULL, NULL, 0, false};
+            Line at = {.file = path, .text = raw[length].text + indent, .number = length + 1, .indent = indent};
             int top = length;
             while (top && raw[top - 1].text[raw[top - 1].indent] && !(raw[top - 1].indent && is_title(raw[top - 1].text + raw[top - 1].indent)) && !raw[top - 1].comment && raw[top - 1].indent >= indent) raw[--top].comment = true;
             if (top && raw[top - 1].text[raw[top - 1].indent] && !raw[top - 1].comment && raw[top - 1].indent < indent)
@@ -197,7 +220,7 @@ static List read_lines(const char *path, const char *all, size_t length) {
         if (raw[n].comment && indent && depth && first[1] && (size_t)indent < strlen(margin[1])) only_said = open[0], said = open[0]->below.length;
         if (!text[indent] || raw[n].comment) continue;
         Line *line = take(sizeof *line);
-        *line = (Line){path, text + indent, n + 1, indent, {0}, NULL, false, NULL, NULL, NULL, 0, false};
+        *line = (Line){.file = path, .text = text + indent, .number = n + 1, .indent = indent};
         const char *mine = copy(text, indent);
         while (depth && !(strlen(margin[depth - 1]) < (size_t)indent && starts_with(mine, margin[depth - 1]))) depth--;
         bool hash = line->text[0] == '#' && strchr(" \t#", line->text[1]); /* `# ...`, a comment of another language */

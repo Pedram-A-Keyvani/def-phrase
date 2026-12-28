@@ -2,7 +2,7 @@ one of two files with a word written alike: `VALUE shouted` with an exclamation 
 ====================================================================================
 
 def VALUE shouted
-    VALUE "!"
+    VALUE "!".
 
 resources
     lib/grammar

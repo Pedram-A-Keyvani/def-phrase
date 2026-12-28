@@ -3,14 +3,14 @@ when its indentation starts with that line's and goes on.
 ========================================================================================
 
 def greet NAME
-	say "hi " NAME
-	NAME = "x"?
-	  say "an x"
-	  say "again"
-	say "done"
+ say "hi " NAME.
+ NAME = "x"?
+   say "an x".
+   say "again".
+ say "done".
 
-greet "a"
-greet "x"
+greet "a".
+greet "x".
 
 resources
     lib/grammar

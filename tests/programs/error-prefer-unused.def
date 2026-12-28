@@ -1,8 +1,8 @@
 `prefer` a file this file does not use
 ======================================
 
-prefer lib/vectors
-say 2 + 5
+prefer lib/vectors.
+say 2 + 5.
 
 resources
     lib/grammar

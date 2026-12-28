@@ -34,8 +34,11 @@ struct Line {
     struct Source *words_of; /* a line a language's `hook body` wrote sees the words of the language's file too */
     const char *taken_apart; /* a name, for a line that is one, read as its letters and signs: `x²` as `x` and `²` */
     size_t about;          /* how many of `below` come first, further in than the rest: what is said of the word (see parts_of) */
+    List pieces;           /* of Piece: where a sentence is in the file, when it is not a line of its own as it stands */
     bool left_out;         /* the header of a phrase without a place that may be left out (`WORD["left out"]`) */
 };
+/* What of a sentence is in one line of the file: its letters from FROM on are those of OF, the line's text, from AT on. */
+typedef struct { int from, at, number; const char *of; } Piece;
 /* The lines under `line`, for the start or the end of what runs while compiling, in files that use
  * the file they are in; `name` is what they call the kernel. */
 typedef struct { const Line *line; const char *name; } Wrap;
@@ -52,6 +55,7 @@ typedef struct Source {
     List runs_first, runs_last; /* of Wrap: lines around those that run while compiling (`runs first`, `runs last`) */
     const Line *using; /* while its resources are read: the line being read; a file that uses it back sees none of its words yet */
     bool read;         /* all its lines are read */
+    bool sentences; /* it is told in sentences: a value that a later sentence of the same block takes the place of is an error */
     const struct Package *package; /* the package it is in, once asked */
 } Source;
 typedef enum { WORD, NUMBER, STRING, MARK, SIGN } Kind; /* SIGN: what a def writes right beside a place: `²`, `√` */

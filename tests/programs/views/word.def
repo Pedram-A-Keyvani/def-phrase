@@ -4,7 +4,7 @@ a library with the word `NAME named`
 what a name is called: as a step, the name gets it
 --------------------------------------------------
 def NAME named
-    NAME
+    NAME.
 
 resources
     lib/grammar

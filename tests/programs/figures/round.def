@@ -2,7 +2,7 @@ a file of the folder figures/: a circle
 =======================================
 
 def a circle
-    "a circle"
+    "a circle".
 
 resources
     lib/grammar

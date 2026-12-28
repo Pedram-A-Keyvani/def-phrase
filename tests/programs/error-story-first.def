@@ -2,7 +2,7 @@
 =========================================
 
 it did not work?
-    say 1
+    say 1.
 
 resources
     lib/grammar

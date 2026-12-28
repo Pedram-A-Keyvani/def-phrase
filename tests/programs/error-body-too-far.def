@@ -1,8 +1,8 @@
 def twice N
-        double is N * 2
-    double
+        double is N * 2.
+    double.
 
-say twice 4
+say twice 4.
 
 resources
     lib/grammar

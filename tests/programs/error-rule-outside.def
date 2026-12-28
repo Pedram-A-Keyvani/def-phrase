@@ -1,8 +1,8 @@
 `finish with` outside a word
 ============================
 
-x is 1
-finish with "one" when x = 1
+x is 1.
+finish with "one" when x = 1.
 
 resources
     lib/grammar

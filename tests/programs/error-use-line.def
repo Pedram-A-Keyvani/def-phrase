@@ -2,4 +2,4 @@ A file says what it uses under `resources`, with no `use`.
 ==========================================================
 use lib/grammar
 
-say 1
+say 1.

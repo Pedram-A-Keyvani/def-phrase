@@ -1,12 +1,12 @@
 a name that the line before was to set is not set, which no question hides
 ==========================================================================
 
-x is 5 / 0
+x is 5 / 0.
 it did not work?
-    say the reason
-say x
+    say the reason.
+say x.
 it did not work?
-    say "hidden"
+    say "hidden".
 
 resources
     lib/grammar

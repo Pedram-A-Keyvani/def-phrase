@@ -1,9 +1,9 @@
 Nor by a loop.
 ==============
 
-limit is always 17
-for each limit in [1, 2]
-    say limit
+limit is always 17.
+for each limit in [1, 2]:
+    say limit.
 
 resources
     lib/grammar

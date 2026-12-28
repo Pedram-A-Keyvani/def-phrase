@@ -1,7 +1,7 @@
 Uses clash/two.def alone.
 ========================
 
-tell two
+tell two.
 
 resources
     lib/grammar

@@ -6,6 +6,9 @@ of calls into C. Everything else, including the language `def` itself, comes fro
 `tests/pages.py` runs every example on this page, so the outputs shown are real.
 The examples use a library called `lib` for everyday words such as `say`, `+` and `def`.
 
+The kernel itself knows lines, and what is indented under a line. The sentences of a program, with a `.` at their end, are of
+the language `def`, whose [`hook page`](#a-new-language) makes lines of them.
+
 | Part | Read it to |
 |---|---|
 | [The four words](#the-four-words), [Resources](#resources), [Comments](#comments) | know what every file shares |
@@ -89,11 +92,11 @@ A word has up to three parts, in this order, whichever language reads its body:
 
 ```
 def AMOUNT pounds REST
-        REST is 0 when left out
-        REST is less than 100
-    AMOUNT * 100 + REST
+        REST is 0 when left out.
+        REST is less than 100.
+    AMOUNT * 100 + REST.
 
-say 2 pounds
+Say 2 pounds.
 
 resources
     lib/grammar
@@ -113,15 +116,15 @@ declare its own, whose fact `title of` is `"proofs"`:
 ```
 statement Always:
     hook line LINE
-        LINE["title of"] is "proofs"
+        LINE["title of"] is "proofs".
 
 def half AMOUNT
-        AMOUNT is at least 0
-    AMOUNT / 2
+        AMOUNT is at least 0.
+    AMOUNT / 2.
     Always:
-    the result is at least 0
+    The result is at least 0.
 
-say half 6
+Say half 6.
 
 resources
     lib/grammar
@@ -172,12 +175,12 @@ FACT `"reads"` to `"def"`:
 ```
 language recipe
     hook define WORD
-        WORD["reads"] is "def"
+        WORD["reads"] is "def".
 
 recipe double NUMBER
-    NUMBER * 2
+    NUMBER * 2.
 
-say double 21
+Say double 21.
 
 resources
     lib/grammar
@@ -194,7 +197,7 @@ machine square NUMBER
     given int gives int
         return NUMBER * NUMBER;
 
-say square 7
+Say square 7.
 
 resources
     lib/grammar
@@ -216,10 +219,10 @@ machine put ITEM last in LIST
     given value kept, list
         dl_list_add(LIST, dl_kept(ITEM));
 
-all is []
-row is [1, 2]
-put row last in all
-say all
+All is [].
+Row is [1, 2].
+Put row last in all.
+Say all.
 
 resources
     lib/grammar
@@ -259,8 +262,8 @@ machine count of words in STREAM
         for (dl_value word; STREAM.as.stream->next(STREAM.as.stream, &word); n++) dl_drop(word);
         return n;
 
-say count of words in the words of "a b c"
-say the words of "a b c"
+Say count of words in the words of "a b c".
+Say the words of "a b c".
 
 resources
     lib/grammar
@@ -293,10 +296,10 @@ machine first item of LIST
         return dl_list_get(LIST, 0);
 
 def first of NUMBERS
-    first item of NUMBERS
+    First item of NUMBERS.
 
-say first of [7, 8]
-say first of ["a", 1]
+Say first of [7, 8].
+Say first of ["a", 1].
 
 resources
     lib/grammar
@@ -317,7 +320,7 @@ Its `hook line` runs when such a line is read. Here the lines under `helpers` be
 ```
 statement helpers
     hook line LINE
-        LINE["shared c"] is true
+        LINE["shared c"] is true.
 
 helpers
     static long cube(long n) { return n * n * n; }
@@ -326,7 +329,7 @@ machine cube of NUMBER
     given int gives int
         return cube(NUMBER);
 
-say cube of 3
+Say cube of 3.
 
 resources
     lib/grammar
@@ -343,13 +346,13 @@ is part of the phrase, not a place:
 ```
 statement keep NAMES
     hook define WORD
-        add "NAMES" to WORD["literal"]
+        Add "NAMES" to WORD["literal"].
 
 def AMOUNT KM in meters
-        keep KM
-    AMOUNT * 1000
+        Keep KM.
+    AMOUNT * 1000.
 
-say 5 KM in meters
+Say 5 KM in meters.
 
 resources
     lib/grammar
@@ -371,7 +374,7 @@ mistake echo WORDS
     write say WORDS
     because def-phrase shows a value with `say`
 
-echo 5
+Echo 5.
 
 resources
     lib/grammar
@@ -412,6 +415,7 @@ An entry's name is how it is written: `statement helpers` is written `helpers`, 
 | `hook body` | language | a word's body is known | C |
 | `hook line LINE` | a statement about its line | its line is read | facts, or def-phrase |
 | `hook line` | the same | its line is read | C |
+| `hook page` | language | a file that uses the language is loaded, before any of its lines is read | C |
 | `hook read` | language | a word's body is read into a tree | C |
 | `hook lines` | language | a program's own lines are read into a tree | C |
 | `hook done` | language | a tree is made, to check or change it | C |
@@ -426,9 +430,9 @@ language's, then the flags', in the order they are written.
 A fact line is one of:
 
 ```
-WORD["FACT"] is VALUE
-add VALUE to WORD["FACT"]
-LINE["FACT"] is VALUE
+WORD["FACT"] is VALUE.
+Add VALUE to WORD["FACT"].
+LINE["FACT"] is VALUE.
 ```
 
 FACT is one of the names below. VALUE is a number, a text, `true`, `false`, or a place of
@@ -477,12 +481,12 @@ indented under the line, and the word's C puts them where they run. The library'
 
 ```
 machine do COUNT times BODY
-        BODY is under it
+        BODY is under it.
     given int
         for (int64_t again = 0; again < COUNT; again++) BODY
 
-do 2 times
-    say "hi"
+Do 2 times:
+    Say "hi".
 
 resources
     lib/grammar
@@ -496,16 +500,16 @@ first one begins, and the rest of the phrase is the line after its lines, at the
 
 ```
 machine check QUESTION THEN else ELSE
-        THEN is under it
-        ELSE is under it
-        QUESTION decides
+        THEN is under it.
+        ELSE is under it.
+        QUESTION decides.
     given bool
         if (QUESTION) THEN else ELSE
 
-check 2 > 1
-    say "bigger"
-else
-    say "not bigger"
+Check 2 > 1:
+    Say "bigger".
+Else:
+    Say "not bigger".
 
 resources
     lib/grammar
@@ -523,15 +527,15 @@ says. An indented place is always later. The library's flag `QUESTION is worked 
 
 ```
 machine as long as QUESTION BODY
-        BODY is under it
-        QUESTION is worked out later
+        BODY is under it.
+        QUESTION is worked out later.
     given bool
         while (QUESTION) BODY
 
-x is 1
-as long as x < 100
-    x is x * 3
-say x
+x is 1.
+As long as x < 100:
+    x is x * 3.
+Say x.
 
 resources
     lib/grammar
@@ -564,23 +568,23 @@ kind is taken in it: a value that is not `true` or `false` counts as true unless
 #### `WORD["ends"]`
 
 `true` or `false`. With `true`, the word's C may end the word it is used in, which then gives the
-value of a later place. This is how a word gives its value before its last line:
+value of a later place. This is how a word gives its value before its last sentence:
 
 ```
 machine stop with VALUE
-        VALUE is worked out later
-        ends the word
+        VALUE is worked out later.
+        Ends the word.
     given value
         END(VALUE);
 
 def size of N
-    stop with "none" when N = 0
-    stop with "one" when N = 1
-    "many"
+    Stop with "none" when N = 0.
+    Stop with "one" when N = 1.
+    "many".
 
-say size of 0
-say size of 1
-say size of 7
+Say size of 0.
+Say size of 1.
+Say size of 7.
 
 resources
     lib/grammar
@@ -647,12 +651,12 @@ sets it:
 
 ```
 def ITEM exceeds STEP
-        ITEM is changed
-    ITEM is ITEM + STEP
+        ITEM is changed.
+    ITEM is ITEM + STEP.
 
-x is 5
-x exceeds 3
-say x
+x is 5.
+x exceeds 3.
+Say x.
 
 resources
     lib/grammar
@@ -694,11 +698,11 @@ A text, `"NAME is VALUE"`. A line may say the phrase without NAME, and NAME is V
 
 ```
 def AMOUNT pounds REST
-        REST is 0 when left out
-    AMOUNT * 100 + REST
+        REST is 0 when left out.
+    AMOUNT * 100 + REST.
 
-say 2 pounds
-say 2 pounds 50
+Say 2 pounds.
+Say 2 pounds 50.
 
 resources
     lib/grammar
@@ -717,11 +721,11 @@ that item in the phrase and the body. Several names take several words from each
 
 ```
 def AMOUNT UNIT in meters
-        for each UNIT SIZE in [km 1000, cm 0.01]
-    AMOUNT * SIZE
+        For each UNIT SIZE in [km 1000, cm 0.01].
+    AMOUNT * SIZE.
 
-say 5 km in meters
-say 250 cm in meters
+Say 5 km in meters.
+Say 250 cm in meters.
 
 resources
     lib/grammar
@@ -743,7 +747,7 @@ library's flag `c calls it NAME` sets it:
 
 ```
 machine twice NUMBER
-        c calls it twice
+        c calls it twice.
     given int, gives int
         return NUMBER * 2;
 
@@ -751,7 +755,7 @@ machine four times NUMBER
     given int, gives int
         return twice(twice(NUMBER, where), where);
 
-say four times 5
+Say four times 5.
 
 resources
     lib/grammar
@@ -803,11 +807,11 @@ name for the kernel. The kernel knows no words, so this is how a library says, i
 `self` is filled and given back:
 
 ```
-before lines run while compiling with SELF
-    SELF is the language as it is
+Before lines run while compiling with SELF:
+    SELF is the language as it is.
 
-after lines run while compiling with SELF
-    tell the compiler SELF
+After lines run while compiling with SELF:
+    Tell the compiler SELF.
 ```
 
 These are the lines of the library's `kernel`, under statements that set the two facts to
@@ -845,17 +849,17 @@ This word works out only one of two values:
 
 ```
 machine YES or else NO by QUESTION
-        YES is worked out later
-        NO is worked out later
-        QUESTION decides
+        YES is worked out later.
+        NO is worked out later.
+        QUESTION decides.
     given value, value, bool gives YES or NO
         if (QUESTION) GIVE(YES); else GIVE(NO);
 
 def loud TEXT
-    say "working out " TEXT
-    TEXT
+    Say "working out " TEXT.
+    TEXT.
 
-say loud "a" or else loud "b" by 2 < 1
+Say loud "a" or else loud "b" by 2 < 1.
 
 resources
     lib/grammar
@@ -870,13 +874,13 @@ Output: `working out b`, then `b`. `loud "a"` is never worked out.
 
 ```
 machine STEP it broke
-        STEP is worked out later
+        STEP is worked out later.
     given nothing, gives bool
         GIVE(!TRY(STEP));
 
-say 1 / 0
-it broke?
-    say "carried on, though " 2 + 2
+Say 1 / 0.
+It broke?
+    Say "carried on, though " 2 + 2.
 
 resources
     lib/grammar
@@ -904,12 +908,12 @@ them in any language, and its reader reads them like any other word.
 
 ```
 machine COUNT tries at MADE
-        MADE is worked out later
+        MADE is worked out later.
     given int, value, gives list
         for (int64_t n = 0; n < COUNT; n++) ADD(MADE);
 
-tries is 3 tries at (6 * 7)
-say tries
+Tries is 3 tries at (6 * 7).
+Say tries.
 
 resources
     lib/grammar
@@ -934,7 +938,7 @@ template welcome for NAME at NUMBER
         your seat is "NUMBER".
     See you soon.
 
-say welcome for "Ada" at 12
+Say welcome for "Ada" at 12.
 
 resources
     lib/grammar
@@ -960,11 +964,16 @@ is as fast as if you had written that line yourself.
 
 | Hook | def-phrase's |
 |---|---|
+| `hook page` | lays out a file: makes lines of its sentences |
 | `hook read` | reads a word's lines into a tree |
 | `hook lines` | reads a program's own lines |
 | `hook command` | `def-phrase plan`, `find`, `describe`, `index`, `read` and `check` |
 
 A program's own lines are read by the language with `hook lines` that the program uses.
+
+`hook page` gets every line of a file in `self->lines`, each with what is indented under it, and changes them in place. It runs once
+a file, before any word is known, so it can go only by how the file is written. A line it makes says in `line->pieces` where
+each part of it is in the file, so an error points there. `source->sentences` is then `true`.
 
 ## Hooks in C
 
@@ -1022,7 +1031,7 @@ statement twice
         push(&self->replace, line_of(self->line, self->args[0]));
         push(&self->replace, line_of(self->line, self->args[0]));
 
-twice say 5
+Twice say 5.
 
 resources
     lib/grammar

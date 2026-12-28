@@ -1,8 +1,8 @@
 def twice NUMBER
-    NUMBER * 2
+    NUMBER * 2.
     Proofs:
 
-say twice 2
+say twice 2.
 
 resources
     lib/grammar

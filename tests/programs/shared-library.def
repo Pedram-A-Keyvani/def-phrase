@@ -1,15 +1,15 @@
 A library's shared name: its words and the files that use it have the same one.
 ===============================================================================
 
-say visit
-say visits
-visits is 5
-say visit
+say visit.
+say visits.
+visits is 5.
+say visit.
 
 def doubled VISITS
-    VISITS * 2
+    VISITS * 2.
 
-say doubled 4
+say doubled 4.
 
 resources
     views/counter

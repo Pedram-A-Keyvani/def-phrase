@@ -1,6 +1,6 @@
-x is 10
-x² is 3
-say (x + x²)
+x is 10.
+x² is 3.
+say (x + x²).
 
 resources
     lib/grammar

@@ -1,7 +1,7 @@
 a library that makes `NAME named` name what it gives
 ====================================================
 
-self["words"]["NAME named"]["has its name"] is "NAME"
+self["words"]["NAME named"]["has its name"] is "NAME".
 
 resources
     lib/grammar

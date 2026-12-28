@@ -1,7 +1,7 @@
 a library that sets self["rate"] to 5
 =====================================
 
-self["rate"] is 5
+self["rate"] is 5.
 
 resources
     lib/grammar

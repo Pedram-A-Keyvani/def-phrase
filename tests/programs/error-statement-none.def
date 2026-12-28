@@ -3,7 +3,7 @@ an error: a statement with no hook
 
 statement loud NAME
 
-say 1
+say 1.
 
 resources
     lib/grammar

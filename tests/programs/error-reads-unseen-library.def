@@ -2,9 +2,9 @@ A language whose file does not see the language it names.
 =========================================================
 
 recipe double NUMBER
-    NUMBER * 2
+    NUMBER * 2.
 
-say double 21
+say double 21.
 
 resources
     lib/grammar

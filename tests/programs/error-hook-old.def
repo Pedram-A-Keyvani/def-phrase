@@ -6,7 +6,7 @@ statement shout
     hook line in c
         printf("x");
 
-shout hi
+shout hi.
 
 resources
     lib/grammar

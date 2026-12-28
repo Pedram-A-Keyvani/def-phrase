@@ -6,7 +6,7 @@ mistake double
     write say AMOUNT tripled
     because nothing here triples
 
-double 4
+double 4.
 
 resources
     lib/grammar

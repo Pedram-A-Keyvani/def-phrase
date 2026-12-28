@@ -17,6 +17,12 @@ flags = [re.escape(said).replace('SIGN', r'\W+') for said in re.findall(r'^state
 FLAG = re.compile('|'.join(re.sub(r'\b[A-Z]{2,}\b', '.+', said) for said in flags))
 
 
+def bare(sentence):
+    """a sentence as it reads inside another: without its dot, and its capital"""
+    sentence = sentence.strip().removesuffix('.')
+    return sentence[0].lower() + sentence[1:] if re.match('[A-Z][a-z]', sentence) else sentence
+
+
 def words(path):
     """(header, needs, proofs) of each word in C that says something of itself"""
     header, part = None, None
@@ -31,8 +37,8 @@ def words(path):
             part = proofs
         elif re.match(r' {4}\S', line) and part is not proofs:
             part = None # the C, after what is said of the word
-        elif part is not None and line.strip() and not FLAG.fullmatch(line.strip()):
-            part.append(line.strip())
+        elif part is not None and line.strip() and not FLAG.fullmatch(bare(line)):
+            part.append(bare(line))
 
 
 def asked(phrase, needs, line, number):
@@ -42,7 +48,7 @@ def asked(phrase, needs, line, number):
     names = sorted(set(re.findall(r'\b[A-Z]+\b', ' '.join([claim, when] + needs))))
     out, depth = [], 0
     def add(text):
-        out.append('    ' * depth + text)
+        out.append('    ' * depth + text + ('' if text.endswith('?') else ':' if text.startswith('for each') else '.'))
     for name in names:
         add(f'for each {name.lower()} in {"lists" if name == "ITEMS" else "tables" if name in ("THING", "TABLE") else "names" if name == "KEY" else "anything" if " is a " in line else "truths" if name == "QUESTION" else "few" if " is one of " in line else "odd"}')
         depth += 1
@@ -50,14 +56,14 @@ def asked(phrase, needs, line, number):
     for question in needs + ([when] if when else []):
         add(f'so is ({small(question)})')
         add('it did not work?') # the word gives nothing here, so nothing is said of what it gives
-        out.append('    ' * (depth + 1) + 'so is 0 > 1')
+        out.append('    ' * (depth + 1) + 'so is 0 > 1.')
         add('so?')
         depth += 1
     add(f'held is ({small(claim)})')
     add('it did not work?') # it gave nothing, and said why: that breaks no promise
-    out.append('    ' * (depth + 1) + 'held is 1 > 0')
+    out.append('    ' * (depth + 1) + 'held is 1 > 0.')
     add('not held?')
-    out.append('    ' * (depth + 1) + f'say "not so: line {number}"')
+    out.append('    ' * (depth + 1) + f'say "not so: line {number}".')
     return out
 
 
@@ -84,7 +90,7 @@ with tempfile.TemporaryDirectory() as home:
             path = os.path.join(copy, f'odd-{chapter}', 'odd.def')
             os.mkdir(os.path.dirname(path))
             with open(path, 'w', encoding='utf-8') as f:
-                f.write('\n'.join(program) + '\n\nresources\n' + ''.join(f'    {c}\n' for c in chapters))
+                f.write('\n'.join(l if l[-1] in '.:?' else l + '.' for l in program) + '\n\nresources\n' + ''.join(f'    {c}\n' for c in chapters))
             programs.append(subprocess.Popen([os.path.join(here, '..', 'def-phrase'), 'run', path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8'))
     for program in programs:
         said, error = program.communicate()

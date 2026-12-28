@@ -25,8 +25,8 @@ statement try it
         if (first || !second || strcmp(second, "tried 5")) fail(self->line, "not what was tried: %s", second ? second : "nothing");
         if (program->app != app || program->words.length != words || count || strcmp(kept, "kept") || trying()) fail(self->line, "something is left");
 
-try it
-say "nothing is left"
+try it.
+say "nothing is left".
 
 resources
     lib/grammar

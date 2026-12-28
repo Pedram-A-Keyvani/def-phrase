@@ -2,7 +2,7 @@ one of two files with `VALUE shouted`
 =====================================
 
 def VALUE shouted
-    VALUE
+    VALUE.
 
 resources
     lib/grammar

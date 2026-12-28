@@ -1,8 +1,8 @@
 Another file takes it by name.
 =============================
 
-say cap
-say cap
+say cap.
+say cap.
 
 resources
     lib/grammar

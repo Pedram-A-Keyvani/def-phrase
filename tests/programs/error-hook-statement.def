@@ -4,9 +4,9 @@ a statement's hook in def-phrase that does more than set facts
 statement shout
     words shout WORDS
     hook line LINE
-        LINE["shared c"] is 1 + 1
+        LINE["shared c"] is 1 + 1.
 
-shout hi
+shout hi.
 
 resources
     lib/grammar

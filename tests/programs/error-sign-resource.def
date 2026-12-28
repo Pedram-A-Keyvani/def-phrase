@@ -1,5 +1,5 @@
-x is 3
-say x²
+x is 3.
+say x².
 
 resources
     lib/grammar

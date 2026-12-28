@@ -1,14 +1,14 @@
 Nor by a word that changes the name it is given.
 ================================================
 
-limit is always 17
+limit is always 17.
 
 def COUNT exceeds STEP
-        COUNT is changed
-    COUNT is COUNT + STEP
+        COUNT is changed.
+    COUNT is COUNT + STEP.
 
-limit exceeds 1
-say limit
+limit exceeds 1.
+say limit.
 
 resources
     lib/grammar

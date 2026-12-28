@@ -1,7 +1,7 @@
 A used library does not hand on its name for the kernel.
 ========================================================
 
-language["units"]["mile"] is 1609
+language["units"]["mile"] is 1609.
 
 resources
     lib/grammar

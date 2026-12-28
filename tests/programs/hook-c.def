@@ -11,7 +11,7 @@ statement shout
     hook line
         push(&self->replace, line_of(self->line, loudly(self->args[0])));
 
-shout 7
+shout 7.
 
 resources
     lib/grammar

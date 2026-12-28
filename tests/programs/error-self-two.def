@@ -2,10 +2,10 @@ Two used files set one value differently.
 =========================================
 
 def current NAME
-        NAME is taken as written
-    self[NAME]
+        NAME is taken as written.
+    self[NAME].
 
-say current rate
+say current rate.
 
 resources
     views/rate5

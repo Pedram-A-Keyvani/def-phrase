@@ -9,7 +9,7 @@ mistake double AMOUNT
     write say AMOUNT + AMOUNT
     because add it to itself
 
-double unknown
+double unknown.
 
 resources
     lib/grammar

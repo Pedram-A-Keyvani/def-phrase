@@ -1,2 +1,2 @@
-error-sign-resource.def, line 2: cannot read this line without the resource `lib/formulas`
+error-sign-resource.def, line 2: cannot read this sentence without the resource `lib/formulas`
     say x²

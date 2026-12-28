@@ -2,4 +2,4 @@ a def in a file with no resource `lib/grammar`
 ===============================================
 
 def double A0
-    A0 * 2
+    A0 * 2.

@@ -1,7 +1,7 @@
 # def-phrase
 
-**Code like a story.** Each line says one thing that happens, in plain words, and the next line says what
-happens then.
+**Code like a story.** Each sentence says one thing that happens, in plain words, and the next says what
+happens then. Sentences that belong together make a paragraph.
 
 ```
 Sharing a pizza, told as it happens.
@@ -10,15 +10,13 @@ Sharing a pizza, told as it happens.
 The slices each of PEOPLE gets of SLICES.
 -----------------------------------------
 def the share of SLICES for PEOPLE
-    give up because "nobody came" when PEOPLE = 0
-    SLICES ÷ PEOPLE
+    Give up because "nobody came" when PEOPLE = 0.
+    SLICES ÷ PEOPLE.
 
-for each guests in [4, 0]
-    slices is the share of 8 for guests
-    it did not work?
-        say "I ate alone, because " the reason
-        slices is 8
-    say "Slices for each: " slices
+For each guests in [4, 0]:
+    Slices is the share of 8 for guests. It did not work?
+        Say "I ate alone, because " the reason. Slices is 8.
+    Say "Slices for each: " slices.
 
 resources
     lib/grammar
@@ -37,11 +35,11 @@ It says `Slices for each: 2`, then `I ate alone, because nobody came`, then `Sli
 
 ```
 def the share of SLICES for PEOPLE
-        SLICES is at least 0
-        PEOPLE is at least 1
-    SLICES ÷ PEOPLE
+        SLICES is at least 0.
+        PEOPLE is at least 1.
+    SLICES ÷ PEOPLE.
     Proofs:
-    the result is at least 0
+    The result is at least 0.
 ```
 
 Whoever uses it shows first that there is at least one person. An app is made only when all of it is proven:
@@ -66,7 +64,7 @@ When you need more:
 |---|---|
 | [MANIFESTO.md](MANIFESTO.md) | what the language is for, and how a word is judged |
 | [PACKAGES.md](PACKAGES.md) | using someone's words, and sharing yours |
-| [READING.md](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/READING.md) | the exact rules a line is read by |
+| [READING.md](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/READING.md) | the exact rules a sentence is read by |
 | [KERNEL.md](KERNEL.md) | making statements, mistakes or a whole language |
 | [WORKING.md](WORKING.md) | changing the compiler |
 
@@ -146,10 +144,10 @@ To write with the language `def`:
 
 | Command | Does |
 |---|---|
-| `def-phrase find "WORDS" [PROGRAM]` | writes a line for WORDS, and lists the closest phrases |
+| `def-phrase find "WORDS" [PROGRAM]` | writes a sentence for WORDS, and lists the closest phrases |
 | `def-phrase plan "PLAN" [PROGRAM]` | drafts a program from steps in plain words |
 | `def-phrase describe LINE [PROGRAM]` | drafts the comment for the word at LINE |
-| `def-phrase read PROGRAM` | shows how each line is grouped |
+| `def-phrase read PROGRAM` | shows how each sentence is grouped |
 | `def-phrase check PROGRAM` | says what could be cleaner in the program's words |
 | `def-phrase words PROGRAM` | lists every phrase the program can use, and where it is |
 | `def-phrase index [PROGRAM]` | makes a page of every phrase of every library |
@@ -171,7 +169,7 @@ value it worked out.
 ## Not there yet
 
 - **Windows is new.** `in parallel` goes through the items one after another there, in the program itself, so what
-  its lines change stays changed. Keep file names to English letters.
+  it changes stays changed. Keep file names to English letters.
 - Kinds are not followed into lists and tables.
 - Packages have no `update` or `tidy` command.
 - `in upper case` and `in lower case` change English letters only.

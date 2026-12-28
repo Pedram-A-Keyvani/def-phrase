@@ -2,10 +2,10 @@ a value given to a place that is changed
 ========================================
 
 def ITEM exceeds STEP
-        ITEM is changed
-    ITEM is ITEM + STEP
+        ITEM is changed.
+    ITEM is ITEM + STEP.
 
-(1 + 2) exceeds 3
+(1 + 2) exceeds 3.
 
 resources
     lib/grammar

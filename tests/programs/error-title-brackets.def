@@ -1,7 +1,7 @@
 def[NUMBER is changed] bump NUMBER
-    NUMBER is NUMBER + 1
+    NUMBER is NUMBER + 1.
 
-say twice 2
+say twice 2.
 
 resources
     lib/grammar

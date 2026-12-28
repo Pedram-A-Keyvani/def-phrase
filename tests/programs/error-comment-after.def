@@ -1,7 +1,7 @@
 a comment after a line
 ======================
 
-say 1
+say 1.
 
 resources
     lib/grammar

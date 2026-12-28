@@ -3,12 +3,12 @@ KERNEL.md: a language of the program's own
 
 language recipe
     hook define WORD
-        WORD["reads"] is "def"
+        WORD["reads"] is "def".
 
 recipe double NUMBER
-    NUMBER * 2
+    NUMBER * 2.
 
-say double 21
+say double 21.
 
 resources
     lib/grammar

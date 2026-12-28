@@ -1,7 +1,7 @@
 a byte past the end of a text
 =============================
 
-say byte 3 of "ab"
+say byte 3 of "ab".
 
 resources
     lib/grammar

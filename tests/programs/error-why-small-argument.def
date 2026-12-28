@@ -1,8 +1,8 @@
 an argument in small letters
 ============================
 def twice x
-    x * 2
-say twice 2
+    x * 2.
+say twice 2.
 
 resources
     lib/grammar

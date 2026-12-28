@@ -1,9 +1,9 @@
 `until` asks no question of its own.
 ====================================
 
-p is 1
+p is 1.
 until it > 3?
-    say p
+    say p.
 
 resources
     lib/grammar

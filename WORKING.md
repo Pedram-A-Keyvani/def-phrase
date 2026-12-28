@@ -2,7 +2,7 @@
 
 ## How a program becomes an app
 
-1. The language's reader, from a library, reads the lines into a tree of calls.
+1. The language, from a library, makes a line of each sentence, and its reader makes a tree of calls of them.
 2. The kernel works out which kind of value is where, makes a copy of each word for each kind, and writes plain C.
 3. It shows what each word needs and proves, from what is known before each line.
 4. The C compiler makes the app.

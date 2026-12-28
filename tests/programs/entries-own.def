@@ -17,19 +17,19 @@ statement foreach
         }
 
 describe A0 plus A1
-    A0 + A1
+    A0 + A1.
 describe A0 minus A1
-        alongside
-    A0 - A1
+        alongside.
+    A0 - A1.
 
 describe pick V A0
-        foreach V of first last
-    the V item of A0
+        foreach V of first last.
+    the V item of A0.
 
-say 5 plus 3
-say 5 minus 3
-say pick first numbers from 4 to 9
-say pick last numbers from 4 to 9
+say 5 plus 3.
+say 5 minus 3.
+say pick first numbers from 4 to 9.
+say pick last numbers from 4 to 9.
 
 resources
     lib/grammar

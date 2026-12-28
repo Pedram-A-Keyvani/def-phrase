@@ -1,13 +1,13 @@
 Setting it in this file chooses.
 ================================
 
-self["rate"] is 7
+self["rate"] is 7.
 
 def current NAME
-        NAME is taken as written
-    self[NAME]
+        NAME is taken as written.
+    self[NAME].
 
-say current rate
+say current rate.
 
 resources
     views/rate5

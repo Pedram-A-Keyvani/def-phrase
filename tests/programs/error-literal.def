@@ -2,7 +2,7 @@ an argument in capitals that the body never uses
 ================================================
 
 def VALUE as HTML
-    "<p>" VALUE
+    "<p>" VALUE.
 
 resources
     lib/grammar

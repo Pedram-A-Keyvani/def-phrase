@@ -1,6 +1,6 @@
 a name nothing sets, and no word has
 ====================================
-say total + 1
+say total + 1.
 
 resources
     lib/grammar

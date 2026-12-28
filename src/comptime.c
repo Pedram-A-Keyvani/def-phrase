@@ -12,7 +12,7 @@
 
 Line *line_of(const Line *where, const char *text) {
     Line *line = take(sizeof *line);
-    *line = (Line){where->file, text, where->number, 0, {0}, where->source, true, NULL, NULL, NULL, 0, false};
+    *line = (Line){.file = where->file, .text = text, .number = where->number, .source = where->source, .sees_all = true};
     return line;
 }
 

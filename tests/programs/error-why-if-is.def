@@ -1,8 +1,8 @@
 a question with `if` and `is` for `=`
 =====================================
-x is 1
-if x is 1
-    say "one"
+x is 1.
+if x is 1:
+    say "one".
 
 resources
     lib/grammar

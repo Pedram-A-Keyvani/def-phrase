@@ -1,8 +1,8 @@
 a loop written with `while` alone
 =================================
-x is 1
-while x < 3
-    x is x + 1
+x is 1.
+while x < 3:
+    x is x + 1.
 
 resources
     lib/grammar

@@ -1,9 +1,9 @@
 giving up again under the question, which no line asks about
 ============================================================
 
-say 5 / 0
+say 5 / 0.
 it did not work?
-    give up because "no more: " the reason
+    give up because "no more: " the reason.
 
 resources
     lib/grammar

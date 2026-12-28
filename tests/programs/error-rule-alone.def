@@ -2,10 +2,10 @@
 ==============================
 
 def size of N
-    say N
+    say N.
     otherwise "many".
 
-say size of 1
+say size of 1.
 
 resources
     lib/grammar

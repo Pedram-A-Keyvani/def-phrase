@@ -5,8 +5,8 @@ statement shout
     words shout WORDS
     hook line
         printf("%s\n", self->args[0]); fflush(stdout);
-shout hello
-say 1
+shout hello.
+say 1.
 
 resources
     lib/grammar

@@ -1,9 +1,9 @@
 Not before its line either.
 ===========================
 
-limit is 18
-limit is always 17
-say limit
+limit is 18.
+limit is always 17.
+say limit.
 
 resources
     lib/grammar

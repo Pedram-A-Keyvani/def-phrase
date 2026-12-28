@@ -1,7 +1,7 @@
 A line that reads a value two used files set differently has no answer.
 =======================================================================
 
-self["x"] is self["rate"]
+self["x"] is self["rate"].
 
 resources
     lib/grammar
