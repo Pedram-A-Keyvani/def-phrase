@@ -32,6 +32,10 @@ def the halves of AMOUNT
 
 self["half"] is the halves of 10
 
+def plain AMOUNT
+    AMOUNT + 1
+
+say plain 2
 say twice 2
 say twice 3
 say the doubled total of 1 and 2 and 3

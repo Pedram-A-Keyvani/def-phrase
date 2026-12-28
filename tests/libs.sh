@@ -260,6 +260,21 @@ check index-kernel "# The kernel" "$compiler" index --models finder
 check index-models "# Writing def-phrase" "$compiler" index --models finder
 # each request the page for models answers is a program that runs
 check models-requests "0 failed" sh -c 'n=0 bad=0; for i in 1 2 3 4; do awk -v i="$i" "/^\`\`\`def\$/ { k++; on = (k == i); next } /^\`\`\`\$/ { on = 0 } on" "$1/language/def/MODELS.md" > finder/request.def; n=$((n + 1)); [ -s finder/request.def ] && "$0" problems finder/request.def >/dev/null 2>&1 || bad=$((bad + 1)); done; echo "$n requests, $bad failed"' "$compiler" "$lib"
+# the app the page shows is one that is finished: it runs, `check` finds nothing in it, and all of it is proven
+mkdir -p dinner/bill
+{ printf 'start dinner.def\n\n'; sed 1,2d finder/package.txt; } > dinner/package.txt
+page_block() { awk -v after="$1" 'index($0, after) == 1 { seen = 1 } /^```/ { if (on) exit; if (seen) { on = 1; next } } on' "$lib/language/def/MODELS.md"; }
+page_block 'The story, `dinner.def`' > dinner/dinner.def
+page_block 'The chapter, `bill/bill.def`' > dinner/bill/bill.def
+"$compiler" install dinner >/dev/null 2>&1
+check models-app "Each pays 13.75" sh -c 'printf "50\n4\n" | "$0" run dinner' "$compiler"
+check models-app-check "0 findings" "$compiler" check dinner
+check models-app-proofs "all proven" "$compiler" proofs dinner
+# a word told in the story of an app, with nothing said of it
+printf 'def twice AMOUNT\n    AMOUNT * 2\n\nsay twice 2\n\nresources\n    lib/language\n    lib/console\n    lib/math\n' > dinner/dinner.def
+check check-story "told in the story" "$compiler" check dinner
+check check-comment "has no comment over it" "$compiler" check dinner
+check proofs-none "no def here says what it proves" "$compiler" proofs dinner
 check index-kinds "  given value, value, gives bool" "$compiler" index --models finder
 check new-next "def-phrase help" "$compiler" new helped
 check plan-hint "\`def-phrase plan \"...\"\` writes it as phrases" sh -c 'printf "x is 3 4 5 6\n\nresources\n    lib/language\n    lib/console\n    lib/forms\n" > finder/hint.def; "$0" run finder/hint.def' "$compiler"

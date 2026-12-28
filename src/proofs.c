@@ -562,9 +562,11 @@ static size_t say_unshown(Text *out, const List *unshown) {
 char *report_proofs(Program *program, size_t *left) {
     Text out = {0};
     List words = {0};
+    size_t said_to_hold = 0; /* the lines under `Proofs:` */
     *left = 0;
     for (size_t w = 0; w < program->words.length; w++) {
         Word *word = program->words.at[w];
+        if (word->does == TREE && in_app(program, word)) said_to_hold += word->promises.length;
         if (word->does == TREE && word->proving && in_app(program, word) && (word->proofs.length || word->proving->unshown.length)) push(&words, word);
     }
     shown_first = program->top;
@@ -586,6 +588,7 @@ char *report_proofs(Program *program, size_t *left) {
     }
     const List *unshown = &of_program(program)->unshown;
     if (unshown->length) add(&out, "the program's lines\n"), *left += say_unshown(&out, unshown);
-    add(&out, *left ? "not proven: %zu\n" : "all proven\n", *left);
+    if (*left) add(&out, "not proven: %zu\n", *left);
+    else add(&out, said_to_hold ? "all proven\n" : "all proven: what is needed is shown, but no def here says what it proves, under `Proofs:`\n");
     return out.at;
 }
