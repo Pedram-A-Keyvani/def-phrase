@@ -135,6 +135,39 @@ resources
 
 Output: `3`
 
+### A word inside a word
+
+A word may be written in the body of another, where a line of it is, in any language the file sees:
+
+```
+def invite NAME to EVENT
+    template the letter
+        Dear NAME,
+          come to EVENT!
+    Say the letter.
+
+Invite "Ada" to "the party".
+
+resources
+    lib/grammar
+    lib/console
+    lib/template
+```
+
+Output:
+
+```
+Dear Ada,
+  come to the party!
+```
+
+- Only the word around it, and the others in it, can say it. Two words may each have their own `the letter`.
+- It has the places of the word around it (`NAME`), without their being in its phrase. A place of its own with the same name goes first.
+- A body in C is the exception: the kinds of its places are written there, so it has only those of its phrase.
+- A place that is not worked out before the word runs, such as the lines under a loop, is not for a word inside.
+
+The kernel makes them words of the file while compiling (`word->within`), and gives each only the places it uses (`word->around`).
+
 ### Needs and proofs
 
 A need or a proof is read as a line of the body is, and may use any phrase. `the result` (a word with
@@ -973,7 +1006,8 @@ A program's own lines are read by the language with `hook lines` that the progra
 
 `hook page` gets every line of a file in `self->lines`, each with what is indented under it, and changes them in place. It runs once
 a file, before any word is known, so it can go only by how the file is written. A line it makes says in `line->pieces` where
-each part of it is in the file, so an error points there. `source->sentences` is then `true`.
+each part of it is in the file, so an error points there. `source->sentences` is then `true`. The header of a word it finds inside
+another's body has `line->nested` set.
 
 ## Hooks in C
 

@@ -36,6 +36,8 @@ struct Line {
     size_t about;          /* how many of `below` come first, further in than the rest: what is said of the word (see parts_of) */
     List pieces;           /* of Piece: where a sentence is in the file, when it is not a line of its own as it stands */
     struct Wrong *wrong;   /* what is wrong with it, for whoever reads it to say; the rest of the file reads without it */
+    bool nested;           /* the header of a word written in the body of another, as the language that reads the body found it */
+    struct Word *within;   /* the word whose body it is in, for one that has words of its own */
     bool left_out;         /* the header of a phrase without a place that may be left out (`WORD["left out"]`) */
 };
 typedef struct Wrong { const Line *line; const char *said, *help; } Wrong;
@@ -145,6 +147,9 @@ typedef struct Word {
     bool unwritten;      /* def-phrase writes its body when the whole file is read */
     bool ends;
     bool stops;          /* it never comes back: the lines after it are not come to (`WORD["stops"]`) */
+    struct Word *within; /* the word it is written in, whose lines alone say it; or NULL */
+    List inside;         /* of Line: the headers of the words written in it */
+    unsigned around;     /* a bit for each place that is not of its phrase but of the word it is in: whoever says it gives its own */
     bool own;       /* seen only by the files of its own package (`WORD["own"]`): a step of its words */
     int sets_name;  /* 1 + the place its C writes SET(NAME, x) to, the place that has its name: the word sets the name itself; or 0 */
     int set_from;   /* SET(NAME, PLACE): the place whose value the name gets, or -1 */

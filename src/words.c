@@ -540,6 +540,11 @@ static const Package *package_at(const Source *source) {
 }
 bool sees(const Line *line, const Word *word) {
     const Source *here = line->source, *home = word->line->source;
+    if (word->within) { /* only what is in the same word says it */
+        const Word *in = line->within;
+        while (in && in != word->within) in = in->within;
+        return in;
+    }
     if (here == home) return true;
     if (word->own && package_at(here) != package_at(home) && (!line->words_of || package_at(line->words_of) != package_at(home)))
         return false; /* a step of its package's words, which other packages do not see */
@@ -555,6 +560,21 @@ static void set_source(List *lines, Source *source) {
         line->source = source;
         set_source(&line->below, source);
     }
+}
+
+static void set_within(const List *lines, Word *word) {
+    for (size_t i = 0; i < lines->length; i++) {
+        Line *line = lines->at[i];
+        line->within = word;
+        set_within(&line->below, word);
+    }
+}
+/* The words written in the body of WORD, taken out of it: they are words of the file that its lines alone see */
+static List nested_out(Word *word, List *body) {
+    List nested = {0}, rest = {0};
+    for (size_t i = 0; i < body->length; i++) push(((Line *)body->at[i])->nested ? &nested : &rest, body->at[i]);
+    *body = rest;
+    return word->inside = nested;
 }
 
 /* A line over the body that is a flag, and a question of a word there is too, says two things: neither is chosen */
@@ -766,12 +786,80 @@ const char *literal_flag(const Program *program, const Line *line, const char *n
     }
     return NULL;
 }
+/* whether the lines under LINE may say the phrase TEXT: they have its own words, all but one of them, which a question may say another way */
+static bool may_say(const Line *line, const char *text) {
+    Tokens phrase = tokens_of(line, text);
+    int own = 0, missed = 0;
+    for (int t = 0; t < phrase.length; t++) {
+        const Token token = phrase.at[t];
+        if (token.kind != WORD || is_argument(token)) continue;
+        own++, missed += !mentioned(&line->below, token.text);
+    }
+    return missed <= (own > 1);
+}
+/* Whether HEADER, one of the words written INSIDE another, needs the place NAME of that one: it says it, or says a word beside it that does */
+static bool needs_place(Loading *loading, const List *inside, size_t header, const char *name, List *asked) {
+    const Line *line = inside->at[header];
+    if (held(asked, line)) return false;
+    push(asked, (void *)line);
+    const char *rest = line->text;
+    entry_of(loading, line, "language", line->text, &rest);
+    Tokens phrase = tokens_of(line, rest);
+    for (int t = 0; t < phrase.length; t++) if (!strcmp(phrase.at[t].text, name)) return false; /* its own */
+    for (size_t body = header; body < inside->length; body++) { /* words in a row share the body of the last */
+        const Line *under = inside->at[body];
+        if (!under->below.length) continue;
+        if (mentioned(&under->below, name) || said_by_sign(&under->below, name)) return true;
+        for (size_t i = 0; i < inside->length; i++) {
+            const Line *beside = inside->at[i];
+            if (held(asked, beside)) continue;
+            const char *said = beside->text;
+            entry_of(loading, beside, "language", beside->text, &said);
+            if (may_say(under, said) && needs_place(loading, inside, i, name, asked)) return true;
+        }
+        break;
+    }
+    return false;
+}
+static bool needed_inside(Loading *loading, const List *inside, const char *name) {
+    for (size_t i = 0; i < inside->length; i++) {
+        List asked = {0};
+        if (needs_place(loading, inside, i, name, &asked)) return true;
+    }
+    return false;
+}
+/* A word written in another has the places of that one too, those that it or a word beside it says: they are no part of its phrase,
+ * and each sentence that says it gives its own. A body in C has the kinds of its places written, so it takes only those of its phrase. */
+static void add_around(Loading *loading, Word *word, const Entry *language) {
+    const Word *outer = word->within;
+    bool c = word->reads == BODY_VERSIONS && !word->translated;
+    for (int n = 0; outer && n < outer->takes; n++) {
+        const char *name = outer->names[n];
+        bool own = false, says = mentioned(&word->line->below, name) || mentioned(&word->inside, name), needs = false;
+        for (int m = 0; m < word->takes; m++) own |= !strcmp(word->names[m], name);
+        for (size_t i = 0; !own && i < outer->inside.length && !needs; i++) {
+            const Line *header = outer->inside.at[i];
+            List asked = {0};
+            if (header->number == word->line->number) needs = needs_place(loading, &outer->inside, i, name, &asked);
+        }
+        if (own || !(c ? says : needs)) continue;
+        if (c && language->body) continue; /* what its language makes of it is its own */
+        if (c) fail(word->line, "%s is a place of `%s`: C has only the places of its own phrase, so write %s in this one too", name, outer->line->text, name);
+        if (later_places(outer) & 1u << n) {
+            if (says) fail(word->line, "%s of `%s` is not worked out before that word runs, so a word in it cannot have it", name, outer->line->text);
+            continue;
+        }
+        if (word->takes == 8) fail(word->line, "a word takes eight values at most, with those of the word it is in");
+        word->around |= 1u << word->takes, word->names[word->takes++] = name;
+    }
+}
+
 /* A word in capitals is an argument; one the body never uses is more likely an abbreviation. */
-static void all_used(const Loading *loading, const Word *word) {
+static void all_used(Loading *loading, const Word *word) {
     if (word->line->below.length && ((Line *)word->line->below.at[0])->wrong) return; /* what it uses is not known */
     for (int n = 0, number; n < word->takes; n++) {
         const char *name = word->names[n];
-        if (is_slot(name, &number) || word->written & 1u << n || n == word->naming - 1 || mentioned(&word->line->below, name) || said_by_sign(&word->line->below, name)) continue; /* a name that gets what it gives */
+        if (is_slot(name, &number) || word->written & 1u << n || n == word->naming - 1 || word->around & 1u << n || mentioned(&word->line->below, name) || needed_inside(loading, &word->inside, name) || said_by_sign(&word->line->below, name)) continue; /* a name that gets what it gives */
         for (size_t i = 0; i < word->needs.length; i++) {
             List alone = {0};
             push(&alone, word->needs.at[i]);
@@ -1140,6 +1228,20 @@ static Line *with_value_said(const Line *line, const char *name, const char *val
     for (size_t i = 0; i < line->below.length; i++) push(&made->below, with_value_said(line->below.at[i], name, value));
     return made;
 }
+/* what is under HEADER, with PHRASE for its body: a word that has words in it is said, not copied with them */
+static List said_in_full(const Line *header, const char *phrase) {
+    List below = {0};
+    Line *said = take(sizeof *said);
+    bool body = false, over = false;
+    for (size_t i = 0; i < header->below.length; i++) {
+        Line *line = header->below.at[i];
+        over |= i >= header->about && is_title(line->text);
+        if (i < header->about || over) { push(&below, line); continue; }
+        if (!body) *said = *line, said->text = phrase, said->below = said->pieces = (List){0}, said->about = 0, said->nested = false, push(&below, said);
+        body = true;
+    }
+    return below;
+}
 /* `REST is 0 when left out`: the word as it is, and the word whose phrase has no REST and whose lines have 0 for it */
 static void left_out(Hook *hook, const char *said) {
     const char *is = strstr(said, " is ");
@@ -1158,6 +1260,9 @@ static void left_out(Hook *hook, const char *said) {
     Line *made = with_value_said(hook->line, name, value);
     made->text = form("%.*s%s", (int)(strlen(hook->line->text) - strlen(hook->phrase)), hook->line->text, rest.length ? rest.at : "");
     made->left_out = true;
+    bool nested = false;
+    for (size_t i = 0; i < made->below.length; i++) nested |= ((Line *)made->below.at[i])->nested;
+    if (nested) made->below = said_in_full(made, replaced(hook->phrase, name, form("(%s)", value)));
     push(&hook->replace, hook->line);
     push(&hook->replace, made);
 }
@@ -1403,6 +1508,7 @@ static void translate_body(Word *word, const Entry *language) {
     List lines = read_text(word->line->file, text.length ? text.at : "");
     if (!lines.length) fail(word->line, "the language `%s` wrote no lines for this body", language->name);
     each_line(&lines, word->line->source, word->line->number, language->home);
+    if (word->within) set_within(&lines, word);
     word->line->below = lines;
 }
 /* `resources`, a line of its own with a name on each line under it, is what the file uses. It is read
@@ -1565,7 +1671,15 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
             word->flags = parts.flags, word->needs = parts.needs, word->proofs = parts.proofs;
             Line *own = take(sizeof *own); /* the lines of the body alone */
             *own = *(Line *)lines.at[under], own->below = parts.body, own->about = 0;
-            lines.at[under] = own;
+            word->within = own->within;
+            List nested = nested_out(word, &own->below), last = {0};
+            if (nested.length && !own->below.length) fail(own, "`%s` has only words in its body, and no sentence that says what it does", own->text);
+            if (nested.length || word->within) {
+                set_within(&parts.needs, word), set_within(&parts.proofs, word), set_within(&own->below, word), set_within(&nested, word);
+            }
+            push(&last, own);
+            for (size_t n = 0; n < nested.length; n++) push(&last, nested.at[n]);
+            lines = spliced(lines, under, last);
             if (i == under) line = hook.line = own;
             word->language = language->name;
             for (size_t m = 0; m < in_words.length; m++) {
@@ -1586,6 +1700,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
         if (body && !line->below.length) { open = word; continue; }
         if (!body && line->below.length) fail(line, "a word of the kernel has no body");
         open = NULL;
+        add_around(loading, word, language);
         hook.word = word, hook.line = line;
         hook.before = loading->last;
         /* what def-phrase writes a body may ask for every word of the file: it runs when they are all known */
