@@ -140,10 +140,9 @@ static char marks_line(const char *text) {
 
 typedef struct { const char *text; int indent; bool comment; } Raw;
 /* the lines of a text, each marked when it is a line of a comment or the marks under one */
-const char *const titles[PARTS] = {"Phrase:", "Body:", "Proofs:"};
-static bool is_title(const Raw *raw) {
-    for (int p = 0; raw->indent && p < PARTS; p++) if (!strcmp(raw->text + raw->indent, titles[p])) return true;
-    return false;
+bool is_title(const char *text) {
+    size_t small = *text >= 'A' && *text <= 'Z' ? strspn(text + 1, "abcdefghijklmnopqrstuvwxyz") : 0;
+    return small && !strcmp(text + 1 + small, ":");
 }
 /* a comment goes up from its `---` to an empty line, or to a title: `Body:` over a comment is no part of it */
 static Raw *raw_lines(const char *path, const char *text, size_t size, int *count) {
@@ -167,7 +166,7 @@ static Raw *raw_lines(const char *path, const char *text, size_t size, int *coun
         if (mark) {
             Line at = {path, raw[length].text + indent, length + 1, indent, {0}, NULL, false, NULL, NULL, NULL, false};
             int top = length;
-            while (top && raw[top - 1].text[raw[top - 1].indent] && !is_title(&raw[top - 1]) && !raw[top - 1].comment && raw[top - 1].indent >= indent) raw[--top].comment = true;
+            while (top && raw[top - 1].text[raw[top - 1].indent] && !(raw[top - 1].indent && is_title(raw[top - 1].text + raw[top - 1].indent)) && !raw[top - 1].comment && raw[top - 1].indent >= indent) raw[--top].comment = true;
             if (top == length) fail(&at, "--- under nothing: write the comment on the lines over it");
             for (int i = 0; mark == '=' && i < top; i++)
                 if (raw[i].text[raw[i].indent] && !raw[i].comment)

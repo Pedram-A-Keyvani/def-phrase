@@ -138,7 +138,7 @@ typedef struct Word {
     Answers answers; /* a question the compiler can answer itself, */
     unsigned asks;   /* ASKS_KIND: yes when A0 is one of these kinds */
     char adds;       /* `answers +` or `answers -`: for two whole numbers, C's + or - with a check */
-    const char *as_c; /* `answers SIGN`: for two numbers, C's + - * % < <= > or >= */
+    const char *as_c; /* `answers SIGN`: for two numbers, C's + - * / % < <= > or >= */
     int first_place, last_place; /* `answers FIRST to LAST`: 1 + the places it gives every whole number between, or 0 */
     int number;
     int c_number;    /* what its C is called by, `word12_0`: counted among the words in C alone, so a new def changes no other C */
@@ -177,8 +177,8 @@ typedef struct { Tokens words; const char *write, *because; struct Source *home;
 /* an entry, as declared: `starts`, the words a line of it starts with; `reads_lines`, a language with
  * `hook lines`; for a statement, how it is written (`words`, and its names in capitals) and the facts
  * its hook in def-phrase sets: `facts` holds a fact, then its value, as the hook wrote them. A fact
- * the kernel does not know is for the language that reads the line. */
-typedef struct { const char *kind, *name; struct Source *home; const char *starts; bool reads_lines; Tokens words; const char *names[8]; List facts; } Declared;
+ * the kernel does not know is for the language that reads the line. `part`, of a title: what its lines are, else -1; `says_literal`: a flag that says a word in capitals is part of the phrase. */
+typedef struct { const char *kind, *name; struct Source *home; const char *starts; bool reads_lines; Tokens words; const char *names[8]; List facts; int part; bool says_literal; } Declared;
 /* a name that words share while the app runs: one C variable */
 typedef struct { const char *name; struct Source *home; unsigned kinds; int number; bool set_by_words; const Line *fixed; /* the one line that sets it, as written, or NULL when any may */ } Global;
 Program *load(const char *file, const char *app);
@@ -310,6 +310,7 @@ char *report(const Types *types); /* what was worked out, to be read */
 
 /* proofs.c: what a def promises, and what of it is known while compiling */
 typedef struct { const Node *node; bool truth; } Held; /* what a question before a line said */
+bool worked_out(const char *sign, double a, double b, double *out); /* what a sign of C makes of two numbers, a question 1 or 0; false when it is not known */
 const List *promises(Word *word); /* of Word: a question for each line under `Proofs:` */
 typedef struct { const Line *proof, *use; bool proved; } Told; /* a line under `Proofs:`, and a line that uses the def; none when it is about the result */
 char *report_proofs(const Program *program); /* `def-phrase proofs`: which are proved, and which are checked while running */
@@ -360,8 +361,10 @@ const char *cache_folder(void);
 char *contents(const char *path);
 List comment_over(const char *path, int number); /* source.c: the lines of the comment over a line of a file */
 bool comment_under(const char *path, int number); /* source.c: whether a comment is indented under a line of a file */
-typedef enum { PHRASE, BODY, PROOFS, PARTS } Part; /* the parts of a word, and the title over each */
-extern const char *const titles[PARTS];
+typedef enum { PHRASE, BODY, PROOFS, PARTS } Part; /* the parts of a word: its flags, its lines, and what always holds */
+bool is_title(const char *text); /* a word with a capital, and a colon: `Body:`. Which ones there are, a library declares (a statement with `LINE["title of"]`) */
+const char *literal_flag(const Program *program, const Line *line, const char *name);
+const char *title_of(const Program *program, Part part); /* the title over the lines of that part */
 bool comment_after(const char *path, int number); /* and whether one comes right after it */
 const char *more_uses(const char *file, int number, const char *said); /* source.c: the other resources a file needs */ /* hooks.c: a file's text, "" when it cannot be read */
 #endif

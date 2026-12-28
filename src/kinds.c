@@ -174,12 +174,12 @@ static void read_one(Program *program, Word *word, Body *body) {
         const Statement *s = body->lines.length == 1 ? body->lines.at[0] : NULL;
         const Node *node = s && !s->question && !s->block.length ? s->node : NULL;
         const Line *proof = word->line->below.at[0];
-        if (node && node->what == CALL && node->naming) fail(proof, "`%s` gives a name a value, and a line under `Proofs:` asks something of the places, as `REST is less than 100` does", proof->text);
-        if (!node || (node->what != CALL && node->what != VARIABLE)) fail(proof, "a line under `Proofs:` asks something of the places, as `REST is less than 100` does");
+        if (node && node->what == CALL && node->naming) fail(proof, "`%s` gives a name a value, and a line under `%s` asks something of the places, as `REST is less than 100` does", proof->text, title_of(program, PROOFS));
+        if (!node || (node->what != CALL && node->what != VARIABLE)) fail(proof, "a line under `%s` asks something of the places, as `REST is less than 100` does", title_of(program, PROOFS));
     }
     const Line *where = word ? word->line : NULL;
     const Word *result = result_in(&body->lines, &where);
-    if (result && !(word && word->promise_of)) fail(where, "`%s` is what a def gives, so it is said only under its `Proofs:`", phrase_text(result, 0));
+    if (result && !(word && word->promise_of)) fail(where, "`%s` is what a def gives, so it is said only under its `%s`", phrase_text(result, 0), title_of(program, PROOFS));
     if (result) {
         if (word->takes == 8) fail(where, "a def with 8 places promises nothing of `%s`", phrase_text(result, 0));
         result_placed(((Statement *)body->lines.at[0])->node, word->takes);

@@ -27,7 +27,8 @@ The examples use a library called `lib` for everyday words such as `say`, `+` an
 | `statement` | a line of its own kind, which is not a call of a word |
 | `mistake` | a line that is often written wrong, and the message for it |
 
-A body that a language reads, as `def` does, may have up to three parts, each under its title and in this order:
+A body that a language reads, as `def` does, may have up to three parts, each under its title. A library declares the
+titles, and their order is the order it declares them in. These are `lib/language`'s:
 
 | Title | Under it |
 |---|---|
@@ -55,6 +56,31 @@ resources
 
 Output: `200`
 
+A title is a [statement](#statement) of one word and a colon. Its fact `title of` says what its lines are: `"flags"`,
+`"body"` or `"promises"`.
+
+```
+statement Rules:
+    hook line LINE
+        LINE["title of"] is "promises"
+
+def half AMOUNT
+    Body:
+    AMOUNT / 2
+    Rules:
+    AMOUNT is at least 0
+
+say half 6
+
+resources
+    lib/language
+    lib/console
+    lib/math
+    lib/comparison
+```
+
+Output: `3`
+
 Each line under `Proofs:` is asked where the word is used, before it runs, and after it too when the line is about
 a place the word changes. An answer other than yes is an error at the line that used the word. A line about what the word gives
 (`the result`, a word with `WORD["is the result"]`) is asked once, as the word ends, and its error is at that line. A check the
@@ -66,7 +92,7 @@ questions and rules before the line, and what the word around the line promises.
 |---|---|
 | `and`, `or`, `not` | the questions it is given, joined or turned |
 | `int or float`, or other kinds | whether its place is one of these kinds |
-| `+`, `-`, `*`, `%` | what C's sign makes of its two numbers |
+| `+`, `-`, `*`, `/`, `%` | what C's sign makes of its two numbers |
 | `<`, `<=`, `>`, `>=` | what C's sign says of its two numbers |
 | `FIRST to LAST` | every whole number from one place to another; a word given these that sets a name (`SET(ITEM, item)`) sets it to each of them |
 
@@ -739,6 +765,7 @@ These are set in a `hook line LINE` of a statement.
 | [`LINE["shared c"]`](#lineshared-c) | `true` | the lines under it are C the program's words share |
 | [`LINE["hook c"]`](#linehook-c) | `true` | the lines under it are C this file's hooks share |
 | [`LINE["runs first"]`, `LINE["runs last"]`](#lineruns-first-and-lineruns-last) | a name | the lines under it run before, or after, lines that run while compiling |
+| [`LINE["title of"]`](#linetitle-of) | `"flags"`, `"body"` or `"promises"` | the line is a title in the body of a word |
 | [any other `LINE["FACT"]`](#any-other-linefact) | anything | for the language that reads the program's lines |
 
 #### `LINE["shared c"]`
@@ -751,6 +778,11 @@ These are set in a `hook line LINE` of a statement.
 `true`: the lines under the line are C that the hooks of this file share, written before them
 when they are compiled. Write it above the entries whose hooks use it. It can `#include "FILE"`
 from the file's folder.
+
+#### `LINE["title of"]`
+
+What the lines under the title are: `"flags"`, what is said of the phrase; `"body"`; or `"promises"`, what always holds.
+The statement's name is one word with a capital, and a colon. See [The six words](#the-six-words).
 
 #### `LINE["runs first"]` and `LINE["runs last"]`
 

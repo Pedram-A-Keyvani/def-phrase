@@ -329,11 +329,11 @@ static void known(Writer *w, const Line *proof, const Line *use, bool proved) {
     *told = (Told){proof, use, proved};
     push(&w->program->told_of, told);
 }
-/* C that asks ASKED, a line under the `Proofs:` of WORD, of these values, and stops at WHERE when it does not hold */
+/* C that asks ASKED, a line of what WORD promises, of these values, and stops at WHERE when it does not hold */
 static void ask(Writer *w, const Word *word, Word *asked, Value *values, const Kinds *given, const char *where) {
     const Line *proof = asked->line->below.at[0];
     const Node *line = ((Statement *)asked->body->lines.at[0])->node;
-    if (called(w->types, asked, given) != BOOL) fail(proof, "a line under `Proofs:` asks something of the places, as `REST is less than 100` does: this is not a question");
+    if (called(w->types, asked, given) != BOOL) fail(proof, "a line under `%s` asks something of the places, as `REST is less than 100` does: this is not a question", title_of(w->program, PROOFS));
     Text names = {0}, said = {0};
     int count = 0, about = -1; /* the one it is about: what the def gave, or the one place it asks of */
     for (int n = 0; n < asked->takes; n++)
@@ -1059,7 +1059,7 @@ static void define(Writer *w, Instance *instance) {
         for (int n = 0; n < instance->word->takes; n++) {
             Statement *s = instance->body->lines.at[i];
             if (!(changed & 1u << n) && (node_sets(s->node, n) || sets(&s->block, n)))
-                fail(s->line, "a word cannot set what it was given: %s. To set the name it is given, write `%s is changed` under `Phrase:`", instance->word->names[n], instance->word->names[n]);
+                fail(s->line, "a word cannot set what it was given: %s. To set the name it is given, write `%s is changed` under `%s`", instance->word->names[n], instance->word->names[n], title_of(w->program, PHRASE));
         }
     for (int n = 0; n < instance->word->takes; n++)
         if (changed & 1u << n && !sets(&instance->body->lines, n)) fail(instance->word->line, "%s is changed, but no line sets it", instance->word->names[n]);

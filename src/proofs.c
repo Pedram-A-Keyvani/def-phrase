@@ -72,12 +72,27 @@ static Reach either_of(Reach a, Reach b) {
     r.whole = a.whole && b.whole;
     return r;
 }
-static Reach worked_out(char sign, Reach a, Reach b) {
+/* ---- the signs of C, of two numbers and of what two numbers can be: a word is one of them by its `answers` line */
+bool worked_out(const char *sign, double a, double b, double *out) {
+    bool or_same = sign[1] == '=';
+    switch (*sign) {
+    case '+': return *out = a + b, true;
+    case '-': return *out = a - b, true;
+    case '*': return *out = a * b, true;
+    case '/': return b != 0 && (*out = a / b, true);
+    case '%': return b != 0 && size_of(a) <= EXACT && size_of(b) <= EXACT && a == below(a) && b == below(b) && (*out = (double)((int64_t)a % (int64_t)b), true);
+    case '<': return *out = or_same ? a <= b : a < b, true;
+    case '>': return *out = or_same ? a >= b : a > b, true;
+    }
+    return false;
+}
+static Reach between(char sign, Reach a, Reach b) {
     Reach r = {.whole = a.whole && b.whole};
     if (sign == '%') { /* it has the sign of A and is nearer to 0 than B */
         double most = greater(size_of(b.low), size_of(b.high)) - 1;
         return tidy((Reach){a.low >= 0 ? 0 : -most, a.high <= 0 ? 0 : most, false, false, true});
     }
+    if (sign == '/') return a.low >= 0 && b.low >= 0 ? (Reach){0, INFINITY, false, false, false} : any_number; /* by 0 is an error */
     if (sign == '*') {
         double ends[4] = {a.low * b.low, a.low * b.high, a.high * b.low, a.high * b.high};
         r.low = INFINITY, r.high = -INFINITY;
@@ -224,7 +239,7 @@ static Reach reach_of(const Node *node, const Within *in) {
     if (node->what == VARIABLE) return in ? any_number : reach_of_name(node->variable);
     if (node->what != CALL || node->naming) return any_number;
     const Word *word = node->word;
-    if (word->as_c && !compares(node)) return worked_out(*word->as_c, reach_of(node->at[0], in), reach_of(node->at[1], in));
+    if (word->as_c && !compares(node)) return between(*word->as_c, reach_of(node->at[0], in), reach_of(node->at[1], in));
     if (word->does == CCODE) { /* `A if QUESTION otherwise B` is one of its places */
         unsigned gives = 0;
         for (size_t v = 0; v < word->versions.length; v++) {

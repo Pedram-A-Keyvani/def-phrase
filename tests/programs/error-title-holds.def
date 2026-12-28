@@ -1,0 +1,12 @@
+an error: a title over a part no word has
+==========================================
+
+statement Notes:
+    hook line LINE
+        LINE["title of"] is "notes"
+
+say 1
+
+resources
+    lib/language
+    lib/console
