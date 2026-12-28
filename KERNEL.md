@@ -79,14 +79,16 @@ resources
 Output: `3`
 
 A need or a proof is read as a line of the body is, and may use any phrase. `the result` (a word with
-[`WORD["is the result"]`](#wordis-the-result)) is what the word gives.
+[`WORD["is the result"]`](#wordis-the-result)) is what the word gives. Of a word in C that holds
+lines, a line holds in those lines, and `QUESTION when it ends` ([`WORD["is the end"]`](#wordis-the-end)) holds after them.
 
 The compiler shows each line from what is known before it, with no fixed list of phrases:
 
 - A proof is shown of every way the body can end, of a word that does end. A need is shown where the word is used.
 - A phrase in it is known by its own lines, once they are proven: a proof is a chain of proven phrases. One whose body is one line
   is opened too.
-- What is known: the word's needs, the questions and rules before the line, what a loop goes through, and the names set.
+- What is known: the word's needs, the questions and rules before the line, what a loop goes through or
+  ended with, and the names set.
 - The compiler does not read C, so the lines of a word in C are taken as true. `tests/trusted.py` asks each of the library's of
   odd values.
 
@@ -608,6 +610,12 @@ are made of changed. Lines that run such a word run again each time. The library
 
 `true` or `false`. With `true`, the word is what the def around it gives, for the lines under that def's `Proofs:`. It is said
 nowhere else, and its C never runs. The library's flag `is what a def gives` sets it, for `the result`.
+
+#### `WORD["is the end"]`
+
+`true` or `false`. With `true`, the word is the time a word that holds lines is done, for the lines under that word's `Proofs:`:
+`repeat until QUESTION` says `QUESTION when it ends`, so the lines after the loop can rest on it. It is said nowhere else. The
+library's flag `is when a word ends` sets it, for `it ends`.
 
 #### `WORD["has its name"]`
 

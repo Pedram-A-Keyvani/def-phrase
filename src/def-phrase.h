@@ -132,6 +132,7 @@ typedef struct Word {
     bool proven;              /* and WHY_NOT, when it is not */
     const char *why_not;
     bool is_result;           /* `the result`: under `Proofs:`, what the def gives (`WORD["is the result"]`) */
+    bool is_end;              /* `it ends`: under the `Proofs:` of a word that holds lines, `X when it ends` holds after them (`WORD["is the end"]`) */
     bool about_result;        /* what this one asks is about that: its last place is what the def gave */
     List facts; /* of FactKept: those the kernel does not know, for the language that reads the program's lines */
     bool outside;        /* what it does or gives is of the world outside the program: never kept from an earlier run */

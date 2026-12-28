@@ -165,6 +165,12 @@ static void needs_of(const Node *node, Way *way) {
 enum { LATER = 1 << 20 };
 typedef struct { const Node *node, *when; Word *line; /* the one that says it of a name, or NULL */ bool out; } Stays;
 static void run_lines(const List *lines, List *ways, List *ended);
+static bool at_the_end(const Node *when) { return when && when->what == CALL && when->word->is_end; }
+static bool speaks_of(const Node *node, int place) {
+    if (node->what == VARIABLE) return node->variable == place;
+    for (int i = 0; i < node->length; i++) if (speaks_of(node->at[i], place)) return true;
+    return false;
+}
 static const Node *said_now(const Node *node, Way *way) {
     if (node->what == VARIABLE && node->variable >= LATER) {
         int n = node->variable - LATER;
@@ -224,6 +230,23 @@ static void take_as_so(Way *way, const List *stays) {
         know(&way->facts, so);
     }
 }
+/* what the word of NODE says holds once it ended, `QUESTION when it ends`, of what the names are then */
+static void after(const Node *node, Way *way) {
+    Word *word = node->word;
+    if (word->does != CCODE) return;
+    for (size_t i = 0; i < promises(word)->length; i++) {
+        const Node *when, *said = said_by_line(now.program, word->promises.at[i], &when);
+        if (!said || !at_the_end(when)) continue;
+        const Node *places[9] = {0};
+        bool plain = true; /* a question that changes something may be answered another way right after */
+        for (int p = 0; p < node->length; p++) {
+            if (node->at[p]->what == BLOCK) continue;
+            if (speaks_of(said, p)) plain &= changes_nothing(node->at[p]);
+            places[p] = now_is(node->at[p], way);
+        }
+        if (plain) knows(way, filled_in(said, places, 9), true);
+    }
+}
 /* the lines under a word, the block at place P of NODE, from what is known of any time around */
 static List once_around(const Node *node, int p, int nth, const Node *question, Way *before, const Way *any, const List *stays, List *ended) {
     Word *word = node->word;
@@ -273,7 +296,7 @@ static void around(const Node *node, Way *way, List *next, List *ended) {
         last = kept.length == stays.length, stays = kept;
     }
     here = place;
-    take_as_so(way, &stays);
+    take_as_so(way, &stays), after(node, way);
     way->unclear = true, push(next, way);
 }
 
@@ -340,6 +363,7 @@ static void run_one(const Node *node, Way *way, List *next, List *ended) {
         if (!node->naming && !gives_nothing(word)) way->gives = gives_the_same(node) ? now_is(node, way) : some_value("a value"), way->unclear = false; /* else the def keeps what it has */
         forget_set(way, node), may_change(way, node);
         if (is) way->names[name] = is;
+        after(node, way);
         push(next, way);
     }
 }
@@ -566,6 +590,7 @@ char *report_proofs(Program *program, size_t *left) {
     *left = 0;
     for (size_t w = 0; w < program->words.length; w++) {
         Word *word = program->words.at[w];
+        if (word->line->words_of && word->proving && word->proving->state == PROVEN) continue; /* a line made it, `a size has width`: nobody wrote its proof */
         if (word->does == TREE && in_app(program, word)) said_to_hold += word->promises.length;
         if (word->does == TREE && word->proving && in_app(program, word) && (word->proofs.length || word->proving->unshown.length)) push(&words, word);
     }

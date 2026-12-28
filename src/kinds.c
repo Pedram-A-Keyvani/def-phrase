@@ -134,21 +134,24 @@ void count_uses(const Program *program, const Body *main, int *counts) {
     }
 }
 
-/* Under `Proofs:`, `the result` is a place after the word's own, given what the def gave; it is said nowhere else */
-static const Word *result_in(const List *lines, const Line **where);
-static const Word *result_in_node(const Node *node) {
+/* Under `Proofs:`, `the result` is a place after the word's own, given what the def gave; it is said nowhere else. Nor is
+ * `it ends`, which is under the `Proofs:` of a word that holds lines */
+static bool is_result(const Word *word) { return word->is_result; }
+static bool is_end(const Word *word) { return word->is_end; }
+static const Word *said_in(const List *lines, const Line **where, bool is(const Word *));
+static const Word *said_in_node(const Node *node, bool is(const Word *)) {
     if (!node) return NULL;
-    if (node->what == CALL && node->word->is_result) return node->word;
+    if (node->what == CALL && is(node->word)) return node->word;
     const Word *found = NULL;
-    for (int i = 0; i < node->length && !found; i++) found = result_in_node(node->at[i]);
-    return found ? found : result_in(&node->block, NULL);
+    for (int i = 0; i < node->length && !found; i++) found = said_in_node(node->at[i], is);
+    return found ? found : said_in(&node->block, NULL, is);
 }
-static const Word *result_in(const List *lines, const Line **where) {
+static const Word *said_in(const List *lines, const Line **where, bool is(const Word *)) {
     for (size_t i = 0; i < lines->length; i++) {
         const Statement *s = lines->at[i];
-        const Word *found = result_in_node(s->node);
+        const Word *found = said_in_node(s->node, is);
         if (found && where) *where = s->line;
-        if (found || (found = result_in(&s->block, where))) return found;
+        if (found || (found = said_in(&s->block, where, is))) return found;
     }
     return NULL;
 }
@@ -187,7 +190,9 @@ static void read_one(Program *program, Word *word, Body *body) {
         if (given && !(given & BOOL)) fail(proof, "%s asks something of the places, as `REST is less than 100` does: this is not a question", there);
     }
     const Line *where = word ? word->line : NULL;
-    const Word *result = result_in(&body->lines, &where);
+    const Word *result = said_in(&body->lines, &where, is_result), *end = said_in(&body->lines, &where, is_end);
+    if (end && !(word && word->promise_of && block_places(word->promise_of)))
+        fail(where, "`%s` is when a word that holds lines is done, so it is said only under the `%s` of one, as `QUESTION when %s`", phrase_text(end, 0), title_of(program), phrase_text(end, 0));
     if (result && !(word && word->promise_of)) fail(where, "`%s` is what a def gives, so it is said only under its `%s`", phrase_text(result, 0), title_of(program));
     if (result) {
         if (word->takes == 8) fail(where, "a def with 8 places promises nothing of `%s`", phrase_text(result, 0));

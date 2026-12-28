@@ -38,17 +38,20 @@ def words(path):
 def asked(phrase, needs, line, number):
     """the lines that ask LINE of every odd value, and what is said when it does not hold"""
     claim, _, when = line.partition(' when ')
-    claim = claim.replace('the result', f'({phrase})')
+    claim, when = (part.replace('the result', f'({phrase})') for part in (claim, when))
     names = sorted(set(re.findall(r'\b[A-Z]+\b', ' '.join([claim, when] + needs))))
     out, depth = [], 0
     def add(text):
         out.append('    ' * depth + text)
     for name in names:
-        add(f'for each {name.lower()} in {"lists" if name == "ITEMS" else "truths" if name == "QUESTION" else "few" if " is one of " in line else "odd"}')
+        add(f'for each {name.lower()} in {"lists" if name == "ITEMS" else "tables" if name in ("THING", "TABLE") else "names" if name == "KEY" else "anything" if " is a " in line else "truths" if name == "QUESTION" else "few" if " is one of " in line else "odd"}')
         depth += 1
     small = lambda text: re.sub(r'\b[A-Z]+\b', lambda m: m[0].lower(), text)
     for question in needs + ([when] if when else []):
-        add(small(question) + '?')
+        add(f'so is ({small(question)})')
+        add('it did not work?') # the word gives nothing here, so nothing is said of what it gives
+        out.append('    ' * (depth + 1) + 'so is 0 > 1')
+        add('so?')
         depth += 1
     add(f'held is ({small(claim)})')
     add('it did not work?') # it gave nothing, and said why: that breaks no promise
@@ -66,12 +69,13 @@ with tempfile.TemporaryDirectory() as home:
     chapters = sorted({os.path.relpath(folder, copy).replace(os.sep, '/') for folder, _, files in os.walk(copy) if folder != copy and any(f.endswith('.def') for f in files)})
     programs = []
     for chapter in chapters:
-        program = [f'odd is [{ODD}]', f'few is [{FEW}]', 'lists is ["", "ab", [], [1, 2]]', 'truths is [1 > 0, 0 > 1]']
+        program = [f'odd is [{ODD}]', f'few is [{FEW}]', 'lists is ["", "ab", [], [1, 2]]', 'truths is [1 > 0, 0 > 1]',
+                   'one is a new table', 'put 1 in one at "a"', 'tables is [one, a new table]', 'names is ["a", "b"]', 'anything is [one, "ab", "", [], [1], 0]']
         before = len(lines)
         for file in sorted(f for f in os.listdir(os.path.join(copy, chapter)) if f.endswith('.def')):
             for phrase, needs, proofs in words(os.path.join(copy, chapter, file)):
                 for line in proofs:
-                    if phrase.startswith(('for each', 'repeat')):
+                    if phrase.startswith(('for each', 'repeat', 'STEP until')):
                         unasked += 1
                         continue
                     lines.append((phrase, line))
