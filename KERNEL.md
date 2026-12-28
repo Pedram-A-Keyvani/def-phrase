@@ -85,8 +85,8 @@ lines, a line holds in those lines, and `QUESTION when it ends` ([`WORD["is the 
 The compiler shows each line from what is known before it, with no fixed list of phrases:
 
 - A proof is shown of every way the body can end, of a word that does end. A need is shown where the word is used.
-- A phrase in it is known by its own lines, once they are proven: a proof is a chain of proven phrases. One whose body is one line
-  is opened too.
+- A phrase in it is known by its own lines, once they are proven: a proof is a chain of proven phrases. The body of
+  the word being proven is opened too, when it is one line.
 - What is known: the word's needs, the questions and rules before the line, what a loop goes through or
   ended with, and the names set.
 - The compiler does not read C, so the lines of a word in C are taken as true. `tests/trusted.py` asks each of the library's of

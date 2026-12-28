@@ -33,6 +33,20 @@ resources
 
 It says `Slices for each: 2`, then `I ate alone, because nobody came`, then `Slices for each: 8`.
 
+**A word can prove what it says,** for every value, before the program runs:
+
+```
+def the share of SLICES for PEOPLE
+        SLICES is at least 0
+        PEOPLE is at least 1
+    SLICES ÷ PEOPLE
+    Proofs:
+    the result is at least 0
+```
+
+Whoever uses it shows first that there is at least one person. An app is made only when all of it is proven:
+[how](https://github.com/Pedram-A-Keyvani/def-phrase-sample/blob/main/GUIDE.md#8-prove-a-word).
+
 This is the compiler. It has no words of its own: they all come from libraries, `def` too. It turns a program
 into C, and then into one fast app.
 
