@@ -2,7 +2,6 @@ an error: a line under Proofs: that gives a name a value
 ========================================================
 
 def AMOUNT pounds REST
-    Body:
     AMOUNT * 100 + REST
     Proofs:
     REST is 100

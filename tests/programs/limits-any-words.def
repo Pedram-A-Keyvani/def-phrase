@@ -5,31 +5,23 @@ def COUNT is a part of a hundred
     COUNT < 100
 
 def AMOUNT pounds REST
-    Body:
+        REST is a part of a hundred
     AMOUNT * 100 + REST
-    Needs:
-    REST is a part of a hundred
 
 def COUNT dozen REST
-    Body:
+        COUNT is a part of a hundred
+        REST is at most 11
     COUNT * 12 + REST
-    Needs:
-    COUNT is a part of a hundred
-    REST is at most 11
 
 def COUNT score REST
-    Body:
+        COUNT < 10
+        not (REST is at least 20)
     COUNT * 20 + REST
-    Needs:
-    COUNT < 10
-    not (REST is at least 20)
 
 def COUNT weeks REST
-    Body:
+        COUNT is at most 10
+        REST * 2 is less than 14
     COUNT * 7 + REST
-    Needs:
-    COUNT is at most 10
-    REST * 2 is less than 14
 
 the grouping that keeps within each limit
 -----------------------------------------
@@ -39,15 +31,15 @@ say 1 score 2 weeks 3
 
 a title of this file's own
 --------------------------
-statement Asks:
+statement Always:
     hook line LINE
-        LINE["title of"] is "needs"
+        LINE["title of"] is "proofs"
 
 def one half of AMOUNT
-    Body:
+        AMOUNT is at least 0
     AMOUNT / 2
-    Asks:
-    AMOUNT is at least 0
+    Always:
+    the result is at least 0
 
 say one half of 5
 debt is the length of "" - 4

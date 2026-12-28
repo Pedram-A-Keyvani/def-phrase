@@ -1,7 +1,10 @@
 KERNEL.md: GIVE, a word whose C gives one of its later places, worked out only then
 ===================================================================================
 
-machine[YES is worked out later, NO is worked out later, QUESTION decides] YES or else NO by QUESTION
+machine YES or else NO by QUESTION
+        YES is worked out later
+        NO is worked out later
+        QUESTION decides
     given value, value, bool gives YES or NO
         if (QUESTION) GIVE(YES); else GIVE(NO);
 

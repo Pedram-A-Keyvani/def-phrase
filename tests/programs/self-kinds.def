@@ -12,15 +12,11 @@ self["r"]["digits"] is "007"
 self["r"]["none"] is ""
 
 def rate NAME
-    Phrase:
-    NAME is taken as written
-    Body:
+        NAME is taken as written
     self["r"][NAME]
 
 def AMOUNT times rate NAME
-    Phrase:
-    NAME is taken as written
-    Body:
+        NAME is taken as written
     AMOUNT * self["r"][NAME]
 
 say 3 times rate many

@@ -29,7 +29,7 @@ typedef struct Proving {
 } Proving;
 Proving *now_proving(void);
 bool usable(Word *word);
-const List *promises(Word *word), *needs_asked(Word *word); /* of Word: a question for each line under `Proofs:`, and `Needs:` */
+const List *promises(Word *word), *needs_asked(Word *word); /* of Word: a question for each line under `Proofs:`, and each need */
 Word *promise_read(Program *program, Word *asked);
 void prove_all(const Types *types);
 char *report_proofs(Program *program, size_t *left);

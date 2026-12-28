@@ -168,7 +168,7 @@ int rule_place(const Word *word) {
     while (!(later >> n & 1)) n++;
     return n;
 }
-/* what the line ASKED under a `Needs:` or `Proofs:` says, and WHEN, or NULL */
+/* what the line ASKED, a need or under `Proofs:`, says, and WHEN, or NULL */
 const Node *said_by_line(Program *program, Word *asked, const Node **when) {
     const Node *line = one_line(promise_read(program, asked));
     *when = NULL;

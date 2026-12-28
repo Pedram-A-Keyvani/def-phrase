@@ -20,18 +20,14 @@ the entries are too: another name for a flag
 self["flags"]["next to"] is self["flags"]["naming"]
 
 def A0 shouted
-    Phrase:
-    next to
-    Body:
+        next to
     A0 "!"
 
 a modifier in def-phrase that keeps its own count in self, from one use to the next
 -----------------------------------------------------------------------------------
 self["counted"] is 0
 def counted A0
-    Phrase:
-    A0 is taken as written
-    Body:
+        A0 is taken as written
     self["counted"] is self["counted"] + 1
 
 counted def first thing
@@ -40,9 +36,7 @@ counted def second thing
     2
 
 def A0 A1 so far
-    Phrase:
-    A1 is taken as written
-    Body:
+        A1 is taken as written
     self["counted"] + A0
 
 x is 1

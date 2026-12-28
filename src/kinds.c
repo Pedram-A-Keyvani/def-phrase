@@ -171,25 +171,24 @@ static void read_one(Program *program, Word *word, Body *body) {
     if (!read && hook.lines->length) no_reader(hook.lines->at[0]);
     if (read) read(&hook), body->lines = hook.read; /* no lines need no reader */
     body->last = node_count();
-    if (word && word->promise_of) { /* a line under `Needs:` or `Proofs:` */
-        Part part = PROOFS;
-        for (size_t n = 0; n < word->promise_of->needed.length; n++) if (word->promise_of->needed.at[n] == word) part = NEEDS;
-        const char *title = title_of(program, part);
+    if (word && word->promise_of) { /* a need, or a line under `Proofs:` */
+        const char *there = form("a line under `%s`", title_of(program));
+        for (size_t n = 0; n < word->promise_of->needed.length; n++) if (word->promise_of->needed.at[n] == word) there = "a line further in than the body is no line of it: it is a flag, or";
         const Statement *s = body->lines.length == 1 ? body->lines.at[0] : NULL;
         const Node *node = s && !s->question && !s->block.length ? s->node : NULL;
         const Line *proof = word->line->below.at[0];
-        if (node && node->what == CALL && node->naming) fail(proof, "`%s` gives a name a value, and a line under `%s` asks something of the places, as `REST is less than 100` does", proof->text, title);
-        if (!node || (node->what != CALL && node->what != VARIABLE)) fail(proof, "a line under `%s` asks something of the places, as `REST is less than 100` does", title);
+        if (node && node->what == CALL && node->naming) fail(proof, "`%s` gives a name a value, and %s asks something of the places, as `REST is less than 100` does", proof->text, there);
+        if (!node || (node->what != CALL && node->what != VARIABLE)) fail(proof, "%s asks something of the places, as `REST is less than 100` does", there);
         Kinds given = 0;
         for (size_t v = 0; node->what == CALL && node->word->does == CCODE && v < node->word->versions.length; v++) {
             const Version *version = node->word->versions.at[v];
             given |= version->gives && !version->gives_places ? gives(version) : BOOL;
         }
-        if (given && !(given & BOOL)) fail(proof, "a line under `%s` asks something of the places, as `REST is less than 100` does: this is not a question", title);
+        if (given && !(given & BOOL)) fail(proof, "%s asks something of the places, as `REST is less than 100` does: this is not a question", there);
     }
     const Line *where = word ? word->line : NULL;
     const Word *result = result_in(&body->lines, &where);
-    if (result && !(word && word->promise_of)) fail(where, "`%s` is what a def gives, so it is said only under its `%s`", phrase_text(result, 0), title_of(program, PROOFS));
+    if (result && !(word && word->promise_of)) fail(where, "`%s` is what a def gives, so it is said only under its `%s`", phrase_text(result, 0), title_of(program));
     if (result) {
         if (word->takes == 8) fail(where, "a def with 8 places promises nothing of `%s`", phrase_text(result, 0));
         result_placed(((Statement *)body->lines.at[0])->node, word->takes);

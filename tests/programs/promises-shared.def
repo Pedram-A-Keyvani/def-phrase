@@ -4,9 +4,8 @@ A question asked of a shared name says nothing after a word that sets it.
 shared level is 5
 
 def f N
+        N is less than 100
     N + 0
-    Needs:
-    N is less than 100
 
 def grow
     level is 500

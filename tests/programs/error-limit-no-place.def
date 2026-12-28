@@ -2,9 +2,8 @@ an error: limit no place
 ========================
 
 def AMOUNT pounds REST
+        PENCE is less than 100
     AMOUNT * 100 + REST
-    Needs:
-    PENCE is less than 100
 
 say 2 pounds 3
 

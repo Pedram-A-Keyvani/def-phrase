@@ -33,6 +33,7 @@ struct Line {
     struct Source *also;   /* a line a hook wrote may use the entries of the hook's file too */
     struct Source *words_of; /* a line a language's `hook body` wrote sees the words of the language's file too */
     const char *taken_apart; /* a name, for a line that is one, read as its letters and signs: `x²` as `x` and `²` */
+    size_t about;          /* how many of `below` come first, further in than the rest: what is said of the word (see parts_of) */
     bool left_out;         /* the header of a phrase without a place that may be left out (`WORD["left out"]`) */
 };
 /* The lines under `line`, for the start or the end of what runs while compiling, in files that use
@@ -119,7 +120,8 @@ typedef struct Word {
     List changed; /* of char: the places of a def that are the caller's names, which its lines set (`WORD["is changed"]`) */
     const char *decides;
     List proofs; /* of Line: the lines under `Proofs:`, what always holds, for the language that reads the body */
-    List needs;  /* the same under `Needs:`: what whoever uses the word shows */
+    List needs;  /* the same over its body: what whoever uses the word shows */
+    List flags;  /* of Line: what else is said there of the word and its places */
     List promises, needed;    /* of Word: the question each of them asks, made when it is needed (proofs.c) */
     struct Proving *proving;  /* how far that is (inside.h) */
     unsigned changes;         /* a bit for each place whose list or table its lines change, and whether that is known (follows.c) */
@@ -185,8 +187,8 @@ typedef struct { Tokens words; const char *write, *because; struct Source *home;
 /* an entry, as declared: `starts`, the words a line of it starts with; `reads_lines`, a language with
  * `hook lines`; for a statement, how it is written (`words`, and its names in capitals) and the facts
  * its hook in def-phrase sets: `facts` holds a fact, then its value, as the hook wrote them. A fact
- * the kernel does not know is for the language that reads the line. `part`, of a title: what its lines are, else -1; `says_literal`: a flag that says a word in capitals is part of the phrase. */
-typedef struct { const char *kind, *name; struct Source *home; const char *starts; bool reads_lines; Tokens words; const char *names[8]; List facts; int part; bool says_literal; } Declared;
+ * the kernel does not know is for the language that reads the line. `title`: it is the title of the proofs; `says_literal`: a flag that says a word in capitals is part of the phrase. */
+typedef struct { const char *kind, *name; struct Source *home; const char *starts; bool reads_lines; Tokens words; const char *names[8]; List facts; bool title, says_literal; } Declared;
 /* a name that words share while the app runs: one C variable */
 typedef struct { const char *name; struct Source *home; unsigned kinds; int number; bool set_by_words; const Line *fixed; /* the one line that sets it, as written, or NULL when any may */ } Global;
 Program *load(const char *file, const char *app);
@@ -259,7 +261,7 @@ struct Node {
     List block;    /* of Statement: what runs for each item, or when a question is true */
     int from, to;  /* the tokens of the line it was read from */
     bool last;     /* a name read for the last time: what takes its value over gets it, uncopied */
-    unsigned shown, unshown; /* a bit for each line under `Needs:` of WORD: proven here, on every way or on none; the rest are asked while running */
+    unsigned shown, unshown; /* a bit for each need of WORD: proven here, on every way or on none; the rest are asked while running */
 };
 typedef struct { Line *line; Node *node; bool question; List block; } Statement;
 Node *line_before(const Statement *s); /* what a question asks about, when it is the line before it (`it did not work?`), or NULL */
@@ -364,10 +366,9 @@ const char *cache_folder(void);
 char *contents(const char *path);
 List comment_over(const char *path, int number); /* source.c: the lines of the comment over a line of a file */
 bool comment_under(const char *path, int number); /* source.c: whether a comment is indented under a line of a file */
-typedef enum { PHRASE, BODY, NEEDS, PROOFS, PARTS } Part; /* the parts of a word: its flags, its lines, and what always holds */
-bool is_title(const char *text); /* a word with a capital, and a colon: `Body:`. Which ones there are, a library declares (a statement with `LINE["title of"]`) */
+bool is_title(const char *text); /* a word with a capital, and a colon: `Proofs:`, which a library declares (a statement with `LINE["title of"]`) */
 const char *literal_flag(const Program *program, const Line *line, const char *name);
-const char *title_of(const Program *program, Part part); /* the title over the lines of that part */
+const char *title_of(const Program *program); /* the title over what always holds of a word: `Proofs:` */
 bool comment_after(const char *path, int number); /* and whether one comes right after it */
 const char *more_uses(const char *file, int number, const char *said); /* source.c: the other resources a file needs */ /* hooks.c: a file's text, "" when it cannot be read */
 #endif

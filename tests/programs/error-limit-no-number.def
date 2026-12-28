@@ -2,9 +2,8 @@ an error: limit no number
 =========================
 
 def AMOUNT pounds REST
+        REST is less than many
     AMOUNT * 100 + REST
-    Needs:
-    REST is less than many
 
 say 2 pounds 3
 

@@ -1,11 +1,12 @@
-a word named in brackets, with no phrase after them
-===================================================
+a line over the body that is no flag, and that no phrase says
+=============================================================
 
 def total
-    Phrase:
-    total
-    Body:
+        totl
     16
+
+say total
 
 resources
     lib/language
+    lib/console

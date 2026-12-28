@@ -1,8 +1,10 @@
-machine[c calls it twice] twice NUMBER
+machine twice NUMBER
+        c calls it twice
     given int, gives int
         return NUMBER * 2;
 
-machine[c calls it halved] NUMBER halved
+machine NUMBER halved
+        c calls it halved
     given int, gives float
         return NUMBER / 2.0;
     given float, gives float

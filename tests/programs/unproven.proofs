@@ -5,7 +5,7 @@ line 12: kept A
 line 18: wins A
     line 21: `the result` is not proven: it can give `A > 5`, and nothing proven shows `A > 5`
 line 23: loses A
-    line 26: `not (loses A)` is not proven: nothing proven shows it; what whoever uses the def has to show goes under `Needs:`
+    line 26: `not (loses A)` is not proven: nothing proven shows it; what whoever uses the def has to show goes over the body, further in than it
 line 28: tried A
     line 35: `the result is at least 0` is not proven: it can give `total`, and nothing proven shows `total is at least 0`
 line 37: early A

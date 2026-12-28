@@ -19,15 +19,11 @@ statement foreach
 describe A0 plus A1
     A0 + A1
 describe A0 minus A1
-    Phrase:
-    alongside
-    Body:
+        alongside
     A0 - A1
 
 describe pick V A0
-    Phrase:
-    foreach V of first last
-    Body:
+        foreach V of first last
     the V item of A0
 
 say 5 plus 3

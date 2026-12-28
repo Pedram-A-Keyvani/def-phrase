@@ -22,27 +22,22 @@ The examples use a library called `lib` for everyday words such as `say`, `+` an
 |---|---|
 | `resources` | the files whose words and entries this file can use, a line each under it (see [Resources](#resources)) |
 | `language` | a way to start a word, like `def` or `machine` |
-| `statement` | a line with a meaning of its own, which is not a call of a word: about the line (see [statement](#statement)), or about the word it is written in, like `ITEM is changed` under `Phrase:` (a [flag](#flag)) |
+| `statement` | a line with a meaning of its own, which is not a call of a word: about the line (see [statement](#statement)), or about the word it is written in, like `ITEM is changed` over its body (a [flag](#flag)) |
 | `mistake` | a line that is often written wrong, and the message for it |
 
-A body that a language reads, as `def` does, may have up to four parts, each under its title. A library declares the
-titles, and their order is the order it declares them in. These are `lib/language`'s:
+A word has up to three parts, in this order, whichever language reads its body:
 
-| Title | Under it |
-|---|---|
-| `Phrase:` | the flags, one on a line |
-| `Body:` | the lines of the body; the title is needed only after `Phrase:` |
-| `Needs:` | what whoever uses the word shows first, a question on each line (`word->needs`) |
-| `Proofs:` | what always holds once the word ends, a question on each line (`word->proofs`) |
+| Part | Where | What |
+|---|---|---|
+| what is said of it | right under its line, further in than the body | a line for each thing: a [flag](#flag), or a question that whoever uses the word shows first, a need (`word->flags`, `word->needs`) |
+| its body | under that | the lines its language reads |
+| its proofs | last, under a title | what always holds once the word ends, a question on each line (`word->proofs`) |
 
 ```
 def AMOUNT pounds REST
-    Phrase:
-    REST is 0 when left out
-    Body:
+        REST is 0 when left out
+        REST is less than 100
     AMOUNT * 100 + REST
-    Needs:
-    REST is less than 100
 
 say 2 pounds
 
@@ -55,19 +50,22 @@ resources
 
 Output: `200`
 
-A title is a [statement](#statement) of one word and a colon. Its fact `title of` says what its lines are: `"flags"`,
-`"body"`, `"needs"` or `"proofs"`.
+A line over the body is a flag when a statement the file sees is written so, and else a need. One that is a flag and could ask a
+question too is an error, so neither is chosen for you.
+
+The title is a [statement](#statement) of one word and a colon, which `lib/language` declares as `Proofs:`. A library can
+declare its own, whose fact `title of` is `"proofs"`:
 
 ```
-statement Rules:
+statement Always:
     hook line LINE
-        LINE["title of"] is "needs"
+        LINE["title of"] is "proofs"
 
 def half AMOUNT
-    Body:
+        AMOUNT is at least 0
     AMOUNT / 2
-    Rules:
-    AMOUNT is at least 0
+    Always:
+    the result is at least 0
 
 say half 6
 
@@ -80,7 +78,7 @@ resources
 
 Output: `3`
 
-A line under either title is read as a line of the body is, and may use any phrase. `the result` (a word with
+A need or a proof is read as a line of the body is, and may use any phrase. `the result` (a word with
 [`WORD["is the result"]`](#wordis-the-result)) is what the word gives.
 
 The compiler shows each line from what is known before it, with no fixed list of phrases:
@@ -301,7 +299,7 @@ whole number to give, with no check of its kind.
 
 ### flag
 
-A flag is a statement with `hook define`: it says something of a word. It goes under `Phrase:`, or for a word in C in `[...]` after the language: `machine[keep KM]`. Here `keep` adds to `WORD["literal"]`, so `KM`
+A flag is a statement with `hook define`: it says something of a word. It goes right under the word's line, further in than the body. Here `keep` adds to `WORD["literal"]`, so `KM`
 is part of the phrase, not a place:
 
 ```
@@ -310,9 +308,7 @@ statement keep NAMES
         add "NAMES" to WORD["literal"]
 
 def AMOUNT KM in meters
-    Phrase:
-    keep KM
-    Body:
+        keep KM
     AMOUNT * 1000
 
 say 5 KM in meters
@@ -464,10 +460,11 @@ Who reads the word's body. VALUE is one of:
 #### `WORD["indented"]`
 
 Names of places, added with `add "NAMES" to WORD["indented"]`. An indented place takes the lines
-indented under the line, and the word's C puts them where they run. The library's flag `[BODY is under it]` sets it:
+indented under the line, and the word's C puts them where they run. The library's flag `BODY is under it` sets it:
 
 ```
-machine[BODY is under it] do COUNT times BODY
+machine do COUNT times BODY
+        BODY is under it
     given int
         for (int64_t again = 0; again < COUNT; again++) BODY
 
@@ -485,7 +482,10 @@ With two indented places, the second is in the middle of the phrase. The line en
 first one begins, and the rest of the phrase is the line after its lines, at the same indent:
 
 ```
-machine[THEN is under it, ELSE is under it, QUESTION decides] check QUESTION THEN else ELSE
+machine check QUESTION THEN else ELSE
+        THEN is under it
+        ELSE is under it
+        QUESTION decides
     given bool
         if (QUESTION) THEN else ELSE
 
@@ -506,10 +506,12 @@ Output: `bigger`. `THEN` is the lines under `check 2 > 1`, and `ELSE` the lines 
 
 Names of places, added with `add "NAMES" to WORD["later"]`. A place is normally worked out once,
 before the word runs. A later place is worked out where the word's C uses it, as often as the C
-says. An indented place is always later. The library's flag `[QUESTION is worked out later]` sets it:
+says. An indented place is always later. The library's flag `QUESTION is worked out later` sets it:
 
 ```
-machine[BODY is under it, QUESTION is worked out later] as long as QUESTION BODY
+machine as long as QUESTION BODY
+        BODY is under it
+        QUESTION is worked out later
     given bool
         while (QUESTION) BODY
 
@@ -544,7 +546,7 @@ The name of a place, set with `WORD["decides"] is "NAME"`. The word runs only on
 places, and this place decides which: the first when it is true, the second when it is false. When
 its answer is known while compiling, only that place is written, and the question is not. Every
 kind is taken in it: a value that is not `true` or `false` counts as true unless it is nothing,
-`false`, 0 or empty. See `check` under [`WORD["indented"]`](#wordindented); the library's flag `[QUESTION decides]` sets it.
+`false`, 0 or empty. See `check` under [`WORD["indented"]`](#wordindented); the library's flag `QUESTION decides` sets it.
 
 #### `WORD["ends"]`
 
@@ -552,7 +554,9 @@ kind is taken in it: a value that is not `true` or `false` counts as true unless
 value of a later place. This is how a word gives its value before its last line:
 
 ```
-machine[VALUE is worked out later, ends the word] stop with VALUE
+machine stop with VALUE
+        VALUE is worked out later
+        ends the word
     given value
         END(VALUE);
 
@@ -574,7 +578,7 @@ resources
 
 Output: `none`, `one`, then `many`. The kinds of `VALUE` are kinds that `size of` gives. Such a word
 is used only in a word, and only as a step: a line of its own, or a place given `nothing`, like
-`STEP` in `STEP when QUESTION`. The library's flag `[ends the word]` sets it.
+`STEP` in `STEP when QUESTION`. The library's flag `ends the word` sets it.
 
 A line that surely ends the word ends its lines there: `stop with N when N is a whole number`, in
 the word made for a whole number, where the compiler answers the question from the kinds. The
@@ -592,18 +596,18 @@ is still called by that name.
 #### `WORD["stops"]`
 
 `true` or `false`. With `true`, the word never comes back, so what is proven of a line after it holds only where the word was
-not come to. The library's flag `[never goes on]` sets it, for `give up because MESSAGE`.
+not come to. The library's flag `never goes on` sets it, for `give up because MESSAGE`.
 
 #### `WORD["outside"]`
 
 `true` or `false`. With `true`, what the word gives or changes is outside the program: a file, the clock, what a
 person types. The compiler keeps what lines said while compiling and does not run them again while nothing they
-are made of changed. Lines that run such a word run again each time. The library's flag `[can differ each time]` sets it.
+are made of changed. Lines that run such a word run again each time. The library's flag `can differ each time` sets it.
 
 #### `WORD["is the result"]`
 
 `true` or `false`. With `true`, the word is what the def around it gives, for the lines under that def's `Proofs:`. It is said
-nowhere else, and its C never runs. The library's flag `[is what a def gives]` sets it, for `the result`.
+nowhere else, and its C never runs. The library's flag `is what a def gives` sets it, for `the result`.
 
 #### `WORD["has its name"]`
 
@@ -624,9 +628,7 @@ sets it:
 
 ```
 def ITEM exceeds STEP
-    Phrase:
-    ITEM is changed
-    Body:
+        ITEM is changed
     ITEM is ITEM + STEP
 
 x is 5
@@ -673,9 +675,7 @@ A text, `"NAME is VALUE"`. A line may say the phrase without NAME, and NAME is V
 
 ```
 def AMOUNT pounds REST
-    Phrase:
-    REST is 0 when left out
-    Body:
+        REST is 0 when left out
     AMOUNT * 100 + REST
 
 say 2 pounds
@@ -698,9 +698,7 @@ that item in the phrase and the body. Several names take several words from each
 
 ```
 def AMOUNT UNIT in meters
-    Phrase:
-    for each UNIT SIZE in [km 1000, cm 0.01]
-    Body:
+        for each UNIT SIZE in [km 1000, cm 0.01]
     AMOUNT * SIZE
 
 say 5 km in meters
@@ -722,10 +720,11 @@ and then `where`: `dl_letters(TEXT, where)`. The call goes to the same function 
 runs, so it costs nothing more. A word with one `given` line takes and gives its kinds in C, like
 `int64_t`; a word with several takes and gives values, `dl_value`, and picks its version as it does
 in a program. The word is a C function, with no indented, later or naming places and no `END`. The
-library's flag `[c calls it NAME]` sets it:
+library's flag `c calls it NAME` sets it:
 
 ```
-machine[c calls it twice] twice NUMBER
+machine twice NUMBER
+        c calls it twice
     given int, gives int
         return NUMBER * 2;
 
@@ -746,7 +745,7 @@ Output: `20`.
 
 The kernel does not know it, so it is kept with the word (`facts` of a `Word`, in a reader's C) for the language
 that reads the program's lines, which decides what it means, and refuses one it does not know either. The library's
-statement `[comes after rules]` sets such a fact on `otherwise RULE.`: `def`'s reader then sees that each rule over it ends
+statement `comes after rules` sets such a fact on `otherwise RULE.`: `def`'s reader then sees that each rule over it ends
 the word.
 
 ### A statement line's facts
@@ -758,7 +757,7 @@ These are set in a `hook line LINE` of a statement.
 | [`LINE["shared c"]`](#lineshared-c) | `true` | the lines under it are C the program's words share |
 | [`LINE["hook c"]`](#linehook-c) | `true` | the lines under it are C this file's hooks share |
 | [`LINE["runs first"]`, `LINE["runs last"]`](#lineruns-first-and-lineruns-last) | a name | the lines under it run before, or after, lines that run while compiling |
-| [`LINE["title of"]`](#linetitle-of) | `"flags"`, `"body"`, `"needs"` or `"proofs"` | the line is a title in the body of a word |
+| [`LINE["title of"]`](#linetitle-of) | `"proofs"` | the line is the title of what always holds of a word |
 | [any other `LINE["FACT"]`](#any-other-linefact) | anything | for the language that reads the program's lines |
 
 #### `LINE["shared c"]`
@@ -774,9 +773,8 @@ from the file's folder.
 
 #### `LINE["title of"]`
 
-What the lines under the title are: `"flags"`, what is said of the phrase; `"body"`; `"needs"`, what whoever uses the word shows
-first; or `"proofs"`, what always holds once it ends.
-The statement's name is one word with a capital, and a colon. See [The four words](#the-four-words).
+`"proofs"`: the lines under the line are what always holds of the word. The statement's name is one word with a capital, and a
+colon. See [The four words](#the-four-words).
 
 #### `LINE["runs first"]` and `LINE["runs last"]`
 
@@ -827,7 +825,10 @@ With `gives YES or NO` after the kinds of a `given` line, the word gives what th
 This word works out only one of two values:
 
 ```
-machine[YES is worked out later, NO is worked out later, QUESTION decides] YES or else NO by QUESTION
+machine YES or else NO by QUESTION
+        YES is worked out later
+        NO is worked out later
+        QUESTION decides
     given value, value, bool gives YES or NO
         if (QUESTION) GIVE(YES); else GIVE(NO);
 
@@ -849,7 +850,8 @@ Output: `working out b`, then `b`. `loud "a"` is never worked out.
 `TRY` is how a library lets a program go on after an error. The C below asks about a step:
 
 ```
-machine[STEP is worked out later] STEP it broke
+machine STEP it broke
+        STEP is worked out later
     given nothing, gives bool
         GIVE(!TRY(STEP));
 
@@ -882,7 +884,8 @@ them in any language, and its reader reads them like any other word.
 `ADD` makes a list one value at a time, each worked out where the C says:
 
 ```
-machine[MADE is worked out later] COUNT tries at MADE
+machine COUNT tries at MADE
+        MADE is worked out later
     given int, value, gives list
         for (int64_t n = 0; n < COUNT; n++) ADD(MADE);
 

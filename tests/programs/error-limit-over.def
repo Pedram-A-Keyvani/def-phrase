@@ -2,17 +2,13 @@ an error: limit over
 ====================
 
 def AMOUNT pounds REST
-    Phrase:
-    REST is 0 when left out
-    Body:
+        REST is 0 when left out
+        REST is less than 100
     AMOUNT * 100 + REST
-    Needs:
-    REST is less than 100
 
 def AMOUNT pence
+        AMOUNT is less than 100
     AMOUNT
-    Needs:
-    AMOUNT is less than 100
 
 say 2 pounds 300
 

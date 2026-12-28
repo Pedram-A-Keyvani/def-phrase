@@ -144,7 +144,7 @@ bool is_title(const char *text) {
     size_t small = *text >= 'A' && *text <= 'Z' ? strspn(text + 1, "abcdefghijklmnopqrstuvwxyz") : 0;
     return small && !strcmp(text + 1 + small, ":");
 }
-/* a comment goes up from its `---` to an empty line, or to a title: `Body:` over a comment is no part of it */
+/* a comment goes up from its `---` to an empty line, or to a title: `Proofs:` over a comment is no part of it */
 static Raw *raw_lines(const char *path, const char *text, size_t size, int *count) {
     Raw *raw = NULL;
     int length = 0, room = 0;
@@ -164,9 +164,11 @@ static Raw *raw_lines(const char *path, const char *text, size_t size, int *coun
         raw[length] = (Raw){copy(buffer, got), indent, false};
         char mark = indent < got ? marks_line(raw[length].text + indent) : 0;
         if (mark) {
-            Line at = {path, raw[length].text + indent, length + 1, indent, {0}, NULL, false, NULL, NULL, NULL, false};
+            Line at = {path, raw[length].text + indent, length + 1, indent, {0}, NULL, false, NULL, NULL, NULL, 0, false};
             int top = length;
             while (top && raw[top - 1].text[raw[top - 1].indent] && !(raw[top - 1].indent && is_title(raw[top - 1].text + raw[top - 1].indent)) && !raw[top - 1].comment && raw[top - 1].indent >= indent) raw[--top].comment = true;
+            if (top && raw[top - 1].text[raw[top - 1].indent] && !raw[top - 1].comment && raw[top - 1].indent < indent)
+                while (top < length && raw[top].indent > indent) raw[top++].comment = false; /* right under a header and further in: what is said of the word */
             if (top == length) fail(&at, "--- under nothing: write the comment on the lines over it");
             for (int i = 0; mark == '=' && i < top; i++)
                 if (raw[i].text[raw[i].indent] && !raw[i].comment)
@@ -187,12 +189,15 @@ static List read_lines(const char *path, const char *all, size_t length) {
     const char *margin[DEEPEST + 1];                 /* the indentation of the last line at each depth */
     int depth = 0, count;
     Raw *raw = raw_lines(path, all, length, &count);
+    Line *only_said = NULL; /* a word whose body is a comment, still to write, under what is said of it */
+    size_t said = 0;
     for (int n = 0; n < count; n++) {
         const char *text = raw[n].text;
         int indent = raw[n].indent;
+        if (raw[n].comment && indent && depth && first[1] && (size_t)indent < strlen(margin[1])) only_said = open[0], said = open[0]->below.length;
         if (!text[indent] || raw[n].comment) continue;
         Line *line = take(sizeof *line);
-        *line = (Line){path, text + indent, n + 1, indent, {0}, NULL, false, NULL, NULL, NULL, false};
+        *line = (Line){path, text + indent, n + 1, indent, {0}, NULL, false, NULL, NULL, NULL, 0, false};
         const char *mine = copy(text, indent);
         while (depth && !(strlen(margin[depth - 1]) < (size_t)indent && starts_with(mine, margin[depth - 1]))) depth--;
         bool hash = line->text[0] == '#' && strchr(" \t#", line->text[1]); /* `# ...`, a comment of another language */
@@ -201,12 +206,15 @@ static List read_lines(const char *path, const char *all, size_t length) {
                             : "a comment is plain lines with --- under them, or === under what the file is, with no `//`");
         if (depth == DEEPEST) fail(line, "indented too deeply");
         const char *theirs = first[depth] ? margin[depth] : "";
-        if (strcmp(mine, theirs) && (first[depth] || !depth)) {
+        if (depth == 1 && first[1] && !open[0]->about && strlen(mine) < strlen(theirs) && starts_with(theirs, mine))
+            open[0]->about = open[0]->below.length, first[1] = NULL; /* the lines so far are further in: they say something of the word */
+        else if (strcmp(mine, theirs) && (first[depth] || !depth)) {
             if (*theirs && !strchr(mine, '\t') != !strchr(theirs, '\t'))
                 fail(line, "this line is indented with %s, and line %d with %s: indent the lines under one line alike",
                      indented_with(mine), first[depth]->number, indented_with(theirs));
             fail(line, "this indentation matches no line above");
         }
+        if (!depth) { if (only_said && !only_said->about && only_said->below.length == said) only_said->about = said; only_said = NULL; }
         List *beside = depth ? &open[depth - 1]->below : &top;
         push(beside, line);
         if (!first[depth]) first[depth] = line;
@@ -214,6 +222,7 @@ static List read_lines(const char *path, const char *all, size_t length) {
         margin[depth] = mine;
         open[depth++] = line;
     }
+    if (only_said && !only_said->about && only_said->below.length == said) only_said->about = said;
     return top;
 }
 

@@ -9,9 +9,7 @@ language def alike
         WORD["has its name"] is self["last word"]["has its name"]
 
 def NAME becomes its name
-    Phrase:
-    NAME is set
-    Body:
+        NAME is set
     NAME
 def alike NAME shouted
     NAME "!"

@@ -1,7 +1,9 @@
-KERNEL.md: `[ends the word]`, a word whose C ends the word it is in
+KERNEL.md: `ends the word`, a word whose C ends the word it is in
 ==========================================================
 
-machine[VALUE is worked out later, ends the word] stop with VALUE
+machine stop with VALUE
+        VALUE is worked out later
+        ends the word
     given value
         END(VALUE);
 

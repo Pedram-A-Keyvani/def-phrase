@@ -15,22 +15,20 @@ def percent of PART in WHOLE
 a call of itself gives what its lines say
 -----------------------------------------
 def fib N
+        N is at least 0
     N when N is less than 2.
     (fib (N - 1)) + (fib (N - 2))
-    Needs:
-    N is at least 0
     Proofs:
     the result is at least 0
 
 what always holds around a loop
 -------------------------------
 def total up through N
+        N is at least 1
     total is 0
     for each number in numbers from 1 to N
         total is total + number
     total
-    Needs:
-    N is at least 1
     Proofs:
     total is at least 0
     the result is at least 0

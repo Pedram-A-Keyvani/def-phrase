@@ -4,14 +4,13 @@ a place other than the first has its name
 the variable named in NAME gets VALUE doubled
 ---------------------------------------------
 def put twice VALUE into NAME
-    Phrase:
-    NAME is set
-    Body:
+        NAME is set
     VALUE * 2
 
 the variable named in NAME gets VALUE, set by the C itself
 ----------------------------------------------------------
-machine[NAME is set] keep VALUE in NAME
+machine keep VALUE in NAME
+        NAME is set
     given value, value
         SET(NAME, VALUE);
 

@@ -2,23 +2,17 @@
 ==============================================================
 
 def VALUE as paragraph HTML
-    Phrase:
-    HTML is a word
-    Body:
+        HTML is a word
     "<p>" VALUE "</p>"
 
 def JSON from URL VALUE
-    Phrase:
-    JSON is a word
-    URL is a word
-    Body:
+        JSON is a word
+        URL is a word
     "read " VALUE
 
 def ID SIGN of NUMBER
-    Phrase:
-    ID is a word
-    for each SIGN in [>, <]
-    Body:
+        ID is a word
+        for each SIGN in [>, <]
     NUMBER SIGN 1
 
 say "hi" as paragraph HTML

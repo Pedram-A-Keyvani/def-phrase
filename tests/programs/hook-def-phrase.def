@@ -26,9 +26,7 @@ names what it gives, as the word before it does
 describe alongside NAME shouted
     NAME "!"
 describe NUMBER LOUDLY
-    Phrase:
-    shouted LOUDLY
-    Body:
+        shouted LOUDLY
     NUMBER * 10
 
 x is 0

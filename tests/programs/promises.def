@@ -1,32 +1,23 @@
-What a def needs under `Needs:` is shown where the def is used. Where it is not, it is asked while the program runs: a number
+What a def needs is shown where the def is used. Where it is not, it is asked while the program runs: a number
 over a limit stops the program at the line that used the def, and `it did not work?` catches it.
 ================================================================================================
 
 def AMOUNT pounds REST
-    Body:
+        REST is less than 100
     AMOUNT * 100 + REST
-    Needs:
-    REST is less than 100
 
 def items START up to END
-    Body:
+        START is at most END
     END - START + 1
-    Needs:
-    START is at most END
 
 def purse with COINS
-    Body:
+        COINS < 100
     5 pounds COINS
-    Needs:
-    COINS < 100
 
 def LEVEL is refilled by AMOUNT
-    Phrase:
-    LEVEL is changed
-    Body:
+        LEVEL is changed
+        LEVEL is at most 10
     LEVEL is LEVEL + AMOUNT
-    Needs:
-    LEVEL is at most 10
 
 def safely N
     "too many" when N is at least 100.

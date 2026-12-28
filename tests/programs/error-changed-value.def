@@ -2,9 +2,7 @@ a value given to a place that is changed
 ========================================
 
 def ITEM exceeds STEP
-    Phrase:
-    ITEM is changed
-    Body:
+        ITEM is changed
     ITEM is ITEM + STEP
 
 (1 + 2) exceeds 3

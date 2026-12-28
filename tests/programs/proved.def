@@ -2,10 +2,8 @@ What a def needs is not asked while running where it is shown.
 ==============================================================
 
 def AMOUNT pounds REST
-    Body:
+        REST is less than 100
     AMOUNT * 100 + REST
-    Needs:
-    REST is less than 100
 
 a number written
 ----------------
@@ -31,10 +29,8 @@ say (3 pounds x) if x < 100 otherwise 0
 what another def needs, and a rule above the line
 -------------------------------------------------
 def purse with COINS
-    Body:
+        COINS is less than 100
     5 pounds COINS
-    Needs:
-    COINS is less than 100
 
 def small N
     "too many" when N is at least 100.
@@ -47,10 +43,8 @@ say small 7
 the same question, about texts
 ------------------------------
 def shout WORD
-    Body:
+        WORD does not contain " "
     WORD with "e" replaced by "E"
-    Needs:
-    WORD does not contain " "
 
 def loudly WORD
     "one word" when WORD contains " ".

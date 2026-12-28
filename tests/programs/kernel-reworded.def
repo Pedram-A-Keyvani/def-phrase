@@ -5,9 +5,7 @@ self["units"] is a new table
 self["units"]["km"] is 1000
 
 def AMOUNT UNIT in meters
-    Phrase:
-    UNIT is taken as written
-    Body:
+        UNIT is taken as written
     AMOUNT * self["units"][UNIT]
 
 say 5 km in meters

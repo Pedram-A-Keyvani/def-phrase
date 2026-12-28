@@ -1,7 +1,8 @@
 ADD(PLACE): a list made one value at a time, each worked out again.
 ===================================================================
 
-machine[MADE is worked out later] COUNT tries at MADE
+machine COUNT tries at MADE
+        MADE is worked out later
     given int, value, gives list
         for (int64_t n = 0; n < COUNT; n++) ADD(MADE);
 

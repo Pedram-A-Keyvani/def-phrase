@@ -5,15 +5,11 @@ language["units"] is a new table
 language["units"]["km"] is 1000
 
 def AMOUNT UNIT in meters
-    Phrase:
-    UNIT is taken as written
-    Body:
+        UNIT is taken as written
     AMOUNT * language["units"][UNIT]
 
 def alongside DEFINITION
-    Phrase:
-    DEFINITION is taken as written
-    Body:
+        DEFINITION is taken as written
     DEFINITION["has its name"] is language["last word"]["has its name"]
 
 resources

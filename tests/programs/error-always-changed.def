@@ -4,9 +4,7 @@ Nor by a word that changes the name it is given.
 limit is always 17
 
 def COUNT exceeds STEP
-    Phrase:
-    COUNT is changed
-    Body:
+        COUNT is changed
     COUNT is COUNT + STEP
 
 limit exceeds 1

@@ -276,9 +276,7 @@ check plan-reads "reads" sh -c '{ printf "resources\n    lib/language\n    lib/c
 check plan-request "ask for height
 ask for weight" "$compiler" plan "i give two inputs, one is the height and the other one is the weight, and i want you to calculate the BMI and the numbers are in SI" finder
 check plan-new-word "def BMI of HEIGHT and WEIGHT
-    Phrase:
-    BMI is a word
-    Body:
+        BMI is a word
     describe how you want to calculate BMI
     --------------------------------------
 
@@ -309,7 +307,7 @@ not proven: 1
 a program is built when all of it is proven; \`def-phrase run finder/open.def\` runs it as it is" "$compiler" build finder/open.def finder/open
 check run-open "not proven: 1, as \`def-phrase proofs finder/open.def\` shows
 2" "$compiler" run finder/open.def
-sed 's|    N / M|&\n    Needs:\n    M > 0|' finder/open.def | sed 's|    lib/math|&\n    lib/comparison|' > finder/shut.def
+sed 's|^def half.*|&\n        M > 0|' finder/open.def | sed 's|    lib/math|&\n    lib/comparison|' > finder/shut.def
 check build-shut "2" sh -c '"$0" build finder/shut.def finder/shut && finder/shut' "$compiler"
 # `def-phrase describe LINE`: a draft of the comment over a def, a line for each of its lines; a sign is
 # said as its comment says it, the lines under one indented under it, and the last says what it gives

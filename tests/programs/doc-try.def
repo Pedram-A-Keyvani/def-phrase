@@ -1,7 +1,8 @@
 KERNEL.md: TRY, a word that goes on after an error
 ==================================================
 
-machine[STEP is worked out later] STEP it broke
+machine STEP it broke
+        STEP is worked out later
     given nothing, gives bool
         GIVE(!TRY(STEP));
 

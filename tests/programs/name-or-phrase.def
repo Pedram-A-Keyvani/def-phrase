@@ -2,9 +2,7 @@ A name that a phrase reads too, `x²` where `x` is a name: `from` and `prefer` s
 ================================================================================================
 
 def bump ITEM
-    Phrase:
-    ITEM is changed
-    Body:
+        ITEM is changed
     ITEM is ITEM + 1
 
 def gap from A to B

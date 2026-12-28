@@ -5,9 +5,7 @@ def NUMBERβ
     NUMBER * 2
 
 def ITEM within TABLE
-    Phrase:
-    ITEM is taken as written
-    Body:
+        ITEM is taken as written
     TABLE[ITEM]
 
 A name for the whole file.
@@ -15,9 +13,7 @@ A name for the whole file.
 γβ is always 7
 
 def twice X
-    Phrase:
-    X is a word
-    Body:
+        X is a word
     φβ is 21
     φβ * 2
 

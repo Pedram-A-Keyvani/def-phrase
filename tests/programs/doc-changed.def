@@ -2,9 +2,7 @@ KERNEL.md: a def whose place is changed
 =======================================
 
 def ITEM exceeds STEP
-    Phrase:
-    ITEM is changed
-    Body:
+        ITEM is changed
     ITEM is ITEM + STEP
 
 x is 5

@@ -1,5 +1,5 @@
 /* A def proves the lines under its `Proofs:` once, for every value, before anything runs, and with proven phrases alone.
- * What it cannot show by itself it asks of whoever uses it, under `Needs:`. So a proof is a chain: each phrase in it has
+ * What it cannot show by itself it asks of whoever uses it, as a need. So a proof is a chain: each phrase in it has
  * its own proof, down to the words in C, whose lines are taken as they are. This file goes through the lines of each def,
  * and of the program, as they would run, and asks at each what follows from what is known there (follows.c). */
 #include "inside.h"
@@ -485,7 +485,7 @@ static const char *not_proven(Word *word, Word *line, const List *ways) {
         so.when = on, know(&facts, so);
     }
     if (when) know(&facts, plain_known(when, true));
-    return shown_here(plain_known(said, true), &facts) ? NULL : form("nothing proven shows it; what whoever uses the def has to show goes under `%s`", title_of(now.program, NEEDS));
+    return shown_here(plain_known(said, true), &facts) ? NULL : form("nothing proven shows it; what whoever uses the def has to show goes over the body, further in than it");
 }
 static bool prove(Word *word) {
     if (!word->proving) word->proving = take(sizeof *word->proving);

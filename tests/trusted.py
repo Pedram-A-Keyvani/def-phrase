@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """trusted.py [DIR]: try the lines that proofs take on trust.
 
-What a word written in C says of itself under `Needs:` and `Proofs:` is proven by nobody, and every proof rests on it. So
+What a word written in C needs and says of itself under `Proofs:` is proven by nobody, and every proof rests on it. So
 each such line in the library DIR (def-phrase-lib, beside def-phrase, when left out) is asked here of odd values: those
 where whole numbers and fractions meet, and where either runs out. A line of a word with lines under it (`for each`) holds
 in those lines: it is counted, and not asked.
@@ -12,6 +12,9 @@ here = os.path.dirname(os.path.abspath(__file__))
 library = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', '..', 'def-phrase-lib'))
 ODD = '0, -1, 1, 2, 3, 0.1, 0.3, -0.5, TINY, 9007199254740992, 9007199254740993, 9007199254740992.5, -9007199254740993, 9223372036854775807'.replace('TINY', '0.' + '0' * 200 + '1')
 FEW = '-2, 0, 1, 3'
+# what is said of a word that is no question: a flag, as the library writes it (`ⁿ is N` has a sign, not a word)
+flags = [re.escape(said).replace('SIGN', r'\W+') for said in re.findall(r'^statement (.*)$', open(os.path.join(library, 'language', 'flags.def'), encoding='utf-8').read(), re.M)]
+FLAG = re.compile('|'.join(re.sub(r'\b[A-Z]{2,}\b', '.+', said) for said in flags))
 
 
 def words(path):
@@ -21,11 +24,14 @@ def words(path):
         if line and not line.startswith(' '):
             if header and proofs:
                 yield header, needs, proofs
-            header = re.sub(r'^machine(\[.*?\])? ', '', line) if re.match(r'machine\b', line) else None
-            part, needs, proofs = None, [], []
-        elif line.strip() in ('Needs:', 'Proofs:') and re.match(r' {4}\S', line):
-            part = needs if line.strip() == 'Needs:' else proofs
-        elif part is not None and line.strip():
+            header = line[len('machine '):] if line.startswith('machine ') else None
+            needs, proofs = [], []
+            part = needs
+        elif line == '    Proofs:':
+            part = proofs
+        elif re.match(r' {4}\S', line) and part is not proofs:
+            part = None # the C, after what is said of the word
+        elif part is not None and line.strip() and not FLAG.fullmatch(line.strip()):
             part.append(line.strip())
 
 

@@ -2,7 +2,6 @@ an error: a line under Proofs: that is no question
 ==================================================
 
 def AMOUNT pounds REST
-    Body:
     AMOUNT * 100 + REST
     Proofs:
     REST + 100

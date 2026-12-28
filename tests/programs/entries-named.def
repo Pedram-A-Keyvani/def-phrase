@@ -7,9 +7,7 @@ statement twice NAME
         push(&self->replace, one);
 
 def N times A0
-    Phrase:
-    twice N
-    Body:
+        twice N
     N * A0
 
 say 2 times 5

@@ -2,41 +2,29 @@ places of a def that are the names given there
 ==============================================
 
 def ITEM exceeds STEP
-    Phrase:
-    ITEM is changed
-    Body:
+        ITEM is changed
     ITEM is ITEM + STEP
 
 def write N into OUT
-    Phrase:
-    OUT is changed
-    Body:
+        OUT is changed
     add N to the end of OUT
     N > 0?
         write (N - 1) into OUT
 
 def twice ITEM
-    Phrase:
-    ITEM is changed
-    Body:
+        ITEM is changed
     ITEM exceeds ITEM
 
 def grow OUT with PIECE
-    Phrase:
-    OUT is changed
-    Body:
+        OUT is changed
     add PIECE to the end of OUT
 
 def reset OUT
-    Phrase:
-    OUT is changed
-    Body:
+        OUT is changed
     OUT is [1, 2]
 
 def bump N
-    Phrase:
-    N is changed
-    Body:
+        N is changed
     N exceeds 1
     N
 

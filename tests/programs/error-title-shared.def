@@ -1,8 +1,6 @@
 def twice NUMBER
 def double NUMBER
-    Phrase:
-    NUMBER is 1 when left out
-    Body:
+        NUMBER is 1 when left out
     NUMBER * 2
 
 say twice 2

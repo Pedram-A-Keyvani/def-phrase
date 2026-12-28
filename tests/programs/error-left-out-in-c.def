@@ -1,7 +1,8 @@
 an error: left out in c
 =======================
 
-machine[B is 0 when left out] A joined to B
+machine A joined to B
+        B is 0 when left out
     given int, int gives int
         return A + B;
 

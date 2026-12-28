@@ -66,8 +66,8 @@ for root, _, names in os.walk(package):
                 continue
             said = result.group(1)
             at = next((i for i in range(n, len(lines)) if re.match(r'(def|machine)\b', lines[i])), len(lines))
-            top = lines[at:at + 1] + list(itertools.takewhile(lambda l: l.startswith(('    ', 'def ')) and l.strip() != 'Body:', lines[at + 1:]))
-            own = 'only in this chapter' in ' '.join(re.findall(r'^\w+\[(.*?)\]', ''.join(top[:1]))) or '    only in this chapter' in top
+            top = lines[at:at + 1] + list(itertools.takewhile(lambda l: l.startswith(('    ', 'def ')), lines[at + 1:]))
+            own = '        only in this chapter' in top
             where = (slashed(os.path.relpath(path, package)), n + 1)
             if said.startswith('error: '):
                 examples.append(where + (found.group(1), None, said[7:], own))

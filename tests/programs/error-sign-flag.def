@@ -1,7 +1,5 @@
 def power NUMBER
-    Phrase:
-    ⁿ is N
-    Body:
+        ⁿ is N
     NUMBER
 
 say power 2

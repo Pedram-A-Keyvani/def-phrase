@@ -1,7 +1,9 @@
-KERNEL.md: `[QUESTION is worked out later]`, a place worked out each time the C asks
+KERNEL.md: `QUESTION is worked out later`, a place worked out each time the C asks
 ======================================================================
 
-machine[BODY is under it, QUESTION is worked out later] as long as QUESTION BODY
+machine as long as QUESTION BODY
+        BODY is under it
+        QUESTION is worked out later
     given bool
         while (QUESTION) BODY
 

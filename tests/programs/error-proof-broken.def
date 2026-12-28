@@ -2,10 +2,8 @@ an error: a need not met while the program runs
 =================================================
 
 def AMOUNT pounds REST
-    Body:
+        REST is less than 100
     AMOUNT * 100 + REST
-    Needs:
-    REST is less than 100
 
 x is 300
 say 2 pounds x

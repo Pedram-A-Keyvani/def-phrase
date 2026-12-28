@@ -2,9 +2,7 @@ trip passes on its mile, not the km it borrowed.
 ================================================
 
 def UNIT long
-    Phrase:
-    UNIT is taken as written
-    Body:
+        UNIT is taken as written
     self["units"][UNIT]
 
 say mile long

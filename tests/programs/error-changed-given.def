@@ -2,9 +2,7 @@ a place given on to a def that changes it
 =========================================
 
 def ITEM exceeds STEP
-    Phrase:
-    ITEM is changed
-    Body:
+        ITEM is changed
     ITEM is ITEM + STEP
 
 def bump N

@@ -321,7 +321,7 @@ static Value call(Writer *w, Word *word, Value *values, Kinds result, const char
     return out;
 }
 
-/* C that asks NEED, a line under `Needs:` of the word NODE calls, of VALUES, and stops here when it does not hold */
+/* C that asks NEED, a need of the word NODE calls, of VALUES, and stops here when it does not hold */
 static bool in_node(const Node *node, int n);
 static void ask(Writer *w, const Node *node, Word *need, const Value *given_to, const char *where) {
     const Word *word = node->word;
@@ -334,7 +334,7 @@ static void ask(Writer *w, const Node *node, Word *need, const Value *given_to, 
         if (changed_places(word) & 1u << n) values[n].name = form("v%d", node->at[n]->variable); /* the def is given where it is */
     }
     Kinds answer = called(w->types, need, given), other = line->what == CALL && rule_place(line->word) >= 0 ? NOTHING : 0; /* `NEED when QUESTION` */
-    if ((answer | other) != (BOOL | other)) fail(said, "a line under `%s` asks something of the places, as `REST is less than 100` does: this is not a question", title_of(w->program, NEEDS));
+    if ((answer | other) != (BOOL | other)) fail(said, "a line over the body is a flag, or asks something of the places, as `REST is less than 100` does: this is neither");
     Text names = {0}, are = {0};
     int count = 0;
     for (int n = 0; n < need->takes; n++) {
@@ -959,7 +959,7 @@ static void define(Writer *w, Instance *instance) {
         for (int n = 0; n < instance->word->takes; n++) {
             Statement *s = instance->body->lines.at[i];
             if (!(changed & 1u << n) && (node_sets(s->node, n) || sets(&s->block, n)))
-                fail(s->line, "a word cannot set what it was given: %s. To set the name it is given, write `%s is changed` under `%s`", instance->word->names[n], instance->word->names[n], title_of(w->program, PHRASE));
+                fail(s->line, "a word cannot set what it was given: %s. To set the name it is given, write `%s is changed` over the body, further in than it", instance->word->names[n], instance->word->names[n]);
         }
     for (int n = 0; n < instance->word->takes; n++)
         if (changed & 1u << n && !sets(&instance->body->lines, n)) fail(instance->word->line, "%s is changed, but no line sets it", instance->word->names[n]);

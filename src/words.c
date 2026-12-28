@@ -19,7 +19,8 @@ typedef struct {
     Slot *read, *lines, *done; /* a language: its reader, of a word's body and of a program's lines, and what runs after */
     Slot *command;             /* a language: the commands of `def-phrase` it knows, for a program it reads */
     const char *write, *because; /* a mistake: what is meant, and why */
-    int part;                /* a statement that is a title: what the lines under it are, a Part; else -1 */
+    bool title;              /* a statement that is the title of what always holds */
+    bool says_sign;          /* a flag that says a sign is a place: only a sign is written there */
     Source *home;            /* the file that declared it: it reaches that file and those that use it */
 } Entry;
 typedef struct { Program *program; List loaded; List entries, pending; Word *last; /* the word defined last */ const char *app, *app_folder; } Loading;
@@ -297,7 +298,6 @@ static void names_of(Entry *entry, const Line *line) {
         }
 }
 static bool mentioned(const List *lines, const char *name);
-static const char *const PART_LINES[PARTS] = {"flags", "body", "needs", "proofs"};
 /* a statement says something of its line (`hook line`), or of the word it is written in (`hook define`): that one is a flag */
 static const char *statement_kind(const Line *line) {
     bool of_line = false, of_word = false;
@@ -312,7 +312,7 @@ static const char *statement_kind(const Line *line) {
 static void declare(Loading *loading, Line *line, const char *kind, const char *name) {
     if (!strcmp(kind, "statement")) kind = statement_kind(line);
     Entry *entry = take(sizeof *entry);
-    entry->kind = kind, entry->name = name, entry->part = -1;
+    entry->kind = kind, entry->name = name, entry->title = false;
     entry->home = line->source;
     Line named = *line;
     entry->words = tokens_of(&named, name); /* the name is how it is written, unless `words` says */
@@ -349,18 +349,19 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
         *mistake = (Mistake){entry->words, entry->write, entry->because, entry->home};
         push(&loading->program->mistakes, mistake);
     }
+    entry->says_sign = !strcmp(kind, "flag") && entry->define && entry->define->code && mentioned(&entry->define->code->below, "\"signs\"");
     List facts = facts_of(entry);
     for (size_t f = 0; f + 1 < facts.length; f += 2) {
         if (strcmp(facts.at[f], "title of")) continue;
-        for (int p = 0; p < PARTS; p++) if (!strcmp(facts.at[f + 1], PART_LINES[p])) entry->part = p;
-        if (entry->part < 0) fail(line, "a title is over the \"%s\", \"%s\", \"%s\" or \"%s\" of a word, not \"%s\"", PART_LINES[PHRASE], PART_LINES[BODY], PART_LINES[NEEDS], PART_LINES[PROOFS], (const char *)facts.at[f + 1]);
-        if (!is_title(name)) fail(line, "a title is one word with a capital, and a colon, as `Body:`");
+        if (strcmp(facts.at[f + 1], "proofs")) fail(line, "a title is over the \"proofs\" of a word, not \"%s\"", (const char *)facts.at[f + 1]);
+        entry->title = true;
+        if (!is_title(name)) fail(line, "a title is one word with a capital, and a colon, as `Proofs:`");
     }
     Declared *known = take(sizeof *known);
     Text starts = {0}; /* the words before the first name in capitals: `prefer` of `prefer FILES` */
     for (int t = 0; t < entry->words.length && !(is_argument(entry->words.at[t]) && entry->words.at[t].kind == WORD); t++)
         add(&starts, "%s%s", starts.length ? " " : "", entry->words.at[t].text);
-    *known = (Declared){kind, name, entry->home, strcmp(kind, "language") && starts.length ? starts.at : name, entry->lines != NULL, entry->words, {0}, facts, entry->part,
+    *known = (Declared){kind, name, entry->home, strcmp(kind, "language") && starts.length ? starts.at : name, entry->lines != NULL, entry->words, {0}, facts, entry->title,
                         !strcmp(kind, "flag") && entry->define && entry->define->code && mentioned(&entry->define->code->below, "\"literal\"")};
     memcpy(known->names, entry->arguments, sizeof known->names);
     push(&loading->program->declared, known);
@@ -410,80 +411,60 @@ static _Noreturn void unused(const Line *line, const Entry *entry) {
     fail(line, "cannot read this line without %s%s%s", needed, *more ? "; the file also needs " : "", more);
 }
 
-/* ---- the parts of a word whose body is lines a language reads, each under its title, in the order a library declares
- * them (`statement NAME`, whose hook sets `LINE["title of"]` to one of PART_LINES).
- * A body with no title over it is one */
-typedef struct { const Line *title[PARTS]; List lines[PARTS]; } Parts;
-const char *title_of(const Program *program, Part part) {
+/* ---- the parts of a word. The lines right under its header and further in than the rest say something of it: a flag, or a
+ * question, which whoever uses the word shows first. The rest is its body, and what always holds goes last, under the title
+ * a library declares for it (`statement NAME`, whose hook sets `LINE["title of"]` to "proofs") */
+typedef struct { List flags, needs, body, proofs; const Line *title; } Parts;
+const char *title_of(const Program *program) {
     for (size_t i = 0; i < program->declared.length; i++) {
         const Declared *entry = program->declared.at[i];
-        if (entry->part == (int)part) return entry->name;
+        if (entry->title) return entry->name;
     }
     return "";
 }
-/* the titles LINE may use, in their order */
-static List titles_at(const Loading *loading, const Line *line) {
-    List titles = {0};
+/* whether LINE is the title of the proofs, as a file that HEADER is in may write it */
+static bool titles(const Loading *loading, const Line *header, const Line *line) {
+    if (!is_title(line->text)) return false;
+    const char *there = NULL;
     for (size_t i = 0; i < loading->entries.length; i++) {
-        Entry *entry = loading->entries.at[i];
-        if (entry->part >= 0 && reaches(entry, line)) push(&titles, entry);
+        const Entry *entry = loading->entries.at[i];
+        if (!entry->title || !reaches(entry, header)) continue;
+        if (!strcmp(line->text, entry->name)) return true;
+        there = entry->name;
     }
-    return titles;
+    if (there) fail(line, "`%s` is no title: only `%s` is one, after the body. What is said of the phrase goes over the body, further in than it", line->text, there);
+    return false;
 }
-static const char *in_order(const List *titles) {
-    Text all = {0};
-    for (size_t t = 0; t < titles->length; t++)
-        add(&all, "%s`%s`", !t ? "" : t + 1 < titles->length ? ", " : " and ", ((const Entry *)titles->at[t])->name);
-    return form("the parts of a word are %s, in this order", all.at);
-}
-/* which of TITLES the line is, or -1 */
-static int which_title(const List *titles, const Line *line) {
-    size_t length = strlen(line->text);
-    if (!titles->length || length < 3 || line->text[length - 1] != ':') return -1;
-    bool title = is_title(line->text);
-    for (size_t t = 0; t < titles->length; t++) {
-        const char *name = ((const Entry *)titles->at[t])->name;
-        if (!strcmp(line->text, name)) return t;
-        title = title || !strcasecmp(line->text, name);
-    }
-    if (title) fail(line, "`%s` is no title: %s", line->text, in_order(titles));
-    return -1;
-}
-static Parts parts_of(const Loading *loading, const Line *header) {
+static Entry *written_by(Loading *loading, const Line *from, const char *kind, Line *line, Hook *hook);
+static Parts parts_of(Loading *loading, const Line *header, bool has_body, Hook *hook) {
     Parts parts = {0};
-    List titles = titles_at(loading, header);
-    int now = 0; /* lines with no title over them are the body */
-    for (size_t t = 0; t < titles.length; t++) if (((const Entry *)titles.at[t])->part == BODY) now = t;
-    int part = BODY;
+    size_t about = has_body ? header->about : header->below.length;
     for (size_t i = 0; i < header->below.length; i++) {
         Line *line = header->below.at[i];
-        int title = which_title(&titles, line);
-        if (title < 0) { push(&parts.lines[part], line); continue; }
-        const Entry *entry = titles.at[title];
-        if (line->below.length) fail(line->below.at[0], "the lines of `%s` go right under it, not further in", line->text);
-        if (parts.title[entry->part]) fail(line, "`%s` is here twice", line->text);
-        if (title < now && i) fail(line, "`%s` goes before `%s`: %s", line->text, ((const Entry *)titles.at[now])->name, in_order(&titles));
-        if (entry->part == BODY && parts.lines[BODY].length) fail(line, "`%s` goes over the first line of the body", line->text);
-        parts.title[entry->part] = line, now = title, part = entry->part;
+        if (i < about) {
+            if (line->below.length) fail(line->below.at[0], "what is said of a word is a line for each thing, with nothing under it");
+            if (!line->also) line->also = header->also;
+            bool flag = written_by(loading, line, "flag", line, hook);
+            Entry *hidden = flag ? NULL : written_by(loading, NULL, "flag", line, hook);
+            if (hidden) unused(line, hidden);
+            push(flag ? &parts.flags : &parts.needs, line);
+        } else if (titles(loading, header, line)) {
+            if (line->below.length) fail(line->below.at[0], "the lines of `%s` go right under it, not further in", line->text);
+            if (parts.title) fail(line, "`%s` is here twice", line->text);
+            if (!parts.body.length) fail(line, "the lines of the body go over `%s`", line->text);
+            parts.title = line;
+        } else push(parts.title ? &parts.proofs : &parts.body, line);
     }
-    for (int p = 0; p < PARTS; p++)
-        if (parts.title[p] && !parts.lines[p].length && !comment_after(parts.title[p]->file, parts.title[p]->number)) fail(parts.title[p], "`%s` has no lines under it", parts.title[p]->text);
-    if (header->below.length && !parts.title[BODY] && !parts.lines[BODY].length) {
-        const Line *flags = parts.title[PHRASE], *after = parts.title[NEEDS] ? parts.title[NEEDS] : parts.title[PROOFS];
-        if (flags) fail(flags, "after the lines of `%s`, `%s` goes over the lines of the body", flags->text, title_of(loading->program, BODY));
-        fail(after, "the lines of the body go over `%s`", after->text);
-    }
+    memset(hook->args, 0, sizeof hook->args);
+    if (parts.title && !parts.proofs.length) fail(parts.title, "`%s` has no lines under it", parts.title->text);
     return parts;
 }
-/* HEADER without the flag FLAG, and without the title over it when it was the only one */
-static Line *without_flag(const Line *header, const Line *flag, const Parts *parts) {
+/* HEADER without the flag FLAG */
+static Line *without_flag(const Line *header, const Line *flag) {
     Line *made = take(sizeof *made);
     *made = *header, made->below = (List){0};
-    bool others = parts->lines[PHRASE].length > 1;
-    for (size_t i = 0; i < header->below.length; i++) {
-        Line *line = header->below.at[i];
-        if (line != flag && (others || line != parts->title[PHRASE])) push(&made->below, line);
-    }
+    for (size_t i = 0; i < header->below.length; i++) if (header->below.at[i] != flag) push(&made->below, header->below.at[i]);
+    if (made->about) made->about--;
     return made;
 }
 static Entry *entry_of(Loading *loading, const Line *line, const char *kind, const char *text, const char **rest) {
@@ -527,6 +508,7 @@ static Entry *written_by(Loading *loading, const Line *from, const char *kind, L
         Entry *entry = loading->entries.at[i];
         const char *args[sizeof hook->args / sizeof *hook->args] = {0};
         if (strcmp(entry->kind, kind) || !reaches(entry, from) || !entry->words.length || !written_as(&entry->words, line, &tokens, args)) continue;
+        if (entry->says_sign && (isalnum((unsigned char)*line->text) || strchr("_(\"", *line->text))) continue; /* `REST is positive` is a question */
         int own = 0; /* the most words of its own: `NAMES is changed` before `SIGN is NAME` */
         for (int t = 0; t < entry->words.length; t++) own += !is_named(entry->words.at[t]);
         if (own > most) found = entry, most = own, memcpy(hook->args, args, sizeof args);
@@ -555,6 +537,31 @@ static void set_source(List *lines, Source *source) {
         Line *line = lines->at[i];
         line->source = source;
         set_source(&line->below, source);
+    }
+}
+
+/* A line over the body that is a flag, and a question of a word there is too, says two things: neither is chosen */
+static bool said_as(const Tokens *pattern, int p, const Tokens *tokens, int t) { /* each place takes one token, or a few in brackets */
+    int n;
+    if (p == pattern->length) return t == tokens->length;
+    if (t >= tokens->length) return false;
+    if (pattern->at[p].kind == STRING || !is_slot(pattern->at[p].text, &n)) return !strcmp(pattern->at[p].text, tokens->at[t].text) && said_as(pattern, p + 1, tokens, t + 1);
+    return (tokens->at[t].kind != WORD || is_argument(tokens->at[t])) && said_as(pattern, p + 1, tokens, t + 1);
+}
+static void one_meaning(const Program *program) {
+    for (size_t w = 0; w < program->words.length; w++) {
+        const Word *word = program->words.at[w];
+        for (size_t f = 0; f < word->flags.length; f++) {
+            Line *line = word->flags.at[f];
+            const Tokens tokens = tokens_of(line, line->text);
+            for (size_t o = 0; o < program->words.length; o++) {
+                const Word *other = program->words.at[o];
+                if (other == word || other->naming || !sees(line, other)) continue;
+                for (size_t k = 0; k < other->patterns.length; k++)
+                    if (said_as(other->patterns.at[k], 0, &tokens, 0))
+                        fail(line, "`%s` says two things here: it is a flag, and it asks `%s` of %s, line %d. Word that phrase another way", line->text, phrase_text(other, k), other->line->file, other->line->number);
+            }
+        }
     }
 }
 
@@ -747,9 +754,13 @@ static void all_used(const Loading *loading, const Word *word) {
     for (int n = 0, number; n < word->takes; n++) {
         const char *name = word->names[n];
         if (is_slot(name, &number) || word->written & 1u << n || n == word->naming - 1 || mentioned(&word->line->below, name) || said_by_sign(&word->line->below, name)) continue; /* a name that gets what it gives */
+        for (size_t i = 0; i < word->needs.length; i++) {
+            List alone = {0};
+            push(&alone, word->needs.at[i]);
+            if (mentioned(&alone, name)) fail(word->needs.at[i], "%s is an argument that only this line uses, and it is further in than the body, so it is no line of it: write it as far in as the rest", name);
+        }
         const char *flag = literal_flag(loading->program, word->line, name);
-        fail(word->line, "%s is an argument, but the body never uses it%s", name, !flag ? "" : word->reads != BODY_WORDS ? form(". If it is part of the phrase, write `[%s]` before it", flag)
-                                                                                         : form(". If it is part of the phrase, write `%s` under `%s`", flag, title_of(loading->program, PHRASE)));
+        fail(word->line, "%s is an argument, but the body never uses it%s", name, flag ? form(". If it is part of the phrase, write `%s` right under it, further in than the body", flag) : "");
     }
 }
 
@@ -1138,27 +1149,6 @@ static bool begins_word(Loading *loading, const Line *line) {
     while (modifier_word(loading->program, line, text, &rest)) text = rest;
     return entry_of(loading, line, "language", text, &rest);
 }
-/* a line that is no flag: KIND letters of HEADER stand before the brackets it is in, 0 when it is under a title */
-static _Noreturn void no_flag(const Program *program, const Line *header, const Line *line, int kind, bool has_phrase) {
-    Text known = {0}; /* the flags there are, by name, each once */
-    for (size_t d = 0; d < program->declared.length; d++) {
-        const Declared *entry = program->declared.at[d];
-        const char *name = form("`%s`", entry->name);
-        if (!strcmp(entry->kind, "flag") && (!known.length || !strstr(known.at, name))) add(&known, "%s%s", known.length ? ", " : "", name);
-    }
-    const char *flags = known.length ? form(" (%s)", known.at) : "";
-    if (!kind) fail(line, "there is no flag `%s`: each line under `%s` is one%s, and `%s` goes over the first line of the body", line->text, title_of(program, PHRASE), flags, title_of(program, BODY));
-    if (!has_phrase)
-        fail(header, "`%s` is no flag, and this line has no phrase: a line of a new word is `%.*s` and its phrase, its places in "
-                     "capitals, as `%.*s area of WIDTH by HEIGHT`; only a flag goes in brackets after `%.*s`%s",
-             line->text, kind, header->text, kind, header->text, kind, header->text, flags);
-    fail(header, "there is no flag `%s`: only a flag goes in brackets after `%.*s`%s, and the word's phrase comes after the "
-                 "brackets, its places in capitals", line->text, kind, header->text, flags);
-}
-/* the title of the body with only a comment after it */
-static void no_lines(const Line *title) {
-    if (!bodies_to_write) fail(title, "`%s` has only a comment under it: its lines are still to write, under the comment that says what they do", title->text);
-}
 /* what the kernel does for a fact that a hook in def-phrase sets */
 static void set_said(Hook *hook, const Line *line, const char *fact, const char *value, bool adding) {
     bool yes = !strcmp(value, "1");
@@ -1404,6 +1394,7 @@ static List resources_of(List *lines) {
         const Line *line = lines->at[i];
         if (strcmp(line->text, "resources")) { push(&rest, lines->at[i]); continue; }
         if (!line->below.length) fail(line, "nothing is under `resources`: write what the file uses there, a name on each line, like `shapes` for shapes.def");
+        if (line->about && line->about < line->below.length) fail(line->below.at[line->about], "this indentation matches no line above");
         for (size_t b = 0; b < line->below.length; b++) {
             const Line *one = line->below.at[b];
             const char *name;
@@ -1475,6 +1466,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
         const char *text = line->text, *rest;
         if (reaching(text, line->source->kernel) == text) { push(&waiting, line); continue; }
         if (waiting.length) run_self(loading, waiting.at[0], waiting, NULL), waiting = (List){0};
+        if (line->about && line->about < line->below.length && !begins_word(loading, line)) fail(line->below.at[line->about], "this indentation matches no line above");
         if (declared(loading, line)) { if (open) no_body(open), open = NULL; continue; }
         List in_words = {0};
         for (;;) {
@@ -1508,65 +1500,34 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
             else fail(line, "a library holds words only");
             continue;
         }
-        const char *flags = NULL, *opened = NULL;
         if (*rest == '[') {
-            const char *end = rest;
-            int depth = 0;
-            do { if (!*end) fail(line, "a `[` without its `]`"); depth += *end == '[' ? 1 : *end == ']' ? -1 : 0; end++; } while (depth);
-            opened = rest;
-            flags = copy(rest + 1, end - rest - 2);
-            while (*end == ' ') end++;
-            rest = end;
+            size_t length = strcspn(rest, "]"), first = strcspn(rest, ",]");
+            const char *phrase = rest + length + (rest[length] != 0);
+            while (*phrase == ' ') phrase++;
+            fail(line, "what is said of a word goes right under it, further in than its body: `%.*s %s`, and `%.*s` on the next line", (int)(rest - text), text, phrase, first ? (int)first - 1 : 0, rest + 1);
         }
         if (open && comment_under(open->line->file, open->line->number)) no_body(open), open = NULL; /* a comment under it is its body, still to write */
         Word *word = open;
         if (open) {
-            if (flags) fail(line, "flags go with the first phrase of a body");
             if (open_language != language) fail(line, "these phrases cannot share a body");
         } else {
             word = take(sizeof *word);
             hook.word = word, hook.phrase = rest;
             run(loading, language->define, &hook);
-            /* the flags: under their title, where def-phrase's lines are the body, or in the brackets of any other word */
-            List said = {0};
             size_t under = i; /* the line the body is under: words in a row share it */
-            Parts parts = {0};
-            bool titled = word->reads == BODY_WORDS;
-            if (titled) {
-                if (flags) fail(line, "what is said of the phrase goes under it, a line for each: `%s`, then `%s`, then `%s` over the body", title_of(loading->program, PHRASE), flags, title_of(loading->program, BODY));
-                while (!((Line *)lines.at[under])->below.length && under + 1 < lines.length && begins_word(loading, lines.at[under + 1])) under++;
-                parts = parts_of(loading, lines.at[under]);
-                said = parts.lines[PHRASE];
-            } else for (const char *at = flags; at && *at;) {
-                const char *end = at;
-                for (int depth = 0; *end && (depth || *end != ','); end++) depth += *end == '[' ? 1 : *end == ']' ? -1 : 0;
-                const char *one = copy(at, end - at);
-                while (*one == ' ') one++;
-                at = *end ? end + 1 : end;
-                while (*at == ' ') at++;
-                push(&said, line_of(line, one));
+            bool has_body = word->reads != BODY_NONE;
+            while (has_body && !((Line *)lines.at[under])->below.length && under + 1 < lines.length && begins_word(loading, lines.at[under + 1])) under++;
+            Parts parts = parts_of(loading, lines.at[under], has_body, &hook);
+            if (has_body && ((Line *)lines.at[under])->below.length && !parts.body.length) { /* only a comment is under what is said of it */
+                if (!bodies_to_write) fail(lines.at[under], "the body of `%s` is only a comment: its lines are still to write, under the comment that says what they do", ((Line *)lines.at[under])->text);
+                i = under;
+                continue;
             }
             bool replaced_line = false;
-            for (size_t f = 0; f < said.length && !replaced_line; f++) {
-                Line *written = said.at[f];
-                if (!written->also) written->also = line->also;
-                Entry *flag = written->below.length ? NULL : written_by(loading, written, "flag", written, &hook);
-                if (!flag) {
-                    Entry *hidden = written_by(loading, NULL, "flag", written, &hook);
-                    if (hidden && !written->below.length) unused(line, hidden);
-                    no_flag(loading->program, line, written, titled ? 0 : (int)(opened - line->text), *rest);
-                }
-                /* the line without this flag, which a flag may repeat or change */
-                Line *without = take(sizeof *without);
-                *without = *line;
-                if (titled) without = i == under ? without_flag(line, written, &parts) : line;
-                else {
-                    Text others = {0};
-                    for (size_t o = 0; o < said.length; o++)
-                        if (o != f) add(&others, "%s%s", others.length ? ", " : "", ((Line *)said.at[o])->text);
-                    without->text = others.length ? form("%.*s[%s] %s", (int)(opened - line->text), line->text, others.at, rest) : form("%.*s %s", (int)(opened - line->text), line->text, rest);
-                }
-                hook.line = without;
+            for (size_t f = 0; f < parts.flags.length && !replaced_line; f++) {
+                Line *written = parts.flags.at[f];
+                Entry *flag = written_by(loading, written, "flag", written, &hook);
+                hook.line = i == under ? without_flag(line, written) : line; /* a flag may repeat or change the rest of it */
                 run(loading, flag->define, &hook);
                 hook.line = line;
                 memset(hook.args, 0, sizeof hook.args);
@@ -1576,28 +1537,11 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
                 lines = spliced(lines, i, hook.replace), i--, replaced_line = true;
             }
             if (replaced_line) continue;
-            if (titled) {
-                word->proofs = parts.lines[PROOFS], word->needs = parts.lines[NEEDS];
-                Line *body = take(sizeof *body);
-                *body = *(Line *)lines.at[under], body->below = parts.lines[BODY];
-                lines.at[under] = body;
-                if (i == under) line = hook.line = body;
-                if (parts.title[BODY] && !body->below.length) { /* only a comment, still to write */
-                    no_lines(parts.title[BODY]);
-                    i = under;
-                    continue;
-                }
-            }
-            List names = word->reads == BODY_VERSIONS ? titles_at(loading, line) : (List){0};
-            bool says = false;
-            for (size_t b = 0; b < line->below.length; b++) says |= which_title(&names, line->below.at[b]) >= 0;
-            if (says) { /* what a word written in C says of itself is taken as it is */
-                Parts of_c = parts_of(loading, line);
-                word->proofs = of_c.lines[PROOFS], word->needs = of_c.lines[NEEDS];
-                Line *body = take(sizeof *body);
-                *body = *line, body->below = of_c.lines[BODY];
-                lines.at[i] = body, line = hook.line = body;
-            }
+            word->flags = parts.flags, word->needs = parts.needs, word->proofs = parts.proofs;
+            Line *own = take(sizeof *own); /* the lines of the body alone */
+            *own = *(Line *)lines.at[under], own->below = parts.body, own->about = 0;
+            lines.at[under] = own;
+            if (i == under) line = hook.line = own;
             word->language = language->name;
             for (size_t m = 0; m < in_words.length; m++) {
                 Word *modifier = in_words.at[m];
@@ -1697,6 +1641,7 @@ Program *load(const char *file, const char *app) {
     loading.program->app = app;
     loading.program->state = loading.program->told = "";
     loading.program->top = load_file(&loading, file, true);
+    one_meaning(loading.program);
     lines_reader(&loading, loading.program->top);
     loading.program->state = state_of(&loading, ((Source *)loading.loaded.at[0]), NULL);
     return loading.program;
