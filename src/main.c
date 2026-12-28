@@ -139,7 +139,7 @@ int main(int count, char **arguments) {
     /* arguments: how many words the command takes with its name; `optional` means PROGRAM may be left out,
      * and then it is the package in the current folder */
     static const struct { const char *name; int arguments; bool optional; const char *usage; } commands[] = {
-        {"run", 3, true, "run [PROGRAM]"}, {"build", 4, false, "build PROGRAM OUTPUT"}, {"c", 3, true, "c [PROGRAM]"}, {"kinds", 3, true, "kinds [PROGRAM]"},
+        {"run", 3, true, "run [PROGRAM]"}, {"build", 4, false, "build PROGRAM OUTPUT"}, {"c", 3, true, "c [PROGRAM]"}, {"kinds", 3, true, "kinds [PROGRAM]"}, {"proofs", 3, true, "proofs [PROGRAM]"},
         {"words", 3, true, "words [PROGRAM]"}, {"problems", 3, true, "problems [--json] [PROGRAM]"}, {"new", 3, false, "new FOLDER"}, {"add", 4, false, "add PROGRAM PACKAGE[@VERSION] [--as NAME]"},
         {"remove", 4, false, "remove PROGRAM PACKAGE"}, {"install", 3, true, "install [PROGRAM]"}, {"list", 3, true, "list [PROGRAM]"}};
     size_t chosen = sizeof commands / sizeof *commands;
@@ -217,6 +217,7 @@ int main(int count, char **arguments) {
     if (!strcmp(arguments[1], "kinds")) return fputs(report(work_out(program)), stdout) < 0;
     const char *c = translate(program);
     if (!strcmp(arguments[1], "c")) return fputs(c, stdout) < 0;
+    if (!strcmp(arguments[1], "proofs")) return fputs(report_proofs(program), stdout) < 0;
     if (!strcmp(arguments[1], "build")) {
         const char *out = count > 3 ? arguments[3] : "program";
         if (!build_c(c, out, getenv("DEF_PHRASE_CFLAGS"))) fail(NULL, "%s could not compile the program%s", c_compiler(), needs_make());

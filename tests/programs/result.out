@@ -1,0 +1,8 @@
+230
+55
+3
+the result of `A less B` is at least 0, and here it is -3, where A is 5 and B is 8
+w
+the result of `first letter of WORD` does not equal " ", and here it is " ", where WORD is " word"
+14
+the result of `LEVEL is filled by AMOUNT` is more than LEVEL, and here it is -26, where LEVEL is -13 and AMOUNT is -20

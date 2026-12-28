@@ -1,0 +1,18 @@
+an error: a def that breaks what it promises of the result
+==========================================================
+
+def A less B
+    Body:
+    A - B
+    Proofs:
+    the result is at least 0
+
+x is 5
+say x less 8
+
+resources
+    lib/language
+    lib/forms
+    lib/console
+    lib/math
+    lib/comparison

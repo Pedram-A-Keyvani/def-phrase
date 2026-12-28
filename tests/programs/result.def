@@ -1,0 +1,84 @@
+What a def promises of the result: proved, or asked once as the def ends.
+==========================================================================
+
+proved: each rule gives a number that is
+-----------------------------------------
+def percent of PART in WHOLE
+    Body:
+    0 when WHOLE is at most 0.
+    100 when PART is at least WHOLE.
+    0 when PART is less than 0.
+    the remainder of PART divided by 100
+    Proofs:
+    the result is at least 0
+    the result is at most 100
+
+proved by what the def promises itself
+--------------------------------------
+def fib N
+    Body:
+    N when N is less than 2.
+    (fib (N - 1)) + (fib (N - 2))
+    Proofs:
+    N is at least 0
+    the result is at least 0
+
+asked, and wrong for some numbers
+---------------------------------
+def A less B
+    Body:
+    A - B
+    Proofs:
+    the result is at least 0
+
+def first letter of WORD
+    Body:
+    letter 1 of WORD
+    Proofs:
+    WORD does not equal ""
+    the result does not equal " "
+
+def LEVEL is filled by AMOUNT
+    Phrase:
+    LEVEL is changed
+    Body:
+    LEVEL is LEVEL + AMOUNT
+    LEVEL * 2
+    Proofs:
+    the result is more than LEVEL
+
+a line that uses one relies on what it promises
+-----------------------------------------------
+def AMOUNT pounds REST
+    Body:
+    AMOUNT * 100 + REST
+    Proofs:
+    REST is at most 100
+    REST is at least 0
+
+x is 30
+say 2 pounds percent of x in 70
+say fib 10
+say 8 less 5
+say 5 less 8
+it did not work?
+    say the reason
+say first letter of "word"
+say first letter of " word"
+it did not work?
+    say the reason
+level is 3
+say level is filled by 4
+say level is filled by -20
+it did not work?
+    say the reason
+
+resources
+    lib/language
+    lib/forms
+    lib/console
+    lib/math
+    lib/comparison
+    lib/logic
+    lib/text
+    lib/errors

@@ -56,8 +56,9 @@ resources
 Output: `200`
 
 Each line under `Proofs:` is asked where the word is used, before it runs, and after it too when the line is about
-a place the word changes. An answer other than yes is an error at the line that used the word. A check the
-compiler can prove is left out. It knows numbers written in a line, the numbers a loop goes through, the
+a place the word changes. An answer other than yes is an error at the line that used the word. A line about what the word gives
+(`the result`, a word with `WORD["is the result"]`) is asked once, as the word ends, and its error is at that line. A check the
+compiler can prove is left out, and `def-phrase proofs FILE` says which are. It knows numbers written in a line, the numbers a loop goes through, the
 questions and rules before the line, and what the word around the line promises. It learns the rest from the
 `answers` lines of words in C:
 
@@ -582,6 +583,11 @@ is still called by that name.
 `true` or `false`. With `true`, what the word gives or changes is outside the program: a file, the clock, what a
 person types. The compiler keeps what lines said while compiling and does not run them again while nothing they
 are made of changed. Lines that run such a word run again each time. The library's flag `[can differ each time]` sets it.
+
+#### `WORD["is the result"]`
+
+`true` or `false`. With `true`, the word is what the def around it gives, for the lines under that def's `Proofs:`. It is said
+nowhere else, and its C never runs. The library's flag `[is what a def gives]` sets it, for `the result`.
 
 #### `WORD["has its name"]`
 

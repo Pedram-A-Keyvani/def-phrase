@@ -134,6 +134,30 @@ void count_uses(const Program *program, const Body *main, int *counts) {
     }
 }
 
+/* Under `Proofs:`, `the result` is a place after the word's own, given what the def gave; it is said nowhere else */
+static const Word *result_in(const List *lines, const Line **where);
+static const Word *result_in_node(const Node *node) {
+    if (!node) return NULL;
+    if (node->what == CALL && node->word->is_result) return node->word;
+    const Word *found = NULL;
+    for (int i = 0; i < node->length && !found; i++) found = result_in_node(node->at[i]);
+    return found ? found : result_in(&node->block, NULL);
+}
+static const Word *result_in(const List *lines, const Line **where) {
+    for (size_t i = 0; i < lines->length; i++) {
+        const Statement *s = lines->at[i];
+        const Word *found = result_in_node(s->node);
+        if (found && where) *where = s->line;
+        if (found || (found = result_in(&s->block, where))) return found;
+    }
+    return NULL;
+}
+static void result_placed(Node *node, int at) { /* shared names of the line come after it */
+    if (node->what == VARIABLE && node->variable >= at) node->variable++;
+    if (node->what == CALL && node->word->is_result) *node = (Node){.what = VARIABLE, .variable = at, .text = phrase_text(node->word, 0), .id = node->id, .from = node->from, .to = node->to};
+    for (int i = 0; i < node->length; i++) result_placed(node->at[i], at);
+}
+
 /* the body of a word, or of the program when `word` is NULL */
 static void read_one(Program *program, Word *word, Body *body) {
     for (int n = 0; word && n < word->takes; n++) push(&body->scope.names, (void *)word->names[n]);
@@ -152,6 +176,21 @@ static void read_one(Program *program, Word *word, Body *body) {
         const Line *proof = word->line->below.at[0];
         if (node && node->what == CALL && node->naming) fail(proof, "`%s` gives a name a value, and a line under `Proofs:` asks something of the places, as `REST is less than 100` does", proof->text);
         if (!node || (node->what != CALL && node->what != VARIABLE)) fail(proof, "a line under `Proofs:` asks something of the places, as `REST is less than 100` does");
+    }
+    const Line *where = word ? word->line : NULL;
+    const Word *result = result_in(&body->lines, &where);
+    if (result && !(word && word->promise_of)) fail(where, "`%s` is what a def gives, so it is said only under its `Proofs:`", phrase_text(result, 0));
+    if (result) {
+        if (word->takes == 8) fail(where, "a def with 8 places promises nothing of `%s`", phrase_text(result, 0));
+        result_placed(((Statement *)body->lines.at[0])->node, word->takes);
+        List names = {0}, globals = {0};
+        for (size_t n = 0; n <= body->scope.names.length; n++) {
+            size_t from = n > (size_t)word->takes ? n - 1 : n;
+            push(&names, n == (size_t)word->takes ? (void *)phrase_text(result, 0) : body->scope.names.at[from]);
+            push(&globals, n == (size_t)word->takes ? NULL : global_of(&body->scope, from));
+        }
+        word->names[word->takes++] = phrase_text(result, 0), word->about_result = true;
+        body->scope.names = names, body->scope.globals = globals, body->scope.parameters++;
     }
     hook.body = body;
     if (done) done(&hook);
@@ -291,6 +330,17 @@ Instance *instance_for(Types *types, Word *word, const Kinds *given) {
     return instance;
 }
 
+static Word *promise_read(Program *program, Word *asked) {
+    if (!asked->body) read_one(program, asked, asked->body = take(sizeof(Body)));
+    return asked;
+}
+const Kinds *ended_with(const Instance *instance) {
+    static Kinds given[8];
+    int takes = instance->word->takes;
+    for (int n = 0; n < takes; n++) given[n] = instance->variables[n];
+    if (takes < 8) given[takes] = instance->result;
+    return given;
+}
 Kinds called(Types *types, Word *word, const Kinds *given) {
     Choices each;
     Kinds one[8], kinds = 0;
@@ -441,7 +491,8 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
         }
         if (word->does == CCODE) kinds = given_back(word, given);
         else {
-            for (size_t p = 0; p < promises(word)->length; p++) called(types, word->promises.at[p], given);
+            for (size_t p = 0; p < promises(word)->length; p++)
+                if (!promise_read(types->program, word->promises.at[p])->about_result) called(types, word->promises.at[p], given);
             Choices each;
             int all = choices(types->program, word, given, &each);
             unsigned changed = changed_places(word);
@@ -513,7 +564,7 @@ Body *read_all(Program *program) {
         read_one(program, word, word ? (word->body = take(sizeof(Body))) : main);
         for (size_t p = 0; word && p < promises(word)->length; p++) { /* what is wrong with one is said, used or not */
             Word *asked = word->promises.at[p];
-            read_one(program, asked, asked->body = take(sizeof(Body)));
+            promise_read(program, asked);
         }
     }
     return main;
@@ -531,7 +582,11 @@ Types *work_out(Program *program) {
         for (size_t i = 0; i < types->instances.length; i++) { /* it grows as calls are found */
             Instance *instance = types->instances.at[i];
             Kinds result = statements(types, instance, &instance->body->lines, i ? NOTHING : 0);
-            if (i) more(types, &instance->result, result);
+            if (!i) continue;
+            more(types, &instance->result, result);
+            Word *word = instance->word;
+            for (size_t p = 0; instance->result && p < promises(word)->length; p++) /* what it promises of the result is asked as it ends */
+                if (promise_read(program, word->promises.at[p])->about_result) called(types, word->promises.at[p], ended_with(instance));
         }
     } while (types->changed);
     return types;

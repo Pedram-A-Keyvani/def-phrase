@@ -121,6 +121,8 @@ typedef struct Word {
     List proofs; /* of Line: the lines under `Proofs:`, what always holds, for the language that reads the body */
     List promises;            /* of Word: the question each of them asks, made when it is needed (proofs.c) */
     struct Word *promise_of;  /* the def that promises what this one asks */
+    bool is_result;           /* `the result`: under `Proofs:`, what the def gives (`WORD["is the result"]`) */
+    bool about_result;        /* what this one asks is about that: its last place is what the def gave */
     List facts; /* of FactKept: those the kernel does not know, for the language that reads the program's lines */
     bool outside;        /* what it does or gives is of the world outside the program: never kept from an earlier run */
     bool unwritten;      /* def-phrase writes its body when the whole file is read */
@@ -159,6 +161,7 @@ typedef struct Program {
     bool reached_only; /* run while compiling: read only the bodies the lines come to */
     const Line *counted_from; /* and its file's lines are counted from this one, so that lines added above it change nothing */
     long version;      /* counts words made and changed */
+    List told_of;      /* of Told: what is known of the promises, when the C is written */
     List globals;      /* of Global */
     struct Source *top; /* the file that was asked for */
     void (*read_lines)(struct Hook *); /* `hook lines` of the language that reads the program's own lines */
@@ -291,6 +294,7 @@ Kinds takes(const char *kind);  /* what `given KIND` accepts */
 Kinds gives(const Version *version);
 int version_for(const Word *word, const Kinds *given, bool *certain); /* the first that can; -1: none */
 Instance *instance_for(Types *types, Word *word, const Kinds *given);
+const Kinds *ended_with(const Instance *instance); /* what a line about the result is given: the places, and what the def gives */
 Kinds called(Types *types, Word *word, const Kinds *given); /* what a def gives, whichever function of it runs */
 int combinations(const Kinds *given, int count);                   /* of one kind each */
 void combination(const Kinds *given, int count, int n, Kinds *one); /* the n-th of them */
@@ -307,6 +311,9 @@ char *report(const Types *types); /* what was worked out, to be read */
 /* proofs.c: what a def promises, and what of it is known while compiling */
 typedef struct { const Node *node; bool truth; } Held; /* what a question before a line said */
 const List *promises(Word *word); /* of Word: a question for each line under `Proofs:` */
+typedef struct { const Line *proof, *use; bool proved; } Told; /* a line under `Proofs:`, and a line that uses the def; none when it is about the result */
+char *report_proofs(const Program *program); /* `def-phrase proofs`: which are proved, and which are checked while running */
+bool result_holds(const Types *types, const Instance *in, const List *held, Word *asked, Node *node); /* the same of a line about the result, when IN gives NODE */
 bool surely_holds(const Types *types, const Instance *in, const List *held, Word *asked, Node *const *given); /* the answer is yes for these values, in a line of IN where HELD holds */
 
 /* emit.c */

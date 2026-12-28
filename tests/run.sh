@@ -2,7 +2,7 @@
 # Compiles and runs every program in tests/programs and compares what it prints:
 # NAME.out on standard output, NAME.err for a program that fails, NAME.in typed in,
 # NAME.c lines that the C written for it must contain (after `not `, must not), NAME.words what `words` lists for it,
-# NAME.read how `read` says its lines are read, NAME.check what `check` finds,
+# NAME.read how `read` says its lines are read, NAME.check what `check` finds, NAME.proofs what `proofs` says,
 # NAME.problems what `problems` says (a record for an editor).
 cd "$(dirname "$0")/programs" || exit 1
 export DEF_PHRASE_TEST_VALUE="hello from the environment"
@@ -26,6 +26,11 @@ for program in *.def; do
     if [ -f "$name.read" ] && ! ../../def-phrase read "$program" | cmp -s - "$name.read"; then
         failed=$((failed + 1))
         echo "FAILED $name: read says something else"
+        continue
+    fi
+    if [ -f "$name.proofs" ] && ! ../../def-phrase proofs "$program" | cmp -s - "$name.proofs"; then
+        failed=$((failed + 1))
+        echo "FAILED $name: proofs says something else"
         continue
     fi
     if [ -f "$name.check" ] && ! ../../def-phrase check "$program" | cmp -s - "$name.check"; then

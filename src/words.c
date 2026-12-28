@@ -1143,6 +1143,7 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
     else if (!strcmp(fact, "ends") && !adding) hook->word->ends = !strcmp(value, "1");
     else if (!strcmp(fact, "own") && !adding) hook->word->own = yes;
     else if (!strcmp(fact, "outside") && !adding) hook->word->outside = yes;
+    else if (!strcmp(fact, "is the result") && !adding) hook->word->is_result = yes;
     else if (!strcmp(fact, "one for each") && !adding) one_for_each(hook, value);
     else if (!strcmp(fact, "left out") && !adding) left_out(hook, value);
     else if (!adding && set_fact(hook->word, fact, value)) return;

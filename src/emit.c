@@ -16,7 +16,8 @@ typedef struct { Program *program; Types *types; Instance *instance; Text out, f
                  Text tries; /* the functions TRY made, */ Text trying; /* and their prototypes */ int trials;
                  bool apart; /* what is written is a function of its own, which TRY runs: ending the word is told to where the TRY is */
                  Kinds gives; /* what the line a question asks about gives its body, or 0 */
-                 List held_true; /* of Held: what the questions before the line being written said */ } Writer;
+                 List held_true; /* of Held: what the questions before the line being written said */
+                 unsigned long long proved; /* a bit for each promise about the result that each line giving a value so far proves */ } Writer;
 typedef struct { const char *name; bool owned; Kinds kinds; int moves; /* the name n + 1 read for the last time, or 0 */ } Value;
 
 static bool plain(Kinds kinds) { return kinds == INT || kinds == FLOAT || kinds == BOOL; }
@@ -323,38 +324,84 @@ static Value call(Writer *w, Word *word, Value *values, Kinds result, const char
 }
 
 static bool in_node(const Node *node, int n);
-/* What the def promises, a line under its `Proofs:`, is asked where it is used, so an error is at the line
- * that uses it; what is known to hold is not. AFTER: once the def has run, of the names it changes. */
+static void known(Writer *w, const Line *proof, const Line *use, bool proved) {
+    Told *told = take(sizeof *told);
+    *told = (Told){proof, use, proved};
+    push(&w->program->told_of, told);
+}
+/* C that asks ASKED, a line under the `Proofs:` of WORD, of these values, and stops at WHERE when it does not hold */
+static void ask(Writer *w, const Word *word, Word *asked, Value *values, const Kinds *given, const char *where) {
+    const Line *proof = asked->line->below.at[0];
+    const Node *line = ((Statement *)asked->body->lines.at[0])->node;
+    if (called(w->types, asked, given) != BOOL) fail(proof, "a line under `Proofs:` asks something of the places, as `REST is less than 100` does: this is not a question");
+    Text names = {0}, said = {0};
+    int count = 0, about = -1; /* the one it is about: what the def gave, or the one place it asks of */
+    for (int n = 0; n < asked->takes; n++)
+        if (in_node(line, n)) count++, about = n;
+    const char *phrase = phrase_text(word, 0), *name = about >= 0 ? asked->names[about] : "";
+    size_t length = strlen(name);
+    bool first = (count == 1 || asked->about_result) && !strncmp(proof->text, name, length) && proof->text[length] == ' ';
+    count = 0;
+    for (int k = 0; k < asked->takes; k++) { /* it first; about the result, every place says how to have it again */
+        int n = !first ? k : !k ? about : k - 1 < about ? k - 1 : k;
+        if (!asked->about_result && !in_node(line, n)) continue;
+        add(&names, "%s%s", count ? ", " : "", first && !k ? "0" : quoted(asked->names[n]));
+        add(&said, "%s%s", count++ ? ", " : "", box(values[n].name, values[n].kinds));
+        if (first && !asked->about_result) break;
+    }
+    Value holds_now = call(w, asked, values, BOOL, where);
+    add(&w->out, "if (__builtin_expect(!%s, 0)) dl_broken(%s, %s, %d, (const char *const[]){%s}, (dl_value[]){%s});\n", holds_now.name, where,
+        quoted(first ? form("%s of `%s`%s", name, phrase, proof->text + length) : form("in `%s`, %s", phrase, proof->text)),
+        count, count ? names.at : "0", count ? said.at : "dl_nothing()");
+}
+/* What the def promises of its places is asked where it is used, so an error is at the line that uses it; what is
+ * known to hold is not. AFTER: once the def has run, of the names it changes. */
 static void promised(Writer *w, Node *node, Value *values, const char *where, bool after) {
     Word *word = node->word;
     unsigned changed = changed_places(word);
     for (size_t p = 0; p < word->promises.length; p++) {
         Word *asked = word->promises.at[p];
-        const Line *proof = asked->line->below.at[0];
+        if (asked->about_result) continue;
         const Node *line = ((Statement *)asked->body->lines.at[0])->node;
         Value now[8];
-        Text names = {0}, said = {0};
-        int count = 0, only = -1;
+        Kinds given[8];
         bool again = false;
         for (int n = 0; n < word->takes; n++) {
-            now[n] = values[n];
-            if (changed & 1u << n) now[n].name = form("v%d", node->at[n]->variable);
-            if (!in_node(line, n)) continue;
-            again |= changed & 1u << n, only = n;
-            add(&names, "%s%s", count ? ", " : "", quoted(word->names[n]));
-            add(&said, "%s%s", count++ ? ", " : "", box(now[n].name, now[n].kinds));
+            now[n] = values[n], given[n] = values[n].kinds;
+            if (changed & 1u << n) now[n].name = form("v%d", node->at[n]->variable), again |= in_node(line, n);
         }
-        if (after ? !again : surely_holds(w->types, w->instance, &w->held_true, asked, node->at)) continue;
+        if (after && !again) continue;
+        bool proved = !after && surely_holds(w->types, w->instance, &w->held_true, asked, node->at);
+        known(w, asked->line->below.at[0], w->line, proved);
+        if (!proved) ask(w, word, asked, now, given, where);
+    }
+}
+/* What it promises of the result is asked once, as it ends: the def is what is wrong then, so an error is at that line of
+ * it. Each line that gives the word's value, NODE, may prove it. */
+static void given_with(Writer *w, Node *node) {
+    const Word *word = w->instance->word;
+    for (size_t p = 0; word && p < word->promises.length; p++) {
+        Word *asked = word->promises.at[p];
+        if (asked->about_result && w->proved & 1ull << p && !result_holds(w->types, w->instance, &w->held_true, asked, node)) w->proved &= ~(1ull << p);
+    }
+}
+static void ending_promises(Writer *w, Kinds result) {
+    const Word *word = w->instance->word;
+    if (!w->instance->result) return; /* it never ends */
+    for (size_t p = 0; p < word->promises.length; p++) {
+        Word *asked = word->promises.at[p];
+        if (!asked->about_result) continue;
+        const Line *proof = asked->line->below.at[0];
+        bool proved = p < 64 && w->proved & 1ull << p && !(w->instance->result & NOTHING);
+        known(w, proof, NULL, proved);
+        if (proved) continue;
+        Value now[8];
+        const Kinds *kinds = ended_with(w->instance);
         Kinds given[8];
-        for (int n = 0; n < word->takes; n++) given[n] = now[n].kinds;
-        if (called(w->types, asked, given) != BOOL) fail(proof, "a line under `Proofs:` asks something of the places, as `REST is less than 100` does: this is not a question");
-        size_t length = count == 1 ? strlen(word->names[only]) : 0;
-        bool first = length && !strncmp(proof->text, word->names[only], length) && proof->text[length] == ' ';
-        const char *phrase = phrase_text(word, 0);
-        Value holds_now = call(w, asked, now, BOOL, where);
-        add(&w->out, "if (__builtin_expect(!%s, 0)) dl_broken(%s, %s, %d, (const char *const[]){%s}, (dl_value[]){%s});\n", holds_now.name, where,
-            quoted(first ? form("%s of `%s`%s", word->names[only], phrase, proof->text + length) : form("in `%s`, %s", phrase, proof->text)),
-            count, first ? "0" : count ? names.at : "0", count ? said.at : "dl_nothing()");
+        for (int n = 0; n < asked->takes; n++) given[n] = kinds[n], now[n] = (Value){form("v%d", n), false, kinds[n], 0};
+        now[asked->takes - 1] = (Value){"result", false, result, 0}, given[asked->takes - 1] = result;
+        w->line = (Line *)proof, w->root = ((Statement *)asked->body->lines.at[0])->node;
+        ask(w, word, asked, now, given, site(w));
     }
 }
 static Value call_def(Writer *w, Node *node, Value *values, Kinds result) {
@@ -512,6 +559,7 @@ static const char *ending(Writer *w, Node *node) {
     Saved saved = saving(w);
     Value value = node ? emit(w, node, false) : (Value){"dl_nothing()", false, 0, 0}; /* END(): the word gives what it has */
     Kinds result = w->instance->result;
+    if (node && value.kinds) given_with(w, node);
     if (!value.kinds) ;
     else if (value.kinds == NOTHING) release(w, value); /* it said nothing: the word gives what it has */
     else if (plain(result)) add(&w->out, "result = %s;\n", as(value, result));
@@ -925,11 +973,14 @@ static void block(Writer *w, List *statements, Kinds result) {
             w->held_true.length = outer;
             add(&w->out, "}\n");
         } else if (!result || value.kinds == NOTHING || !value.kinds) release(w, value);
-        else if (!plain(result)) add(&w->out, "dl_answer(&result, %s);\n", owned(w, value, ANY));
-        else if (!(value.kinds & NOTHING)) add(&w->out, "result = %s;\n", as(value, result));
         else {
-            add(&w->out, "if (%s.tag != DL_NOTHING) result = %s;\n", value.name, as(value, result));
-            release(w, value);
+            given_with(w, s->node);
+            if (!plain(result)) add(&w->out, "dl_answer(&result, %s);\n", owned(w, value, ANY));
+            else if (!(value.kinds & NOTHING)) add(&w->out, "result = %s;\n", as(value, result));
+            else {
+                add(&w->out, "if (%s.tag != DL_NOTHING) result = %s;\n", value.name, as(value, result));
+                release(w, value);
+            }
         }
         add(&w->out, "}\n");
         surely_set(w, s);
@@ -1012,7 +1063,7 @@ static void define(Writer *w, Instance *instance) {
         }
     for (int n = 0; n < instance->word->takes; n++)
         if (changed & 1u << n && !sets(&instance->body->lines, n)) fail(instance->word->line, "%s is changed, but no line sets it", instance->word->names[n]);
-    w->instance = instance, w->next = 0, w->through = through(w, instance), w->ends = false, w->held_true.length = 0;
+    w->instance = instance, w->next = 0, w->through = through(w, instance), w->ends = false, w->held_true.length = 0, w->proved = ~0ull;
     w->sure = take(instance->body->scope.names.length + 1);
     Kinds result = instance->result ? instance->result : NOTHING;
     Text before = w->out;
@@ -1026,6 +1077,7 @@ static void define(Writer *w, Instance *instance) {
     declare(w);
     block(w, &instance->body->lines, result);
     if (w->ends) add(&w->out, "end:;\n");
+    ending_promises(w, result);
     drop_all(w);
     if (w->careful) {
         const char *body = w->out.at;
@@ -1184,6 +1236,7 @@ static void c_named(Text *out, const Word *word) {
 }
 
 char *translate(Program *program) {
+    program->told_of = (List){0};
     int c_words = 0;
     for (size_t i = 0; i < program->words.length; i++) {
         Word *word = program->words.at[i];

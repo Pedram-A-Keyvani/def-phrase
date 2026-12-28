@@ -150,8 +150,8 @@ For packages (see [PACKAGES.md](PACKAGES.md)):
 | `def-phrase install PROGRAM` | downloads the packages the app lists |
 | `def-phrase list PROGRAM` | lists them, with their versions |
 
-To look inside the compiler, `def-phrase c PROGRAM` shows the C it writes, and `def-phrase kinds PROGRAM` the kinds of
-value it worked out.
+To look inside the compiler, `def-phrase c PROGRAM` shows the C it writes, `def-phrase kinds PROGRAM` the kinds of
+value it worked out, and `def-phrase proofs PROGRAM` what it proved.
 
 ## Not there yet
 

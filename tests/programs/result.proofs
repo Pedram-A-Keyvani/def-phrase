@@ -1,0 +1,22 @@
+line 13: the result is at least 0
+    proved
+line 14: the result is at most 100
+    proved
+line 23: N is at least 0
+    line 21: proved
+    line 61: proved
+line 24: the result is at least 0
+    proved
+line 32: the result is at least 0
+    checked while running
+line 38: WORD does not equal ""
+    line 66: checked while running
+    line 67: checked while running
+line 39: the result does not equal " "
+    checked while running
+line 48: the result is more than LEVEL
+    checked while running
+line 56: REST is at most 100
+    line 60: proved
+line 57: REST is at least 0
+    line 60: proved

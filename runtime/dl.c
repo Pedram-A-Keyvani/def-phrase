@@ -596,7 +596,7 @@ _Noreturn void dl_broken(const dl_site *where, const char *said, int count, cons
         size_t length = shown->length;
         const char *more = "", *quote = values[n].tag == DL_TEXT ? "\"" : "";
         if (length > MOST) for (length = MOST, more = "..."; length && ((unsigned char)shown->at[length] & 0xC0) == 0x80;) length--;
-        end += sprintf(end, "%s%s is %s%.*s%s%s", n ? n + 1 < count ? ", " : " and " : "", names[n] ? names[n] : "it", quote, (int)length, shown->at, more, quote);
+        end += sprintf(end, "%s%s is %s%.*s%s%s", !n ? "" : n == 1 && !names[0] ? ", where " : n + 1 < count ? ", " : " and ", names[n] ? names[n] : "it", quote, (int)length, shown->at, more, quote);
         dl_drop(dl_of_text(shown));
     }
     dl_text text = dl_text_new(made, (size_t)(end - made));
