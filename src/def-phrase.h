@@ -192,7 +192,7 @@ const char *place_text(const Word *word, Token slot); /* a place as its word's p
 bool beside(const Tokens *pattern, int t); /* whether token T of a phrase stands right beside the one before it: a sign and its place */
 const char *phrase_text(const Word *word, size_t k); /* the k-th phrase of a word, as written */
 
-/* hooks: C that an entry (`language`, `modifier`, `statement`, `flag`) of a library runs while
+/* hooks: C that an entry (`language`, `statement`) of a library runs while
  * the library is read. The libraries' C is made part of the compiler, once (hooks.c); it sees the kernel
  * through this header, and the kernel's functions above. */
 typedef struct Hook {
@@ -200,7 +200,7 @@ typedef struct Hook {
     Line *line;          /* the header of a word, or the line of a statement */
     Word *word;          /* the word being made (a new one); NULL for a statement */
     Word *before;        /* the word made before it, or NULL */
-    const char *phrase;  /* a word's phrase as written, after its modifiers and language; a hook may change it */
+    const char *phrase;  /* a word's phrase as written, after its language; a hook may change it */
     const char *args[8]; /* what the names in capitals of a flag's or statement's `words` took, in order */
     List replace;        /* lines to read in the place of `line`, when a hook sets it */
     bool in_program;     /* the line is in the program, not a library */

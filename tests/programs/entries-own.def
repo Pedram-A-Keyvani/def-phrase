@@ -5,22 +5,23 @@ language describe
     hook define
         self->word->does = TREE;
         self->word->reads = BODY_WORDS;
-modifier alongside
+statement alongside
     hook define
         if (self->before) self->word->naming = self->before->naming;
-flag foreach
+statement foreach
     words foreach NAME of VALUES
     hook define
         char *values = copy(self->args[1], strlen(self->args[1]));
         for (char *value = strtok(values, " "); value; value = strtok(NULL, " ")) {
-            Line *one = hook_substitute(self->line, 0, self->args[0], value);
-            if (self->replace.length) one->text = form("alongside %s", one->text);
-            push(&self->replace, one);
+            push(&self->replace, hook_substitute(self->line, 0, self->args[0], value));
         }
 
 describe A0 plus A1
     A0 + A1
-alongside describe A0 minus A1
+describe A0 minus A1
+    Phrase:
+    alongside
+    Body:
     A0 - A1
 
 describe pick V A0

@@ -1,7 +1,7 @@
 KERNEL.md: a flag of the program's own
 ======================================
 
-flag keep NAMES
+statement keep NAMES
     hook define WORD
         add "NAMES" to WORD["literal"]
 

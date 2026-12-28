@@ -13,7 +13,7 @@ language describe alongside
     hook define WORD
         WORD["reads"] is "def"
         WORD["has its name"] is self["last word"]["has its name"]
-flag shouted
+statement shouted
     words shouted NAMES
     hook define WORD
         add "NAMES" to WORD["literal"]

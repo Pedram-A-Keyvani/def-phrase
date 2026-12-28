@@ -9,22 +9,20 @@ The examples use a library called `lib` for everyday words such as `say`, `+` an
 
 | Part | Read it to |
 |---|---|
-| [The six words](#the-six-words), [Resources](#resources), [Comments](#comments) | know what every file shares |
-| [Entries, one example each](#entries-one-example-each) | add a language, modifier, flag, statement or mistake |
+| [The four words](#the-four-words), [Resources](#resources), [Comments](#comments) | know what every file shares |
+| [Entries, one example each](#entries-one-example-each) | add a language, a flag, a statement or a mistake |
 | [What goes under an entry](#what-goes-under-an-entry), [Facts](#facts) | look up a hook or a fact |
 | [The C of a word that holds lines](#the-c-of-a-word-that-holds-lines) | write a loop or a choice of your own |
 | [A new language](#a-new-language), [Hooks in C](#hooks-in-c) | make a language with its own reader |
 | [Changing the kernel](#changing-the-kernel) | change the compiler itself |
 
-## The six words
+## The four words
 
 | Word | Declares |
 |---|---|
 | `resources` | the files whose words and entries this file can use, a line each under it (see [Resources](#resources)) |
 | `language` | a way to start a word, like `def` or `machine` |
-| `modifier` | a word written before a language, like `changes` in `changes def` (see [modifier](#modifier)) |
-| `flag` | something said of a word's phrase, like `ITEM is changed` under `Phrase:` (see [flag](#flag)) |
-| `statement` | a line of its own kind, which is not a call of a word |
+| `statement` | a line with a meaning of its own, which is not a call of a word: about the line (see [statement](#statement)), or about the word it is written in, like `ITEM is changed` under `Phrase:` (a [flag](#flag)) |
 | `mistake` | a line that is often written wrong, and the message for it |
 
 A body that a language reads, as `def` does, may have up to three parts, each under its title. A library declares the
@@ -290,38 +288,13 @@ resources
 Output: `7`, then `a`. The first call is to a `first of` made for a list of whole numbers: it has a
 whole number to give, with no check of its kind.
 
-### modifier
-
-A modifier is written before a language and changes the word that follows it. Here `changes`
-sets `WORD["has its name"]`, so the word's place NAME is a variable that gets what the word gives:
-
-```
-modifier changes
-    hook define WORD
-        WORD["has its name"] is "NAME"
-
-changes def NAME becomes its name
-    NAME
-
-x is 5
-x becomes its name
-say x
-
-resources
-    lib/language
-    lib/forms
-    lib/console
-```
-
-Output: `x`
-
 ### flag
 
-A flag goes under `Phrase:`, or for a word in C in `[...]` after the language: `machine[keep KM]`. Here `keep` adds to `WORD["literal"]`, so `KM`
+A flag is a statement with `hook define`: it says something of a word. It goes under `Phrase:`, or for a word in C in `[...]` after the language: `machine[keep KM]`. Here `keep` adds to `WORD["literal"]`, so `KM`
 is part of the phrase, not a place:
 
 ```
-flag keep NAMES
+statement keep NAMES
     hook define WORD
         add "NAMES" to WORD["literal"]
 
@@ -406,21 +379,21 @@ An entry's name is how it is written: `statement helpers` is written `helpers`, 
 
 | Line | In | Means |
 |---|---|---|
-| `words PATTERN` | statement, flag, mistake | how it is written, when that is not its name: `statement twice` with `words twice WORDS`, below |
+| `words PATTERN` | statement, mistake | how it is written, when that is not its name: `statement twice` with `words twice WORDS`, below |
 | `write LINE` | mistake | the line as it should be, with the same places |
 | `because TEXT` | mistake | why, said in the error |
-| `hook ...` | language, modifier, flag, statement | what it does, below |
+| `hook ...` | language, statement | what it does, below |
 
 ### Hooks
 
 | Hook | In | Runs when | Written in |
 |---|---|---|---|
-| `hook define WORD` | language, modifier, flag | a word is made | facts, or def-phrase |
-| `hook define` | language, modifier, flag | a word is made | C |
+| `hook define WORD` | language, or a statement about a word | a word is made | facts, or def-phrase |
+| `hook define` | the same | a word is made | C |
 | `hook body WORD` | language | a word's body is known | def-phrase, which writes the body |
 | `hook body` | language | a word's body is known | C |
-| `hook line LINE` | statement | its line is read | facts, or def-phrase |
-| `hook line` | statement | its line is read | C |
+| `hook line LINE` | a statement about its line | its line is read | facts, or def-phrase |
+| `hook line` | the same | its line is read | C |
 | `hook read` | language | a word's body is read into a tree | C |
 | `hook lines` | language | a program's own lines are read into a tree | C |
 | `hook done` | language | a tree is made, to check or change it | C |
@@ -428,7 +401,7 @@ An entry's name is how it is written: `statement helpers` is written `helpers`, 
 
 With a NAME in capitals (`WORD`, `LINE`), the hook is written in def-phrase and NAME is the table
 of the word or the line. Without one, it is C. When a word is made, the hooks run in order: the
-language's, then the modifiers', then the flags'.
+language's, then the flags', in the order they are written.
 
 ## Facts
 
@@ -445,7 +418,7 @@ the entry, like `NAMES`. A hook of only fact lines is done by the kernel, with n
 
 ### A word's facts
 
-These are set in a `hook define WORD` of a language, a modifier or a flag.
+These are set in a `hook define WORD` of a language or a flag.
 
 | Fact | VALUE | Says |
 |---|---|---|
@@ -618,8 +591,7 @@ nowhere else, and its C never runs. The library's flag `[is what a def gives]` s
 #### `WORD["has its name"]`
 
 A place name, or `""` for none. A place is normally given a value. The place named here takes a
-variable's name instead, and the variable gets what the word gives. See `changes` under
-[modifier](#modifier): `x becomes its name` sets `x` to `"x"`. `NAME is VALUE` works the same way,
+variable's name instead, and the variable gets what the word gives, as in `NAME is VALUE`,
 and so does a place that is not the first: `put twice VALUE into NAME`. A C word gets the name as a
 text, or sets the variable itself with `SET(NAME, VALUE)`, below. The library's flag
 `NAME is set` sets it.
@@ -753,7 +725,7 @@ Output: `20`.
 
 The kernel does not know it, so it is kept with the word (`facts` of a `Word`, in a reader's C) for the language
 that reads the program's lines, which decides what it means, and refuses one it does not know either. The library's
-flag `[comes after rules]` sets such a fact on `otherwise RULE.`: `def`'s reader then sees that each rule over it ends
+statement `[comes after rules]` sets such a fact on `otherwise RULE.`: `def`'s reader then sees that each rule over it ends
 the word.
 
 ### A statement line's facts
@@ -782,7 +754,7 @@ from the file's folder.
 #### `LINE["title of"]`
 
 What the lines under the title are: `"flags"`, what is said of the phrase; `"body"`; or `"promises"`, what always holds.
-The statement's name is one word with a capital, and a colon. See [The six words](#the-six-words).
+The statement's name is one word with a capital, and a colon. See [The four words](#the-four-words).
 
 #### `LINE["runs first"]` and `LINE["runs last"]`
 
@@ -1022,14 +994,14 @@ A file with the resource `lib/kernel as self` can read the language as a table w
 | Key | Holds |
 |---|---|
 | `self["words"]` | every word, by its phrase, with its facts, the `language` it is written in, and whether this file sees it (`is seen`) |
-| `self["languages"]`, `["modifiers"]`, `["statements"]`, `["flags"]` | the entries, by name |
+| `self["languages"]`, `["statements"]`, `["flags"]` | the entries, by name; `flags` are the statements about a word |
 | `self["last word"]` | the word made before this one |
 | `self["definition"]` | the word being made (`WORD` in a hook) |
 | any other key | your own values |
 
 ## Reserved
 
-- `resources`, and `language`, `modifier`, `statement`, `flag`, `mistake` at the start of a line
+- `resources`, and `language`, `statement`, `mistake` at the start of a line
 - under an entry: `words`, `hook ...`, `write`, `because`
 - under a C word: `given`, `gives`, `answers`, `kept` after a kind, and `of` after `list`
 - `"c"` and `"nothing"` as values of `WORD["reads"]`

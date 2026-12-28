@@ -1,7 +1,7 @@
 An entry is declared as it is written: its names in capitals take the words in their places.
 ============================================================================================
 
-flag twice NAME
+statement twice NAME
     hook define
         Line *one = hook_substitute(self->line, 0, self->args[0], "2");
         push(&self->replace, one);
