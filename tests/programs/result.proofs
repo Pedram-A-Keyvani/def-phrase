@@ -1,22 +1,31 @@
-line 13: the result is at least 0
-    proved
-line 14: the result is at most 100
-    proved
-line 23: N is at least 0
-    line 21: proved
-    line 61: proved
-line 24: the result is at least 0
-    proved
-line 32: the result is at least 0
-    checked while running
-line 38: WORD does not equal ""
-    line 66: checked while running
-    line 67: checked while running
-line 39: the result does not equal " "
-    checked while running
-line 48: the result is more than LEVEL
-    checked while running
-line 56: REST is at most 100
-    line 60: proved
-line 57: REST is at least 0
-    line 60: proved
+line 6: percent of PART in WHOLE
+    line 12: `the result is at least 0` is proven
+    line 13: `the result is at most 100` is proven
+    with `A = B`, `A is less than B`, `A is at least B`, `A is at most B`
+line 17: fib N
+    line 23: `the result is at least 0` is proven
+    with `A is less than B`, `A is at least B`
+line 27: total up through N
+    line 35: `total is at least 0` is proven
+    line 36: `the result is at least 0` is proven
+    with `A is at least B`
+line 40: the larger of A and B
+    line 44: `the result is at least A` is proven
+    line 45: `the result is at least B` is proven
+    with `A is at least B`, `A is more than B`
+line 47: the largest of A and B and C
+    line 50: `the result is at least C` is proven
+    line 51: `the result is at least A when (the larger of A and B) is at least A` is proven
+    with `the larger of A and B`, `A is at least B`
+line 55: A less B
+    line 58: `the result is at least 0` is not proven: it can give `A - B`, and nothing proven shows `(A - B) is at least 0`
+    line 59: `the result is at least 0 when A is at least B` is proven
+    with `A is at least B`
+line 66: the top of A and B
+    line 70: `B does not top the result` is not proven: it uses `A tops B`, which is not proven
+    line 71: `the result is at least B` is not proven: it can give `A`, and nothing proven shows `A is at least B`
+line 75: N is odd
+    line 78: `N is odd when not (N is even)` is not proven: it uses `N is even`, which is not proven
+line 80: N is even
+    line 83: `N is even when not (N is odd)` is not proven: it uses `N is odd`, which is not proven
+not proven: 5

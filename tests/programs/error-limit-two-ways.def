@@ -6,12 +6,12 @@ def AMOUNT pounds REST
     REST is 0 when left out
     Body:
     AMOUNT * 100 + REST
-    Proofs:
+    Needs:
     REST is less than 100
 
 def AMOUNT pence
     AMOUNT
-    Proofs:
+    Needs:
     AMOUNT is less than 100
 
 x is 7

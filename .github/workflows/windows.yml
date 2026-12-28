@@ -83,6 +83,10 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: def-phrase
         run: python3 tests/examples.py
+      - name: The lines that proofs take on trust
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: def-phrase
+        run: python3 tests/trusted.py
       - name: The website of the samples
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: def-phrase-sample

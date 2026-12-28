@@ -1,434 +1,591 @@
-/* What a def promises, a line under its `Proofs:`, is asked where the def is used, as the program runs.
- * Here is what needs no asking: the compiler tells that a line holds from the numbers written, the
- * numbers a loop goes through, the questions asked before the line, and what the def the line is in
- * promises itself. What it cannot tell is AT_RUN: it never guesses. */
+/* A def proves the lines under its `Proofs:` once, for every value, before anything runs, and with proven phrases alone.
+ * What it cannot show by itself it asks of whoever uses it, under `Needs:`. So a proof is a chain: each phrase in it has
+ * its own proof, down to the words in C, whose lines are taken as they are. This file goes through the lines of each def,
+ * and of the program, as they would run, and asks at each what follows from what is known there (follows.c). */
 #include "inside.h"
-#include <math.h>
-#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* the word of a question for each line under `Proofs:`, its places the def's own */
-const List *promises(Word *word) {
-    for (size_t i = word->promises.length; i < word->proofs.length; i++) {
-        Line *proof = word->proofs.at[i], *line = take(sizeof *line);
+/* the word of a question for each of LINES, its places the def's own. Under `Proofs:` a line may speak of more: a new name
+ * in capitals is any value, and a name of the body is what the body sets it to */
+static void one_more_place(Word *asked, const char *name, int of_body) {
+    for (int n = 0; n < asked->takes; n++) if (!strcmp(asked->names[n], name)) return;
+    if (asked->takes > 6) return;
+    asked->body_name[asked->takes] = of_body, asked->names[asked->takes++] = name;
+    if (of_body) asked->of_body = true;
+    else asked->any_value = true;
+}
+static const List *asked_of(Word *word, const List *lines, List *all) {
+    for (size_t i = all->length; i < lines->length; i++) {
+        Line *said = lines->at[i], *line = take(sizeof *line);
         *line = *word->line, line->below = (List){0};
-        push(&line->below, proof);
+        push(&line->below, said);
         Word *asked = take(sizeof *asked);
         *asked = *word;
         asked->line = line, asked->promise_of = word, asked->number = -1, asked->body = NULL, asked->thinness = 0;
-        asked->proofs = asked->promises = asked->changed = (List){0};
-        push(&word->promises, asked);
-    }
-    return &word->promises;
-}
-
-/* where a part of a line is: in the word being written (NULL), or in the body of a word it calls,
- * whose places are what the call gives them; RESULT is the call itself, for what the word promises of it */
-typedef struct Within { const struct Within *outer; Node *const *given; int takes; const Node *result; } Within;
-typedef struct { double low, high; bool over_low, under_high; /* the end itself is not one of them */ bool whole; } Reach;
-static const Reach any_number = {-INFINITY, INFINITY, false, false, false};
-static struct { const Types *types; const Instance *in; const List *held; Word *own; int steps; int asking[16], depth; } now;
-enum { MOST_STEPS = 2000 };
-#define EXACT 9007199254740992.0 /* 2^53: past it a double is not each whole number */
-
-static Reach reach_of(const Node *node, const Within *in);
-
-/* what a place stands for, as far as it is known here */
-static const Node *stands_for(const Node *node, const Within **in) {
-    while (node->what == VARIABLE && *in && (node->variable < (*in)->takes || (node->variable == (*in)->takes && (*in)->result)))
-        node = node->variable < (*in)->takes ? (*in)->given[node->variable] : (*in)->result, *in = (*in)->outer;
-    return node;
-}
-/* the one line a word is, when that line is its value */
-static const Node *one_line(const Word *word) {
-    if (word->does != TREE || !word->body || word->body->lines.length != 1 || changed_places(word)) return NULL;
-    const Statement *s = word->body->lines.at[0];
-    return s->question || s->block.length || !s->node || (s->node->what == CALL && s->node->naming) ? NULL : s->node;
-}
-
-static double lesser(double a, double b) { return a < b ? a : b; }
-static double greater(double a, double b) { return a > b ? a : b; }
-static double size_of(double a) { return a < 0 ? -a : a; }
-/* the whole number at or below A, which is at most 2^53 either way */
-static double below(double a) { double w = (double)(int64_t)a; return w > a ? w - 1 : w; }
-static Reach tidy(Reach r) {
-    if (r.low > EXACT) r.low = EXACT, r.over_low = false;
-    if (r.high < -EXACT) r.high = -EXACT, r.under_high = false;
-    if (!(r.low >= -EXACT)) r.low = -INFINITY, r.over_low = false;
-    if (!(r.high <= EXACT)) r.high = INFINITY, r.under_high = false;
-    if (!r.whole) return r;
-    if (isfinite(r.low)) r.low = r.over_low ? below(r.low) + 1 : -below(-r.low);
-    if (isfinite(r.high)) r.high = r.under_high ? -below(-r.high) - 1 : below(r.high);
-    r.over_low = r.under_high = false;
-    return r;
-}
-static Reach either_of(Reach a, Reach b) {
-    Reach r = a;
-    if (b.low < a.low) r.low = b.low, r.over_low = b.over_low;
-    else if (b.low == a.low) r.over_low = a.over_low && b.over_low;
-    if (b.high > a.high) r.high = b.high, r.under_high = b.under_high;
-    else if (b.high == a.high) r.under_high = a.under_high && b.under_high;
-    r.whole = a.whole && b.whole;
-    return r;
-}
-/* ---- the signs of C, of two numbers and of what two numbers can be: a word is one of them by its `answers` line */
-bool worked_out(const char *sign, double a, double b, double *out) {
-    bool or_same = sign[1] == '=';
-    switch (*sign) {
-    case '+': return *out = a + b, true;
-    case '-': return *out = a - b, true;
-    case '*': return *out = a * b, true;
-    case '/': return b != 0 && (*out = a / b, true);
-    case '%': return b != 0 && size_of(a) <= EXACT && size_of(b) <= EXACT && a == below(a) && b == below(b) && (*out = (double)((int64_t)a % (int64_t)b), true);
-    case '<': return *out = or_same ? a <= b : a < b, true;
-    case '>': return *out = or_same ? a >= b : a > b, true;
-    }
-    return false;
-}
-static Reach between(char sign, Reach a, Reach b) {
-    Reach r = {.whole = a.whole && b.whole};
-    if (sign == '%') { /* it has the sign of A and is nearer to 0 than B */
-        double most = greater(size_of(b.low), size_of(b.high)) - 1;
-        return tidy((Reach){a.low >= 0 ? 0 : -most, a.high <= 0 ? 0 : most, false, false, true});
-    }
-    if (sign == '/') return a.low >= 0 && b.low >= 0 ? (Reach){0, INFINITY, false, false, false} : any_number; /* by 0 is an error */
-    if (sign == '*') {
-        double ends[4] = {a.low * b.low, a.low * b.high, a.high * b.low, a.high * b.high};
-        r.low = INFINITY, r.high = -INFINITY;
-        for (int i = 0; i < 4; i++) {
-            if (isnan(ends[i])) return (Reach){-INFINITY, INFINITY, false, false, r.whole};
-            r.low = lesser(r.low, ends[i]), r.high = greater(r.high, ends[i]);
+        asked->proofs = asked->promises = asked->needs = asked->needed = asked->changed = (List){0};
+        asked->proving = NULL;
+        if (word->does == CCODE) asked->does = TREE, asked->reads = BODY_WORDS, asked->answers = ASKS_NOTHING, asked->as_c = NULL;
+        Tokens tokens = tokens_of(said, said->text);
+        for (int t = 0; lines == &word->proofs && t < tokens.length; t++) {
+            const char *text = tokens.at[t].text;
+            if (tokens.at[t].kind != WORD) continue;
+            if (text[strspn(text, "ABCDEFGHIJKLMNOPQRSTUVWXYZ")] == 0) { if (text[1]) one_more_place(asked, text, 0); continue; }
+            for (size_t n = word->takes; word->does == TREE && word->body && n < word->body->scope.names.length; n++)
+                if (!strcmp(word->body->scope.names.at[n], text) && !global_of(&word->body->scope, n)) one_more_place(asked, text, n + 1);
         }
-    } else if (sign == '+') r.low = a.low + b.low, r.high = a.high + b.high;
-    else r.low = a.low - b.high, r.high = a.high - b.low;
-    return tidy(r);
-}
-
-/* every number a loop goes through, when what it is given is the numbers from one to another */
-static Reach gone_through(const Node *node, const Within *in) {
-    if (--now.steps < 0) return any_number;
-    node = stands_for(node, &in);
-    if (node->what != CALL || node->naming) return any_number;
-    const Word *word = node->word;
-    if (word->first_place && word->last_place) {
-        Reach r = either_of(reach_of(node->at[word->first_place - 1], in), reach_of(node->at[word->last_place - 1], in));
-        r.whole = true;
-        return tidy(r);
+        push(all, asked);
     }
-    const Node *line = one_line(word);
-    return line ? gone_through(line, &(Within){in, node->at, word->takes, NULL}) : any_number;
+    return all;
 }
-/* the numbers the lines set the name N to, all of them together */
-static void set_in_lines(const List *lines, int n, Reach *all, bool *some);
-static void set_in_node(const Node *node, int n, Reach *all, bool *some) {
+const List *promises(Word *word) { return asked_of(word, &word->proofs, &word->promises); }
+const List *needs_asked(Word *word) { return asked_of(word, &word->needs, &word->needed); }
+static const Line *text_of(const Word *asked) { return asked->line->below.at[0]; }
+
+/* ---- the ways through lines. A name stands for the value it was last given: a value as it was then, which nothing changes */
+enum { WAYS = 16, WAYS_OF_PROGRAM = 4 };
+typedef struct { List facts; const Node **names; const Node *gives; bool unclear; /* it gives something, but what is not known */ } Way;
+typedef struct { const Scope *scope; Kinds *kinds; const Line *line; bool asks; /* what is needed is asked: this time around is the last */ } Place;
+static Place here;
+static struct { const Types *types; Program *program; Word *word; Proving *of; Word *waits; int fresh; } now;
+Proving *now_proving(void) { return now.of; }
+
+typedef struct { const Line *line; const char *said; } Unshown; /* a need of what a line uses */
+static const Node *some_value(const char *name) {
+    Node *made = take(sizeof *made);
+    *made = (Node){.what = VARIABLE, .variable = 100 + now.fresh++, .text = name};
+    return made;
+}
+static bool shown_here(Known goal, const List *facts) { return shown(now.program, now.word, goal, facts); }
+static Way *another(const Way *way) {
+    Way *made = take(sizeof *made);
+    size_t size = here.scope->names.length * sizeof *way->names;
+    *made = *way, made->facts = (List){0}, made->names = take(size + 1);
+    if (size) memcpy(made->names, way->names, size);
+    for (size_t f = 0; f < way->facts.length; f++) push(&made->facts, way->facts.at[f]);
+    return made;
+}
+static void forget(Way *way, int n) { way->names[n] = some_value(here.scope->names.at[n]); }
+static const Node *now_is(const Node *node, Way *way) { /* NODE with what its names stand for */
+    if (node->what == VARIABLE) {
+        const Global *global = global_of(here.scope, node->variable);
+        if (global && !global->fixed) return some_value(node->text); /* shared: any word may set it */
+        if (!way->names[node->variable]) forget(way, node->variable);
+        return way->names[node->variable];
+    }
+    if (node->what == BLOCK || !node->length) return node;
+    Node *made = take(sizeof *made);
+    *made = *node, made->at = take(node->length * sizeof *made->at);
+    for (int i = 0; i < node->length; i++) made->at[i] = (Node *)now_is(node->at[i], way);
+    return made;
+}
+static void knows(Way *way, const Node *question, bool truth) { know(&way->facts, plain_known(question, truth)); }
+static void forget_set(Way *way, const Node *node);
+static void forget_lines(Way *way, const List *lines) {
+    for (size_t i = 0; i < lines->length; i++) {
+        const Statement *s = lines->at[i];
+        forget_set(way, s->node), forget_lines(way, &s->block);
+    }
+}
+static void forget_set(Way *way, const Node *node) { /* every name NODE sets or changes */
     if (!node) return;
-    if (node->what == CALL) {
-        const Word *word = node->word;
-        Reach to = any_number;
-        bool here = node->naming && node->at[node->naming - 1]->variable == n;
-        if (here && word->sets_name && word->set_from >= 0) to = reach_of(node->at[word->set_from], NULL);
-        else if (here && word->sets_name)
-            for (int p = 0; p < word->takes; p++) {
-                if (p == node->naming - 1 || later_places(word) & 1u << p) continue;
-                to = gone_through(node->at[p], NULL);
-                break;
-            }
-        for (int p = 0; p < word->takes; p++) here |= changed_places(word) & 1u << p && node->at[p]->what == VARIABLE && node->at[p]->variable == n;
-        if (here) *all = *some ? either_of(*all, to) : to, *some = true;
-    }
-    for (int i = 0; i < node->length; i++) set_in_node(node->at[i], n, all, some);
-    set_in_lines(&node->block, n, all, some);
+    for (int p = 0; node->what == CALL && p < node->length; p++)
+        if ((node->naming == p + 1 || changed_places(node->word) & 1u << p) && node->at[p]->what == VARIABLE) forget(way, node->at[p]->variable);
+    for (int i = 0; i < node->length; i++) forget_set(way, node->at[i]);
+    forget_lines(way, &node->block);
 }
-static void set_in_lines(const List *lines, int n, Reach *all, bool *some) {
-    for (size_t i = 0; i < lines->length; i++) {
-        const Statement *s = lines->at[i];
-        set_in_node(s->node, n, all, some);
-        set_in_lines(&s->block, n, all, some);
-    }
+static void may_change(Way *way, const Node *node) {
+    if (changes_nothing(node)) return;
+    for (size_t n = 0; n < here.scope->names.length; n++)
+        if (!here.kinds[n] || here.kinds[n] & ~(NOTHING | BOOL | INT | FLOAT | TEXT)) forget(way, n);
 }
 
-static const char *turned(const char *sign) { return !strcmp(sign, "<") ? ">=" : !strcmp(sign, ">=") ? "<" : !strcmp(sign, ">") ? "<=" : ">"; }
-static const char *swapped(const char *sign) { return !strcmp(sign, "<") ? ">" : !strcmp(sign, ">=") ? "<=" : !strcmp(sign, ">") ? "<" : ">="; }
-static bool compares(const Node *node) { return node->word->as_c && strchr("<>", *node->word->as_c); }
-/* R, the numbers the name N of HOME can be, when what NODE asks is TRUTH */
-static void narrowed(Reach *r, int n, const Within *home, const Node *node, const Within *in, bool truth) {
-    if (--now.steps < 0) return;
-    node = stands_for(node, &in);
-    if (node->what != CALL || node->naming) return;
-    const Word *word = node->word;
-    if (word->answers == ASKS_NOT) { narrowed(r, n, home, node->at[0], in, !truth); return; }
-    if ((word->answers == ASKS_AND && truth) || (word->answers == ASKS_OR && !truth)) {
-        narrowed(r, n, home, node->at[0], in, truth), narrowed(r, n, home, node->at[1], in, truth);
-        return;
+/* ---- what each phrase of a line needs is shown where it is used */
+static void spell(Text *out, const Node *node) {
+    if (node->what == STRING_VALUE) { add(out, "\"%s\"", node->text); return; }
+    if (node->what != CALL) { add(out, "%s", node->text ? node->text : node->what == LIST_VALUE ? "[...]" : "..."); return; }
+    const Tokens *pattern = node->word->patterns.at[0];
+    for (int i = 0, n; i < pattern->length; i++) {
+        if (i) add(out, " ");
+        if (!is_slot(pattern->at[i].text, &n)) { add(out, "%s", pattern->at[i].text); continue; }
+        bool inside = node->at[n]->what == CALL && node->at[n]->length;
+        if (inside) add(out, "(");
+        spell(out, node->at[n]);
+        if (inside) add(out, ")");
     }
-    if (compares(node))
-        for (int side = 0; side < 2; side++) {
-            const Within *there = in;
-            const Node *name = stands_for(node->at[side], &there);
-            if (name->what != VARIABLE || there != home || name->variable != n) continue;
-            const char *sign = truth ? word->as_c : turned(word->as_c);
-            if (side) sign = swapped(sign);
-            Reach other = reach_of(node->at[1 - side], in);
-            bool itself = sign[1] == '=';
-            if (*sign == '<' && (other.high < r->high || (other.high == r->high && !itself))) r->high = other.high, r->under_high = !itself || other.under_high;
-            if (*sign == '>' && (other.low > r->low || (other.low == r->low && !itself))) r->low = other.low, r->over_low = !itself || other.over_low;
-        }
-    const Node *line = one_line(word);
-    if (line) narrowed(r, n, home, line, &(Within){in, node->at, word->takes, NULL}, truth);
 }
-static bool about_changed(const Node *node, unsigned changed) {
-    if (node->what == VARIABLE) return node->variable < 8 && changed & 1u << node->variable;
-    for (int i = 0; i < node->length; i++)
-        if (about_changed(node->at[i], changed)) return true;
+static const char *spelled(const Node *node) { Text t = {0}; spell(&t, node); return t.at; }
+static const char *spelled_goal(Known goal) { /* `A is not more than B`, or `not (...)` */
+    const char *said = spelled(goal.node), *is = strstr(said, " is ");
+    if (goal.truth) return said;
+    return is && !strchr(said, '(') ? form("%.*s is not %s", (int)(is - said), said, is + 4) : form("not (%s)", said);
+}
+static void show_needs(const Node *node, Way *way) {
+    Word *word = node->word;
+    if (!word->needs.length) return;
+    const Node *call = now_is(node, way);
+    const Node *const *given = (const Node *const *)call->at;
+    for (size_t i = 0; i < needs_asked(word)->length; i++) {
+        const Node *when, *said = said_by_line(now.program, word->needed.at[i], &when);
+        if (!said) continue;
+        List facts = another(way)->facts;
+        if (when) know(&facts, plain_known(filled_in(when, given, word->takes), true));
+        Known goal = plain_known(filled_in(said, given, word->takes), true);
+        if (shown_here(goal, &facts)) { ((Node *)node)->shown |= 1u << i; continue; }
+        ((Node *)node)->unshown |= 1u << i;
+        Unshown *one = take(sizeof *one);
+        *one = (Unshown){here.line, form("`%s` needs `%s`, and nothing before it shows that", spelled(call), spelled_goal(goal))};
+        bool told = false;
+        for (size_t u = 0; u < now.of->unshown.length; u++) {
+            const Unshown *other = now.of->unshown.at[u];
+            told |= other->line == one->line && !strcmp(other->said, one->said);
+        }
+        if (!told) push(&now.of->unshown, one);
+    }
+}
+static void needs_of(const Node *node, Way *way) {
+    if (node->what == BLOCK || !here.asks) return;
+    if (node->what != CALL) { for (int i = 0; i < node->length; i++) needs_of(node->at[i], way); return; }
+    unsigned later = later_places(node->word);
+    int decides = decides_place(node->word), nth = 0;
+    for (int p = 0; p < node->length; p++) if (!(later & 1u << p)) needs_of(node->at[p], way);
+    if (node->naming && later) forget_set(way, node);
+    for (int p = 0; p < node->length; p++) {
+        if (!(later & 1u << p) || node->at[p]->what == BLOCK) continue;
+        Way *there = another(way);
+        if (decides >= 0 && nth < 2) knows(there, now_is(node->at[decides], way), nth == 0);
+        nth++;
+        needs_of(node->at[p], there);
+    }
+    show_needs(node, way);
+}
+
+/* ---- loops. What may stay true each time around: the lines under `Proofs:` about a name of the body, and those about what
+ * the def gives, said of a name instead. A name of the body is VARIABLE LATER + its number, until its value is known */
+enum { LATER = 1 << 20 };
+typedef struct { const Node *node, *when; Word *line; /* the one that says it of a name, or NULL */ bool out; } Stays;
+static void run_lines(const List *lines, List *ways, List *ended);
+static const Node *said_now(const Node *node, Way *way) {
+    if (node->what == VARIABLE && node->variable >= LATER) {
+        int n = node->variable - LATER;
+        if (!way->names[n]) forget(way, n);
+        return way->names[n];
+    }
+    if (node->what != CALL || !node->length) return node;
+    Node *made = take(sizeof *made);
+    *made = *node, made->at = take(node->length * sizeof *made->at);
+    for (int i = 0; i < node->length; i++) made->at[i] = (Node *)said_now(node->at[i], way);
+    return made;
+}
+static bool speaks_of_set(const Node *node, const Way *before, const Way *after) {
+    if (node->what == VARIABLE) return node->variable >= LATER && before->names[node->variable - LATER] != after->names[node->variable - LATER];
+    for (int i = 0; i < node->length; i++) if (speaks_of_set(node->at[i], before, after)) return true;
     return false;
 }
-/* the line of WORD's promise I that is, or is not, about what it gives; NULL when it is the other, or about a name the word changes */
-static const Node *known_line(const Word *word, size_t i, bool result) {
-    const Word *asked = word->promises.at[i];
-    const Node *line = asked->body && asked->about_result == result ? one_line(asked) : NULL;
-    return line && !about_changed(line, changed_places(word)) ? line : NULL;
+static const Node *of_name(int n) {
+    Node *made = take(sizeof *made);
+    *made = (Node){.what = VARIABLE, .variable = LATER + n, .text = here.scope->names.at[n]};
+    return made;
 }
-/* the numbers a name of the word being written can be */
-static Reach reach_of_name(int n) {
-    const Scope *scope = &now.in->body->scope;
-    const Global *global = global_of(scope, n);
-    for (int i = 0; i < now.depth; i++)
-        if (now.asking[i] == n) return any_number;
-    if (now.depth == 16) return any_number;
-    now.asking[now.depth++] = n;
-    Reach r = any_number;
-    if (n >= scope->parameters && (!global || global->fixed)) {
-        /* the lines that set it ran before the questions asked here, so they are told without those */
-        const Instance *here = now.in;
-        const List *held = now.held;
-        Word *own = now.own;
-        int depth = now.depth;
-        int at = n;
-        if (global) { /* set by one line of the program */
-            now.in = now.types->instances.at[0], now.own = NULL, now.depth = 0, at = -1;
-            const Scope *program = &now.in->body->scope;
-            for (size_t g = 0; g < program->names.length; g++)
-                if (global_of(program, g) == global) at = g;
-        }
-        now.held = NULL;
-        bool some = false;
-        if (at >= 0) set_in_lines(&now.in->body->lines, at, &r, &some);
-        now.in = here, now.held = held, now.own = own, now.depth = depth;
-    }
-    r.whole = (global ? global->kinds : now.in->variables[n]) == INT;
-    r = tidy(r);
-    for (size_t i = 0; now.held && i < now.held->length; i++) {
-        const Held *held = now.held->at[i];
-        narrowed(&r, n, NULL, held->node, NULL, held->truth);
-    }
-    for (size_t i = 0; now.own && i < now.own->promises.length; i++) {
-        const Node *line = known_line(now.own, i, false);
-        if (line) narrowed(&r, n, NULL, line, NULL, true);
-    }
-    now.depth--;
-    return tidy(r);
+/* what LINE says, of the body's names; of the name RESULT when it is about what the def gives */
+static bool stays_of(Word *line, int result, Stays *made) {
+    const Node *when, *said = said_by_line(now.program, line, &when), *places[9] = {0};
+    if (!said) return false;
+    for (int p = 0; p < line->takes; p++) if (line->body_name[p]) places[p] = of_name(line->body_name[p] - 1);
+    if (line->about_result) places[line->takes - 1] = of_name(result);
+    *made = (Stays){filled_in(said, places, line->takes), when ? filled_in(when, places, line->takes) : NULL, line->about_result ? NULL : line, false};
+    return true;
 }
-static Reach reach_of(const Node *node, const Within *in) {
-    if (--now.steps < 0) return any_number;
-    node = stands_for(node, &in);
-    if (node->what == INTEGER || node->what == REAL) {
-        double number = strtod(node->text, NULL);
-        return tidy((Reach){number, number, false, false, node->what == INTEGER});
-    }
-    if (node->what == VARIABLE) return in ? any_number : reach_of_name(node->variable);
-    if (node->what != CALL || node->naming) return any_number;
-    const Word *word = node->word;
-    if (word->as_c && !compares(node)) return between(*word->as_c, reach_of(node->at[0], in), reach_of(node->at[1], in));
-    if (word->does == CCODE) { /* `A if QUESTION otherwise B` is one of its places */
-        unsigned gives = 0;
-        for (size_t v = 0; v < word->versions.length; v++) {
-            const Version *version = word->versions.at[v];
-            if (!version->gives_places || version->gives) return any_number;
-            gives |= version->gives_places;
+static bool still_so(const Stays *stays, Way *way) {
+    List facts = another(way)->facts;
+    if (stays->when) know(&facts, plain_known(said_now(stays->when, way), true));
+    return shown_here(plain_known(said_now(stays->node, way), true), &facts);
+}
+static List may_stay(const Way *before, const Way *after) {
+    List all = {0};
+    for (size_t i = 0; now.word && i < promises(now.word)->length; i++) {
+        Word *line = now.word->promises.at[i];
+        promise_read(now.program, line);
+        if (!line->of_body && !line->about_result) continue;
+        for (int n = line->about_result ? now.word->takes : 0; n < (line->about_result ? (int)here.scope->names.length : 1); n++) {
+            Stays one;
+            if (!stays_of(line, n, &one) || !speaks_of_set(one.node, before, after)) continue;
+            Stays *kept = take(sizeof *kept);
+            *kept = one, push(&all, kept);
         }
-        Reach r = any_number;
-        bool some = false;
-        for (int p = 0; p < word->takes; p++)
-            if (gives & 1u << p) {
-                Reach one = reach_of(node->at[p], in);
-                r = some ? either_of(r, one) : one, some = true;
-            }
-        return r;
     }
-    const Node *line = one_line(word);
-    Reach r = line ? reach_of(line, &(Within){in, node->at, word->takes, NULL}) : any_number;
-    if (!in && kinds_of(now.in, node) == INT) r.whole = true;
-    for (size_t i = 0; i < word->promises.length; i++) { /* what it promises of what it gives */
-        const Node *promise = known_line(word, i, true);
-        const Within of = {in, node->at, word->takes, NULL};
-        if (promise) narrowed(&r, word->takes, &of, promise, &of, true);
+    return all;
+}
+static void take_as_so(Way *way, const List *stays) {
+    for (size_t i = 0; i < stays->length; i++) {
+        const Stays *one = stays->at[i];
+        Known so = plain_known(said_now(one->node, way), true);
+        if (one->when) so.when = said_now(one->when, way);
+        know(&way->facts, so);
     }
-    return tidy(r);
+}
+/* the lines under a word, the block at place P of NODE, from what is known of any time around */
+static List once_around(const Node *node, int p, int nth, const Node *question, Way *before, const Way *any, const List *stays, List *ended) {
+    Word *word = node->word;
+    Way *way = another(any);
+    forget_set(way, node), may_change(way, node);
+    take_as_so(way, stays);
+    if (question && nth < 2) knows(way, question, nth == 0);
+    for (size_t i = 0; i < promises(word)->length; i++) { /* what the word says holds in its lines */
+        const Node *when, *said = said_by_line(now.program, word->promises.at[i], &when), *places[9] = {0};
+        if (!said || when) continue;
+        for (int a = 0; a < node->length; a++)
+            if (node->at[a]->what != BLOCK) places[a] = now_is(node->at[a], a == node->naming - 1 || later_places(word) & 1u << a ? way : before);
+        knows(way, filled_in(said, places, 9), true);
+    }
+    List ways = {0};
+    push(&ways, way), run_lines(&node->at[p]->block, &ways, ended);
+    return ways;
+}
+static void around(const Node *node, Way *way, List *next, List *ended) {
+    const int decides = decides_place(node->word);
+    const Place place = here;
+    const Node *question = decides >= 0 ? now_is(node->at[decides], way) : NULL;
+    Way *before = another(way);
+    forget_set(way, node), may_change(way, node);
+    List all = may_stay(before, way), stays = {0};
+    for (size_t i = 0; i < all.length; i++) {
+        Stays *one = all.at[i];
+        if (still_so(one, before)) push(&stays, one);
+        else if (one->line && here.asks) one->line->why_not = form("it does not hold before the loop at line %d", place.line->number);
+    }
+    for (bool last = false;;) { /* take them all to be so, go around once, and leave out what is not so then, until all are */
+        List kept = {0}, not_now = {0};
+        here.asks = place.asks && last;
+        for (int p = 0, nth = 0; p < node->length; p++) {
+            if (node->at[p]->what != BLOCK) continue;
+            List ways = once_around(node, p, nth++, question, before, way, &stays, last ? ended : &not_now);
+            here.line = place.line;
+            for (size_t i = 0; i < stays.length && !last; i++)
+                for (size_t w = 0; w < ways.length; w++) if (!((Stays *)stays.at[i])->out) ((Stays *)stays.at[i])->out = !still_so(stays.at[i], ways.at[w]);
+        }
+        if (last) break;
+        for (size_t i = 0; i < stays.length; i++) {
+            Stays *one = stays.at[i];
+            if (!one->out) push(&kept, one);
+            else if (one->line && place.asks) one->line->why_not = form("it holds before the loop at line %d, but nothing shows that it still does after going around it", place.line->number);
+        }
+        last = kept.length == stays.length, stays = kept;
+    }
+    here = place;
+    take_as_so(way, &stays);
+    way->unclear = true, push(next, way);
 }
 
-/* whether a word gives the same answer each time it is asked of the same: nothing outside, no shared name */
-static bool same_each_time(const Word *word, int depth);
-static bool node_same_each_time(const Node *node, int depth);
-static bool lines_same_each_time(const List *lines, int depth) {
+/* ---- the lines, one after another */
+static bool has_list(const Node *node) { /* a list is itself, not what is in it: the name stands for it */
+    if (node->what == LIST_VALUE) return true;
+    for (int i = 0; i < node->length; i++) if (has_list(node->at[i])) return true;
+    return false;
+}
+static bool gives_nothing(const Word *word) {
+    for (size_t v = 0; v < word->versions.length; v++) if (((const Version *)word->versions.at[v])->gives || ((const Version *)word->versions.at[v])->gives_places) return false;
+    return word->does == CCODE && word->versions.length;
+}
+/* what NODE sets a name of the body to, when that is plain: `name is VALUE`, or a word of that one line, `divisor goes up by 1` */
+static const Node *sets_to(const Node *node, Way *way, int *name) {
+    const Word *word = node->word;
+    const Node *line = node, *value = NULL;
+    if (!node->naming) {
+        const Statement *s = word->does == TREE && word->body && word->body->lines.length == 1 && word->body->scope.names.length == (size_t)word->takes ? word->body->lines.at[0] : NULL;
+        if (!s || s->question || s->block.length || !s->node || s->node->what != CALL || !s->node->naming) return NULL;
+        line = s->node;
+    }
+    if (!line->word->sets_name || line->word->set_from < 0) return NULL;
+    const Node *named = line->at[line->naming - 1];
+    value = line->at[line->word->set_from];
+    if (line != node && named->what == VARIABLE) named = node->at[named->variable];
+    if (named->what != VARIABLE || has_list(value) || !gives_the_same(value)) return NULL;
+    *name = named->variable;
+    if (line == node) return now_is(value, way);
+    const Node *given[9] = {0};
+    for (int p = 0; p < node->length; p++) {
+        if (node->at[p]->what == BLOCK || has_list(node->at[p]) || !gives_the_same(node->at[p]) || !changes_nothing(node->at[p])) return NULL;
+        given[p] = now_is(node->at[p], way);
+    }
+    return changes_nothing(value) ? filled_in(value, given, word->takes) : NULL;
+}
+static void run_one(const Node *node, Way *way, List *next, List *ended) {
+    if (node->what != CALL) { needs_of(node, way), way->gives = now_is(node, way), way->unclear = false, push(next, way); return; }
+    const Word *word = node->word;
+    int rule = rule_place(word), decides = decides_place(word);
+    bool blocks = false;
+    for (int p = 0; p < node->length; p++) blocks |= node->at[p]->what == BLOCK;
+    if (word->stops) needs_of(node, way); /* nothing comes after it */
+    else if (blocks) {
+        Way *each_time = another(way); /* where a question is asked again */
+        forget_set(each_time, node), may_change(each_time, node);
+        for (int p = 0; p < node->length; p++) if (node->naming != p + 1) needs_of(node->at[p], later_places(word) & 1u << p ? each_time : way);
+        around(node, way, next, ended);
+    } else if (rule >= 0) { /* `RULE when QUESTION` */
+        needs_of(node->at[decides], way);
+        const Node *question = now_is(node->at[decides], way);
+        may_change(way, node->at[decides]);
+        Way *yes = another(way);
+        knows(yes, question, true), knows(way, question, false);
+        run_one(node->at[rule], yes, word->ends ? ended : next, ended);
+        push(next, way);
+    } else if (word->ends) {
+        if (word->takes == 1) { run_one(node->at[0], way, ended, ended); return; }
+        way->gives = NULL, way->unclear = word->takes > 0, push(ended, way);
+    } else {
+        needs_of(node, way);
+        int name;
+        const Node *is = sets_to(node, way, &name);
+        if (!node->naming && !gives_nothing(word)) way->gives = gives_the_same(node) ? now_is(node, way) : some_value("a value"), way->unclear = false; /* else the def keeps what it has */
+        forget_set(way, node), may_change(way, node);
+        if (is) way->names[name] = is;
+        push(next, way);
+    }
+}
+/* what is so in every one of WAYS */
+static Way *as_one(const List *ways) {
+    Way *one = another(ways->at[0]);
+    one->facts = (List){0}, one->unclear = true;
+    for (size_t f = 0; f < ((Way *)ways->at[0])->facts.length; f++) {
+        const Known *fact = ((Way *)ways->at[0])->facts.at[f];
+        bool all = true;
+        for (size_t w = 1; w < ways->length && all; w++) {
+            const List *facts = &((Way *)ways->at[w])->facts;
+            all = false;
+            for (size_t k = 0; k < facts->length && !all; k++) all = facts->at[k] == fact;
+        }
+        if (all) push(&one->facts, (void *)fact);
+    }
+    for (size_t n = 0; n < here.scope->names.length; n++)
+        for (size_t w = 1; w < ways->length; w++) if (((Way *)ways->at[w])->names[n] != one->names[n]) { forget(one, n); break; }
+    return one;
+}
+static void run_lines(const List *lines, List *ways, List *ended) {
     for (size_t i = 0; i < lines->length; i++) {
         const Statement *s = lines->at[i];
-        if (!node_same_each_time(s->node, depth) || !lines_same_each_time(&s->block, depth)) return false;
-    }
-    return true;
-}
-static bool node_same_each_time(const Node *node, int depth) {
-    if (!node) return true;
-    if (--now.steps < 0 || (node->what == CALL && !same_each_time(node->word, depth))) return false;
-    for (int i = 0; i < node->length; i++)
-        if (!node_same_each_time(node->at[i], depth)) return false;
-    return lines_same_each_time(&node->block, depth);
-}
-static bool same_each_time(const Word *word, int depth) {
-    if (word->does == CCODE) return !word->outside;
-    if (depth > 6 || !word->body || word->outside) return false;
-    for (size_t n = 0; n < word->body->scope.names.length; n++)
-        if (global_of(&word->body->scope, n)) return false;
-    return lines_same_each_time(&word->body->lines, depth + 1);
-}
-/* whether two parts of lines are the same thing; a list can change with no line that sets its name, so it never is */
-static bool same(const Node *a, const Within *in_a, const Node *b, const Within *in_b) {
-    if (--now.steps < 0) return false;
-    a = stands_for(a, &in_a), b = stands_for(b, &in_b);
-    if (a->what != b->what) return false;
-    if (a->what == INTEGER || a->what == REAL || a->what == STRING_VALUE) return !strcmp(a->text, b->text);
-    if (a->what == VARIABLE) {
-        if (in_a || in_b || a->variable != b->variable) return false;
-        const Global *global = global_of(&now.in->body->scope, a->variable);
-        Kinds kinds = global ? global->kinds : now.in->variables[a->variable];
-        return kinds && !(kinds & ~(NOTHING | BOOL | INT | FLOAT | TEXT));
-    }
-    if (a->what != CALL || a->word != b->word || a->naming || b->naming || !same_each_time(a->word, 0)) return false;
-    for (int i = 0; i < a->length; i++)
-        if (!same(a->at[i], in_a, b->at[i], in_b)) return false;
-    return true;
-}
-/* what QUESTION is, when what FACT asks is TRUTH */
-static Answer told_by(const Node *fact, const Within *in, bool truth, const Node *question, const Within *there) {
-    if (same(fact, in, question, there)) return truth ? YES : NO;
-    fact = stands_for(fact, &in);
-    if (now.steps < 0 || fact->what != CALL || fact->naming) return AT_RUN;
-    Answers answers = fact->word->answers;
-    if (answers == ASKS_NOT) return told_by(fact->at[0], in, !truth, question, there);
-    if ((answers == ASKS_AND && truth) || (answers == ASKS_OR && !truth)) {
-        Answer one = told_by(fact->at[0], in, truth, question, there);
-        return one != AT_RUN ? one : told_by(fact->at[1], in, truth, question, there);
-    }
-    const Node *line = one_line(fact->word);
-    return line ? told_by(line, &(Within){in, fact->at, fact->word->takes, NULL}, truth, question, there) : AT_RUN;
-}
-static Answer answer_to(const Node *node, const Within *in) {
-    if (--now.steps < 0) return AT_RUN;
-    Answer told = AT_RUN;
-    for (size_t i = 0; now.held && i < now.held->length && told == AT_RUN; i++) told = told_by(((Held *)now.held->at[i])->node, NULL, ((Held *)now.held->at[i])->truth, node, in);
-    for (size_t i = 0; now.own && i < now.own->promises.length && told == AT_RUN; i++) {
-        const Node *line = known_line(now.own, i, false);
-        if (line) told = told_by(line, NULL, true, node, in);
-    }
-    if (told != AT_RUN) return told;
-    node = stands_for(node, &in);
-    if (node->what != CALL || node->naming) return AT_RUN;
-    for (int n = 0; n < node->length; n++) { /* what a word it asks about promises of what it gives */
-        const Within *there = in;
-        const Node *of = stands_for(node->at[n], &there);
-        if (of->what != CALL || of->naming || of->word->does != TREE) continue;
-        for (size_t i = 0; i < of->word->promises.length && told == AT_RUN; i++) {
-            const Node *promise = known_line(of->word, i, true);
-            if (promise) told = told_by(promise, &(Within){there, of->at, of->word->takes, of}, true, node, in);
+        List next = {0};
+        for (size_t w = 0; w < ways->length; w++) {
+            Way *way = ways->at[w];
+            here.line = s->line;
+            if (!s->node) { way->unclear = true, push(&next, way); continue; }
+            if (!s->question) { run_one(s->node, way, &next, ended); continue; }
+            needs_of(s->node, way);
+            const Node *question = line_before(s) ? NULL : now_is(s->node, way);
+            way->unclear |= !question; /* what the line before it gives */
+            forget_set(way, s->node), may_change(way, s->node);
+            Way *yes = another(way);
+            if (question) knows(yes, question, true), knows(way, question, false);
+            List inside = {0};
+            push(&inside, yes), run_lines(&s->block, &inside, ended);
+            for (size_t y = 0; y < inside.length; y++) push(&next, inside.at[y]);
+            push(&next, way);
         }
+        if (next.length > (now.word ? WAYS : WAYS_OF_PROGRAM)) { /* too many to follow one by one */
+            Way *one = as_one(&next);
+            next = (List){0}, push(&next, one);
+        }
+        *ways = next;
     }
-    if (told != AT_RUN) return told;
-    const Word *word = node->word;
-    if (word->answers == ASKS_NOT) {
-        Answer a = answer_to(node->at[0], in);
-        return a == YES ? NO : a == NO ? YES : a;
-    }
-    if (word->answers == ASKS_AND || word->answers == ASKS_OR) {
-        Answer a = answer_to(node->at[0], in), b = answer_to(node->at[1], in), settles = word->answers == ASKS_AND ? NO : YES;
-        return a == settles || b == settles ? settles : a == b ? a : AT_RUN;
-    }
-    if (compares(node)) {
-        Reach a = reach_of(node->at[0], in), b = reach_of(node->at[1], in);
-        if (*word->as_c == '>') { Reach c = a; a = b, b = c; } /* A < B, or A <= B */
-        bool itself = word->as_c[1] == '=';
-        if (a.high < b.low || (a.high == b.low && isfinite(a.high) && (itself || a.under_high || b.over_low))) return YES;
-        if (b.high < a.low || (b.high == a.low && isfinite(a.low) && (!itself || b.under_high || a.over_low))) return NO;
-        return AT_RUN;
-    }
-    const Node *line = one_line(word);
-    return line ? answer_to(line, &(Within){in, node->at, word->takes, NULL}) : AT_RUN;
 }
-bool surely_holds(const Types *types, const Instance *in, const List *held, Word *asked, Node *const *given) {
-    const Node *line = one_line(asked);
-    if (!line) return false;
-    now.types = types, now.in = in, now.held = held, now.own = in->word, now.steps = MOST_STEPS, now.depth = 0;
-    return answer_to(line, &(Within){NULL, given, asked->takes, NULL}) == YES;
-}
-/* whether what the word being written gives with NODE holds to ASKED, a line about the result */
-bool result_holds(const Types *types, const Instance *in, const List *held, Word *asked, Node *node) {
-    const Node *line = one_line(asked);
-    if (!line || !node || about_changed(line, changed_places(in->word))) return false;
-    Node places[8], *given[8];
-    for (int n = 0; n + 1 < asked->takes; n++) places[n] = (Node){.what = VARIABLE, .variable = n, .text = in->word->names[n]}, given[n] = &places[n];
-    given[asked->takes - 1] = node;
-    return surely_holds(types, in, held, asked, given);
+/* the ways through the body of WORD, or of the program, when what it needs holds */
+static List ways_through(Word *word, const Body *body) {
+    Way *start = take(sizeof *start);
+    List ways = {0}, ended = {0};
+    size_t names = body->scope.names.length;
+    here = (Place){&body->scope, take((names + 1) * sizeof(Kinds)), word ? word->line : NULL, true};
+    for (size_t i = 0; i < now.types->instances.length; i++) {
+        const Instance *one = now.types->instances.at[i];
+        for (size_t n = 0; one->body == body && n < names; n++) here.kinds[n] |= one->variables[n];
+    }
+    start->names = take((names + 1) * sizeof *start->names);
+    for (int n = 0; word && n < word->takes; n++) start->names[n] = call_of(word)->at[n];
+    for (size_t i = 0; word && i < needs_asked(word)->length; i++) {
+        const Node *when, *said = said_by_line(now.program, word->needed.at[i], &when);
+        if (!said) continue;
+        Known so = plain_known(said, true);
+        so.when = when, know(&start->facts, so);
+    }
+    push(&ways, start), run_lines(&body->lines, &ways, &ended);
+    for (size_t i = 0; i < ways.length; i++) push(&ended, ways.at[i]);
+    return ended;
 }
 
-/* ---- `def-phrase proofs` */
-static int by_line(const void *a, const void *b) {
-    const Line *one = *(const Line *const *)a, *other = *(const Line *const *)b;
-    int files = strcmp(one->file, other->file);
-    return files ? files : one->number - other->number;
+/* ---- the lines under `Proofs:` */
+static bool prove(Word *word);
+/* a phrase may be used in a proof once it is proven; one that is being proven now is not yet */
+bool usable(Word *word) {
+    if (word == now.word) return true;
+    if (word->proving && word->proving->state == BEING_PROVEN) return now.waits = word, false;
+    return prove(word);
 }
-static bool same_line(const Line *a, const Line *b) { return a == b || (a && b && a->number == b->number && !strcmp(a->file, b->file)); }
-static void add_line(List *lines, const Line *line) {
-    for (size_t i = 0; i < lines->length; i++)
-        if (same_line(lines->at[i], line)) return;
-    push(lines, (void *)line);
+/* the first phrase of NODE that is a def not proven, or NULL */
+static Word *unproven_in(const Node *node) {
+    if (!node || node->what != CALL) return NULL;
+    if (node->word->does == TREE && !usable(node->word)) return node->word;
+    for (int i = 0; i < node->length; i++) { Word *found = unproven_in(node->at[i]); if (found) return found; }
+    return NULL;
 }
-char *report_proofs(const Program *program) {
+/* NODE with RESULT in place of the word's own phrase, `A is odd` in a line under `def A is odd` */
+static bool says_itself(const Node *node, const Word *word) {
+    bool itself = node->what == CALL && node->word == word;
+    for (int p = 0; itself && p < node->length; p++) itself = node->at[p]->what == VARIABLE && node->at[p]->variable == p;
+    return itself;
+}
+static bool says_of_itself(const Node *node, const Word *word) {
+    if (says_itself(node, word)) return true;
+    for (int i = 0; i < node->length; i++) if (says_of_itself(node->at[i], word)) return true;
+    return false;
+}
+static const Node *for_itself(const Node *node, const Word *word, const Node *result) {
+    if (!node || says_itself(node, word)) return node ? result : NULL;
+    if (!node->length) return node;
+    Node *made = take(sizeof *made);
+    *made = *node, made->at = take(node->length * sizeof *made->at);
+    for (int i = 0; i < node->length; i++) made->at[i] = (Node *)for_itself(node->at[i], word, result);
+    return made;
+}
+/* why LINE does not hold of what each of WAYS gives, or NULL */
+static const char *not_in_every_way(const Word *line, const Node *said, const Node *when, const List *ways) {
+    for (size_t w = 0; w < ways->length; w++) {
+        const Way *way = ways->at[w];
+        const Node *gives = way->unclear || !way->gives ? some_value("the result") : way->gives;
+        List facts = another(way)->facts;
+        if (when) know(&facts, plain_known(for_itself(with_result(line, when, gives), now.word, gives), true));
+        Known goal = plain_known(for_itself(with_result(line, said, gives), now.word, gives), true);
+        if (shown_here(goal, &facts)) continue; /* a way that no value takes, too */
+        if (way->unclear) return "what the def gives cannot be followed: say it in a line of its own at the end";
+        return way->gives ? form("it can give `%s`, and nothing proven shows `%s`", spelled(way->gives), spelled_goal(goal)) : "the def can end and give nothing";
+    }
+    return NULL;
+}
+static const char *not_proven(Word *word, Word *line, const List *ways) {
+    const Node *when, *said = said_by_line(now.program, line, &when);
+    if (!said) return "it is not one question";
+    Word *open = unproven_in(said);
+    if (!open) open = unproven_in(when);
+    if (open) return form("it uses `%s`, which is not proven%s", phrase_text(open, 0), !open->proving || open->proving->state != BEING_PROVEN ? "" : ": the two would only prove each other");
+    if (line->about_result || (!one_line(word) && says_of_itself(said, word) && steady(word))) return line->of_body ? "it speaks both of what the def gives and of a name in it" : not_in_every_way(line, said, when, ways);
+    if (line->of_body) {
+        Stays stays;
+        stays_of(line, 0, &stays);
+        for (size_t w = 0; w < ways->length; w++) {
+            Way *way = another(ways->at[w]);
+            bool set = true;
+            for (int p = 0; p < line->takes; p++) set &= !line->body_name[p] || way->names[line->body_name[p] - 1];
+            if (set && !still_so(&stays, way)) return "nothing proven shows it where the def ends";
+        }
+        return NULL;
+    }
+    List facts = {0};
+    for (size_t n = 0; n < needs_asked(word)->length; n++) {
+        const Node *on, *need = said_by_line(now.program, word->needed.at[n], &on);
+        if (!need) continue;
+        Known so = plain_known(need, true);
+        so.when = on, know(&facts, so);
+    }
+    if (when) know(&facts, plain_known(when, true));
+    return shown_here(plain_known(said, true), &facts) ? NULL : form("nothing proven shows it; what whoever uses the def has to show goes under `%s`", title_of(now.program, NEEDS));
+}
+static bool prove(Word *word) {
+    if (!word->proving) word->proving = take(sizeof *word->proving);
+    Proving *of = word->proving;
+    if (of->state == PROVEN || of->state == NOT_PROVEN) return of->state == PROVEN;
+    if (word->does == CCODE) return of->state = word->proofs.length ? PROVEN : NOT_PROVEN, of->state == PROVEN;
+    if (of->waits && of->waits->proving->state == BEING_PROVEN) return now.waits = of->waits, false;
+    const Place place = here; /* a phrase may be proven in the middle of another */
+    Word *const before = now.word, *const waited = now.waits;
+    Proving *const outer = now.of;
+    *of = (Proving){.state = BEING_PROVEN};
+    now.word = word, now.of = of, now.waits = NULL;
+    if (!word->body) promise_read(now.program, word);
+    bool again = true, all = word->proofs.length > 0;
+    for (size_t i = 0; i < promises(word)->length; i++) {
+        const Node *when, *said = said_by_line(now.program, word->promises.at[i], &when);
+        of->of_itself |= (said && calls(said, word)) || (when && calls(when, word));
+    }
+    while (again) { /* a call of itself is taken to give what the lines say; when one is not proven, all are seen again without it */
+        again = false, of->uses = of->unshown = (List){0};
+        for (size_t i = 0; i < word->promises.length; i++) ((Word *)word->promises.at[i])->proven = false;
+        List ways = ways_through(word, word->body);
+        for (size_t i = 0; i < word->promises.length; i++) {
+            Word *line = word->promises.at[i];
+            if (!line->why_not) line->why_not = not_proven(word, line, &ways), again |= line->why_not && line->about_result;
+            line->proven = !line->why_not, all &= line->proven;
+        }
+    }
+    here = place, now.word = before, now.of = outer;
+    bool waits = !all && now.waits && now.waits != word && now.waits->proving->state == BEING_PROVEN;
+    of->state = waits ? NOT_SEEN : all && !of->unshown.length ? PROVEN : NOT_PROVEN, of->waits = waits ? now.waits : NULL;
+    for (size_t i = 0; waits && i < word->promises.length; i++) ((Word *)word->promises.at[i])->why_not = NULL;
+    if (!waits) now.waits = waited;
+    return of->state == PROVEN;
+}
+
+/* ---- the whole program */
+static bool in_app(const Program *program, const Word *word) {
+    return program->top && word->line->source && package_of(word->line->source->path) == package_of(program->top->path);
+}
+static Proving *of_program(Program *program) {
+    if (!program->proving) program->proving = take(sizeof *program->proving);
+    return program->proving;
+}
+/* every def of the app, and those of the libraries it uses, whose needs are asked while running when they are not shown */
+void prove_all(const Types *types) {
+    Program *program = types->program;
+    now.types = types, now.program = program;
+    for (size_t w = 0; w < program->words.length; w++) {
+        Word *word = program->words.at[w];
+        if (word->does == TREE && word->body && in_app(program, word)) prove(word);
+    }
+    for (size_t i = 1; i < types->instances.length; i++) {
+        Word *word = ((const Instance *)types->instances.at[i])->word;
+        if (!word->promise_of) prove(word);
+    }
+    now.word = NULL, now.of = of_program(program);
+    ways_through(NULL, ((const Instance *)types->instances.at[0])->body);
+}
+static const Source *shown_first; /* the file that was asked for */
+static int in_files(const void *a, const void *b) {
+    const Line *one = (*(const Word *const *)a)->line, *other = (*(const Word *const *)b)->line;
+    if (one->source == other->source) return one->number - other->number;
+    return one->source == shown_first ? -1 : other->source == shown_first ? 1 : strcmp(one->file, other->file);
+}
+static size_t say_unshown(Text *out, const List *unshown) {
+    for (size_t u = 0; u < unshown->length; u++) {
+        const Unshown *one = unshown->at[u];
+        add(out, "    line %d: %s\n", one->line->number, one->said);
+    }
+    return unshown->length;
+}
+/* `def-phrase proofs`: each def of the app with each line it proves, and what is not shown. LEFT: how many are not proven */
+char *report_proofs(Program *program, size_t *left) {
     Text out = {0};
-    add(&out, "%s", "");
-    List proofs = {0};
-    for (size_t w = 0; w < program->words.length; w++) { /* those of the file, used or not, then those its lines use */
-        const Word *word = program->words.at[w];
-        for (size_t i = 0; word->line->source == program->top && i < word->proofs.length; i++) add_line(&proofs, word->proofs.at[i]);
+    List words = {0};
+    *left = 0;
+    for (size_t w = 0; w < program->words.length; w++) {
+        Word *word = program->words.at[w];
+        if (word->does == TREE && word->proving && in_app(program, word) && (word->proofs.length || word->proving->unshown.length)) push(&words, word);
     }
-    if (proofs.length) qsort(proofs.at, proofs.length, sizeof *proofs.at, by_line);
-    size_t own = proofs.length;
-    for (size_t i = 0; i < program->told_of.length; i++) {
-        const Told *told = program->told_of.at[i];
-        if (told->use && told->use->source == program->top) add_line(&proofs, told->proof);
-    }
-    if (proofs.length > own) qsort(proofs.at + own, proofs.length - own, sizeof *proofs.at, by_line);
-    for (size_t p = 0; p < proofs.length; p++) {
-        const Line *proof = proofs.at[p];
-        if (p >= own) add(&out, "%s, ", proof->file);
-        add(&out, "line %d: %s\n", proof->number, proof->text);
-        List uses = {0};
-        bool result = false, proved = true;
-        for (size_t i = 0; i < program->told_of.length; i++) {
-            const Told *told = program->told_of.at[i];
-            if (!same_line(told->proof, proof)) continue;
-            if (!told->use) result = true, proved &= told->proved;
-            else if (told->use->source == program->top) add_line(&uses, told->use);
+    shown_first = program->top;
+    if (words.length) qsort(words.at, words.length, sizeof *words.at, in_files);
+    for (size_t w = 0; w < words.length; w++) {
+        Word *word = words.at[w];
+        if (word->line->source != program->top) add(&out, "%s, ", word->line->file);
+        add(&out, "line %d: %s\n", word->line->number, phrase_text(word, 0));
+        for (size_t i = 0; i < word->promises.length; i++) {
+            const Word *line = word->promises.at[i];
+            add(&out, "    line %d: `%s` %s%s\n", text_of(line)->number, text_of(line)->text, line->proven ? "is proven" : "is not proven: ", line->proven ? "" : line->why_not);
+            *left += !line->proven;
         }
-        if (result) add(&out, "    %s\n", proved ? "proved" : "checked while running");
-        if (uses.length) qsort(uses.at, uses.length, sizeof *uses.at, by_line);
-        for (size_t u = 0; u < uses.length; u++) {
-            proved = true;
-            for (size_t i = 0; i < program->told_of.length; i++) {
-                const Told *told = program->told_of.at[i];
-                if (same_line(told->proof, proof) && same_line(told->use, uses.at[u])) proved &= told->proved;
-            }
-            add(&out, "    line %d: %s\n", ((const Line *)uses.at[u])->number, proved ? "proved" : "checked while running");
-        }
-        if (!result && !uses.length) add(&out, "    not used\n");
+        *left += say_unshown(&out, &word->proving->unshown);
+        const List *uses = &word->proving->uses;
+        size_t said = 0;
+        for (size_t u = 0; u < uses->length; u++) if (((const Word *)uses->at[u])->does == TREE) add(&out, "%s`%s`", said++ ? ", " : "    with ", phrase_text(uses->at[u], 0));
+        if (said) add(&out, "\n");
     }
+    const List *unshown = &of_program(program)->unshown;
+    if (unshown->length) add(&out, "the program's lines\n"), *left += say_unshown(&out, unshown);
+    add(&out, *left ? "not proven: %zu\n" : "all proven\n", *left);
     return out.at;
 }

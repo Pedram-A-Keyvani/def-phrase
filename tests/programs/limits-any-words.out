@@ -2,4 +2,4 @@
 235
 37
 2.5
-AMOUNT of `one half of AMOUNT` is at least 0, and here it is -4
+`one half of AMOUNT` needs `AMOUNT is at least 0`, and here AMOUNT is -4

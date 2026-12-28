@@ -1,2 +1,2 @@
-error-proof-broken.def, line 11: REST of `AMOUNT pounds REST` is less than 100, and here it is 300
+error-proof-broken.def, line 11: `AMOUNT pounds REST` needs `REST is less than 100`, and here REST is 300
     say 2 pounds x

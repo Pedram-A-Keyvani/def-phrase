@@ -7,27 +7,27 @@ def COUNT is a part of a hundred
 def AMOUNT pounds REST
     Body:
     AMOUNT * 100 + REST
-    Proofs:
+    Needs:
     REST is a part of a hundred
 
 def COUNT dozen REST
     Body:
     COUNT * 12 + REST
-    Proofs:
+    Needs:
     COUNT is a part of a hundred
     REST is at most 11
 
 def COUNT score REST
     Body:
     COUNT * 20 + REST
-    Proofs:
+    Needs:
     COUNT < 10
     not (REST is at least 20)
 
 def COUNT weeks REST
     Body:
     COUNT * 7 + REST
-    Proofs:
+    Needs:
     COUNT is at most 10
     REST * 2 is less than 14
 
@@ -39,16 +39,15 @@ say 1 score 2 weeks 3
 
 a title of this file's own
 --------------------------
-statement Rules:
+statement Asks:
     hook line LINE
-        LINE["title of"] is "promises"
+        LINE["title of"] is "needs"
 
 def one half of AMOUNT
     Body:
     AMOUNT / 2
-    Rules:
+    Asks:
     AMOUNT is at least 0
-    the result is at least 0
 
 say one half of 5
 debt is the length of "" - 4

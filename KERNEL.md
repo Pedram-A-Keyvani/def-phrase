@@ -25,14 +25,15 @@ The examples use a library called `lib` for everyday words such as `say`, `+` an
 | `statement` | a line with a meaning of its own, which is not a call of a word: about the line (see [statement](#statement)), or about the word it is written in, like `ITEM is changed` under `Phrase:` (a [flag](#flag)) |
 | `mistake` | a line that is often written wrong, and the message for it |
 
-A body that a language reads, as `def` does, may have up to three parts, each under its title. A library declares the
+A body that a language reads, as `def` does, may have up to four parts, each under its title. A library declares the
 titles, and their order is the order it declares them in. These are `lib/language`'s:
 
 | Title | Under it |
 |---|---|
 | `Phrase:` | the flags, one on a line |
 | `Body:` | the lines of the body; the title is needed only after `Phrase:` |
-| `Proofs:` | what always holds: a line is a question of the places, read as a line of the body is (`word->proofs`) |
+| `Needs:` | what whoever uses the word shows first, a question on each line (`word->needs`) |
+| `Proofs:` | what always holds once the word ends, a question on each line (`word->proofs`) |
 
 ```
 def AMOUNT pounds REST
@@ -40,7 +41,7 @@ def AMOUNT pounds REST
     REST is 0 when left out
     Body:
     AMOUNT * 100 + REST
-    Proofs:
+    Needs:
     REST is less than 100
 
 say 2 pounds
@@ -55,12 +56,12 @@ resources
 Output: `200`
 
 A title is a [statement](#statement) of one word and a colon. Its fact `title of` says what its lines are: `"flags"`,
-`"body"` or `"promises"`.
+`"body"`, `"needs"` or `"proofs"`.
 
 ```
 statement Rules:
     hook line LINE
-        LINE["title of"] is "promises"
+        LINE["title of"] is "needs"
 
 def half AMOUNT
     Body:
@@ -79,12 +80,23 @@ resources
 
 Output: `3`
 
-Each line under `Proofs:` is asked where the word is used, before it runs, and after it too when the line is about
-a place the word changes. An answer other than yes is an error at the line that used the word. A line about what the word gives
-(`the result`, a word with `WORD["is the result"]`) is asked once, as the word ends, and its error is at that line. A check the
-compiler can prove is left out, and `def-phrase proofs FILE` says which are. It knows numbers written in a line, the numbers a loop goes through, the
-questions and rules before the line, and what the word around the line promises. It learns the rest from the
-`answers` lines of words in C:
+A line under either title is read as a line of the body is, and may use any phrase. `the result` (a word with
+[`WORD["is the result"]`](#wordis-the-result)) is what the word gives.
+
+The compiler shows each line from what is known before it, with no fixed list of phrases:
+
+- A proof is shown of every way the body can end, of a word that does end. A need is shown where the word is used.
+- A phrase in it is known by its own lines, once they are proven: a proof is a chain of proven phrases. One whose body is one line
+  is opened too.
+- What is known: the word's needs, the questions and rules before the line, what a loop goes through, and the names set.
+- The compiler does not read C, so the lines of a word in C are taken as true. `tests/trusted.py` asks each of the library's of
+  odd values.
+
+A need that is not shown is asked as the program runs, before the word: an answer other than yes is an error at the line that
+used it. `def-phrase proofs` shows it all, `def-phrase build` refuses while something of the app is not shown, and
+`def-phrase run` says how many are left.
+
+An `answers` line of a word in C lets the compiler work the word out:
 
 | `answers` | The word gives |
 |---|---|
@@ -92,7 +104,6 @@ questions and rules before the line, and what the word around the line promises.
 | `int or float`, or other kinds | whether its place is one of these kinds |
 | `+`, `-`, `*`, `/`, `%` | what C's sign makes of its two numbers |
 | `<`, `<=`, `>`, `>=` | what C's sign says of its two numbers |
-| `FIRST to LAST` | every whole number from one place to another; a word given these that sets a name (`SET(ITEM, item)`) sets it to each of them |
 
 The last five words are **entries**. What an entry does is said by its **hooks**, and most hooks only
 set **facts**: `WORD["FACT"] is VALUE`.
@@ -428,9 +439,10 @@ These are set in a `hook define WORD` of a language or a flag.
 | [`WORD["decides"]`](#worddecides) | a place name | the question that picks which later place runs |
 | [`WORD["ends"]`](#wordends) | `true` or `false` | the word may end the word it is in |
 | [`WORD["own"]`](#wordown) | `true` or `false` | only the files of the word's own package see it |
+| [`WORD["stops"]`](#wordstops) | `true` or `false` | the word never comes back |
 | [`WORD["outside"]`](#wordoutside) | `true` or `false` | the word reaches outside the program: what it said while compiling is not kept |
 | [`WORD["has its name"]`](#wordhas-its-name) | a place name, or `""` | the place is a variable's name, which gets what the word gives |
-| [`WORD["is changed"]`](#wordis-changed) | place names, added | places of a def that are the names given there, which its lines set |
+| [`WORD["is changed"]`](#wordis-changed) | place names, added | places of a def that are the names given there, which its lines set; of a word in C, the lists and tables it changes |
 | [`WORD["literal"]`](#wordliteral) | words, added | words in capitals that are part of the phrase |
 | [`WORD["signs"]`](#wordsigns) | a sign and a name, added | a sign beside a place, like the `ⁿ` of `NUMBERⁿ`, is a place of that name |
 | [`WORD["left out"]`](#wordleft-out) | text | a place a line may leave out, and what it is then |
@@ -577,6 +589,11 @@ and a line that names it is told what it would be told of any word that is not t
 that use it still run it, as their lines are the package's. The C of a machine word with a C name
 is still called by that name.
 
+#### `WORD["stops"]`
+
+`true` or `false`. With `true`, the word never comes back, so what is proven of a line after it holds only where the word was
+not come to. The library's flag `[never goes on]` sets it, for `give up because MESSAGE`.
+
 #### `WORD["outside"]`
 
 `true` or `false`. With `true`, what the word gives or changes is outside the program: a file, the clock, what a
@@ -626,6 +643,10 @@ resources
 Output: `8`. In the C the def is given where the name is, so a text the name alone has can grow
 where it is, in a def that calls itself too, and what else the call is given is held while it
 runs.
+
+For a word in C, the places named are the lists and tables its C puts something in or takes something out of, as
+`add ITEM to LIST`. Proofs rest on it: a word in C that says none changes none. One that sets a name for its lines, as
+`for each ITEM in ITEMS`, changes ITEMS only where those lines set ITEM.
 
 #### `WORD["literal"]`
 
@@ -737,7 +758,7 @@ These are set in a `hook line LINE` of a statement.
 | [`LINE["shared c"]`](#lineshared-c) | `true` | the lines under it are C the program's words share |
 | [`LINE["hook c"]`](#linehook-c) | `true` | the lines under it are C this file's hooks share |
 | [`LINE["runs first"]`, `LINE["runs last"]`](#lineruns-first-and-lineruns-last) | a name | the lines under it run before, or after, lines that run while compiling |
-| [`LINE["title of"]`](#linetitle-of) | `"flags"`, `"body"` or `"promises"` | the line is a title in the body of a word |
+| [`LINE["title of"]`](#linetitle-of) | `"flags"`, `"body"`, `"needs"` or `"proofs"` | the line is a title in the body of a word |
 | [any other `LINE["FACT"]`](#any-other-linefact) | anything | for the language that reads the program's lines |
 
 #### `LINE["shared c"]`
@@ -753,7 +774,8 @@ from the file's folder.
 
 #### `LINE["title of"]`
 
-What the lines under the title are: `"flags"`, what is said of the phrase; `"body"`; or `"promises"`, what always holds.
+What the lines under the title are: `"flags"`, what is said of the phrase; `"body"`; `"needs"`, what whoever uses the word shows
+first; or `"proofs"`, what always holds once it ends.
 The statement's name is one word with a capital, and a colon. See [The four words](#the-four-words).
 
 #### `LINE["runs first"]` and `LINE["runs last"]`

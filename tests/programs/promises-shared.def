@@ -5,7 +5,7 @@ shared level is 5
 
 def f N
     N + 0
-    Proofs:
+    Needs:
     N is less than 100
 
 def grow

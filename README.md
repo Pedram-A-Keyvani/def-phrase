@@ -123,7 +123,8 @@ run takes some seconds more, once. Now read [the guide](https://github.com/Pedra
 |---|---|
 | `def-phrase new FOLDER` | makes a new app |
 | `def-phrase run PROGRAM` | compiles and runs it |
-| `def-phrase build PROGRAM OUTPUT` | makes the app OUTPUT |
+| `def-phrase proofs PROGRAM` | shows what each word proves, and what is not proven |
+| `def-phrase build PROGRAM OUTPUT` | makes the app OUTPUT, when all of it is proven |
 | `def-phrase problems [--json] PROGRAM` | says the error that stops it |
 | `def-phrase --version` | says which version this is |
 
@@ -151,7 +152,7 @@ For packages (see [PACKAGES.md](PACKAGES.md)):
 | `def-phrase list PROGRAM` | lists them, with their versions |
 
 To look inside the compiler, `def-phrase c PROGRAM` shows the C it writes, `def-phrase kinds PROGRAM` the kinds of
-value it worked out, and `def-phrase proofs PROGRAM` what it proved.
+value it worked out.
 
 ## Not there yet
 

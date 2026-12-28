@@ -8,7 +8,7 @@ endif
 endif
 CC ?= gcc
 CFLAGS ?= -std=gnu17 -O2 -Wall -Wextra -Werror
-OBJECTS = main memory source words views get system home hooks comptime kinds proofs emit
+OBJECTS = main memory source words views get system home hooks comptime kinds follows proofs emit
 SOURCES = $(OBJECTS:%=src/%.c) src/plain.c
 
 # what `def-phrase --version` says: the tag it was built from, or the commit; `-dirty` with changes not committed
@@ -57,6 +57,7 @@ check: def-phrase
 	sh tests/run.sh
 	sh tests/libs.sh
 	python3 tests/examples.py
+	python3 tests/trusted.py
 
 .PHONY: package install uninstall check clean FORCE
 

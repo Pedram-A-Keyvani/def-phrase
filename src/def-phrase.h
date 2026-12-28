@@ -119,14 +119,23 @@ typedef struct Word {
     List changed; /* of char: the places of a def that are the caller's names, which its lines set (`WORD["is changed"]`) */
     const char *decides;
     List proofs; /* of Line: the lines under `Proofs:`, what always holds, for the language that reads the body */
-    List promises;            /* of Word: the question each of them asks, made when it is needed (proofs.c) */
-    struct Word *promise_of;  /* the def that promises what this one asks */
+    List needs;  /* the same under `Needs:`: what whoever uses the word shows */
+    List promises, needed;    /* of Word: the question each of them asks, made when it is needed (proofs.c) */
+    struct Proving *proving;  /* how far that is (inside.h) */
+    unsigned changes;         /* a bit for each place whose list or table its lines change, and whether that is known (follows.c) */
+    bool changes_known;
+    struct Word *promise_of;  /* the word whose line this one asks. The rest is of such a line: */
+    int body_name[8];         /* 1 + the name of the body that each place of it is, or 0 */
+    bool of_body, any_value;  /* it speaks of such a name; of a name in capitals that is no place, which is any value */
+    bool proven;              /* and WHY_NOT, when it is not */
+    const char *why_not;
     bool is_result;           /* `the result`: under `Proofs:`, what the def gives (`WORD["is the result"]`) */
     bool about_result;        /* what this one asks is about that: its last place is what the def gave */
     List facts; /* of FactKept: those the kernel does not know, for the language that reads the program's lines */
     bool outside;        /* what it does or gives is of the world outside the program: never kept from an earlier run */
     bool unwritten;      /* def-phrase writes its body when the whole file is read */
     bool ends;
+    bool stops;          /* it never comes back: the lines after it are not come to (`WORD["stops"]`) */
     bool own;       /* seen only by the files of its own package (`WORD["own"]`): a step of its words */
     int sets_name;  /* 1 + the place its C writes SET(NAME, x) to, the place that has its name: the word sets the name itself; or 0 */
     int set_from;   /* SET(NAME, PLACE): the place whose value the name gets, or -1 */
@@ -139,7 +148,6 @@ typedef struct Word {
     unsigned asks;   /* ASKS_KIND: yes when A0 is one of these kinds */
     char adds;       /* `answers +` or `answers -`: for two whole numbers, C's + or - with a check */
     const char *as_c; /* `answers SIGN`: for two numbers, C's + - * / % < <= > or >= */
-    int first_place, last_place; /* `answers FIRST to LAST`: 1 + the places it gives every whole number between, or 0 */
     int number;
     int c_number;    /* what its C is called by, `word12_0`: counted among the words in C alone, so a new def changes no other C */
     struct Body *body; /* for TREE */
@@ -161,7 +169,7 @@ typedef struct Program {
     bool reached_only; /* run while compiling: read only the bodies the lines come to */
     const Line *counted_from; /* and its file's lines are counted from this one, so that lines added above it change nothing */
     long version;      /* counts words made and changed */
-    List told_of;      /* of Told: what is known of the promises, when the C is written */
+    struct Proving *proving; /* what its own lines need, and nothing shows (inside.h) */
     List globals;      /* of Global */
     struct Source *top; /* the file that was asked for */
     void (*read_lines)(struct Hook *); /* `hook lines` of the language that reads the program's own lines */
@@ -228,6 +236,7 @@ int fact_of(const Word *word, Fact fact);
 unsigned block_places(const Word *word); /* a bit for each place that is a block */
 unsigned later_places(const Word *word);
 unsigned changed_places(const Word *word); /* a bit for each place that is a block or later */
+unsigned places_named(const Word *word, const List *names); /* a bit for each place in NAMES */
 int decides_place(const Word *word);     /* the place that decides, or -1 */
 const char *self_view(const Program *program, const Line *where, const List *lines, const Source *file, const Source *under);
 void self_wrote(Source *file, const char *given, const char *told);
@@ -250,6 +259,7 @@ struct Node {
     List block;    /* of Statement: what runs for each item, or when a question is true */
     int from, to;  /* the tokens of the line it was read from */
     bool last;     /* a name read for the last time: what takes its value over gets it, uncopied */
+    unsigned shown, unshown; /* a bit for each line under `Needs:` of WORD: proven here, on every way or on none; the rest are asked while running */
 };
 typedef struct { Line *line; Node *node; bool question; List block; } Statement;
 Node *line_before(const Statement *s); /* what a question asks about, when it is the line before it (`it did not work?`), or NULL */
@@ -294,7 +304,6 @@ Kinds takes(const char *kind);  /* what `given KIND` accepts */
 Kinds gives(const Version *version);
 int version_for(const Word *word, const Kinds *given, bool *certain); /* the first that can; -1: none */
 Instance *instance_for(Types *types, Word *word, const Kinds *given);
-const Kinds *ended_with(const Instance *instance); /* what a line about the result is given: the places, and what the def gives */
 Kinds called(Types *types, Word *word, const Kinds *given); /* what a def gives, whichever function of it runs */
 int combinations(const Kinds *given, int count);                   /* of one kind each */
 void combination(const Kinds *given, int count, int n, Kinds *one); /* the n-th of them */
@@ -308,14 +317,8 @@ bool node_sets(Node *node, int number);
 char *report(const Types *types); /* what was worked out, to be read */
 #define MOST 16 /* more combinations than this share one function that takes anything */
 
-/* proofs.c: what a def promises, and what of it is known while compiling */
-typedef struct { const Node *node; bool truth; } Held; /* what a question before a line said */
+/* follows.c */
 bool worked_out(const char *sign, double a, double b, double *out); /* what a sign of C makes of two numbers, a question 1 or 0; false when it is not known */
-const List *promises(Word *word); /* of Word: a question for each line under `Proofs:` */
-typedef struct { const Line *proof, *use; bool proved; } Told; /* a line under `Proofs:`, and a line that uses the def; none when it is about the result */
-char *report_proofs(const Program *program); /* `def-phrase proofs`: which are proved, and which are checked while running */
-bool result_holds(const Types *types, const Instance *in, const List *held, Word *asked, Node *node); /* the same of a line about the result, when IN gives NODE */
-bool surely_holds(const Types *types, const Instance *in, const List *held, Word *asked, Node *const *given); /* the answer is yes for these values, in a line of IN where HELD holds */
 
 /* emit.c */
 char *translate(Program *program);
@@ -361,7 +364,7 @@ const char *cache_folder(void);
 char *contents(const char *path);
 List comment_over(const char *path, int number); /* source.c: the lines of the comment over a line of a file */
 bool comment_under(const char *path, int number); /* source.c: whether a comment is indented under a line of a file */
-typedef enum { PHRASE, BODY, PROOFS, PARTS } Part; /* the parts of a word: its flags, its lines, and what always holds */
+typedef enum { PHRASE, BODY, NEEDS, PROOFS, PARTS } Part; /* the parts of a word: its flags, its lines, and what always holds */
 bool is_title(const char *text); /* a word with a capital, and a colon: `Body:`. Which ones there are, a library declares (a statement with `LINE["title of"]`) */
 const char *literal_flag(const Program *program, const Line *line, const char *name);
 const char *title_of(const Program *program, Part part); /* the title over the lines of that part */

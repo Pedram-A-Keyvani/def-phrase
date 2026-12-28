@@ -66,7 +66,7 @@ static void no_body(const Word *word) {
     if (planned) fail(word->line, "`%s` has only a comment under it: its lines are still to write, under the comment that says what they do", word->line->text);
     fail(word->line, "`%s` has no lines under it: its body is indented below it (def lines in a row share the body of the last)", word->line->text);
 }
-static unsigned places_named(const Word *word, const List *names) {
+unsigned places_named(const Word *word, const List *names) {
     unsigned bits = 0;
     for (int n = 0; n < word->takes; n++)
         for (size_t i = 0; i < names->length; i++)
@@ -297,7 +297,7 @@ static void names_of(Entry *entry, const Line *line) {
         }
 }
 static bool mentioned(const List *lines, const char *name);
-static const char *const PART_LINES[PARTS] = {"flags", "body", "promises"};
+static const char *const PART_LINES[PARTS] = {"flags", "body", "needs", "proofs"};
 /* a statement says something of its line (`hook line`), or of the word it is written in (`hook define`): that one is a flag */
 static const char *statement_kind(const Line *line) {
     bool of_line = false, of_word = false;
@@ -353,7 +353,7 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
     for (size_t f = 0; f + 1 < facts.length; f += 2) {
         if (strcmp(facts.at[f], "title of")) continue;
         for (int p = 0; p < PARTS; p++) if (!strcmp(facts.at[f + 1], PART_LINES[p])) entry->part = p;
-        if (entry->part < 0) fail(line, "a title is over the \"%s\", \"%s\" or \"%s\" of a word, not \"%s\"", PART_LINES[PHRASE], PART_LINES[BODY], PART_LINES[PROOFS], (const char *)facts.at[f + 1]);
+        if (entry->part < 0) fail(line, "a title is over the \"%s\", \"%s\", \"%s\" or \"%s\" of a word, not \"%s\"", PART_LINES[PHRASE], PART_LINES[BODY], PART_LINES[NEEDS], PART_LINES[PROOFS], (const char *)facts.at[f + 1]);
         if (!is_title(name)) fail(line, "a title is one word with a capital, and a colon, as `Body:`");
     }
     Declared *known = take(sizeof *known);
@@ -469,9 +469,9 @@ static Parts parts_of(const Loading *loading, const Line *header) {
     for (int p = 0; p < PARTS; p++)
         if (parts.title[p] && !parts.lines[p].length && !comment_after(parts.title[p]->file, parts.title[p]->number)) fail(parts.title[p], "`%s` has no lines under it", parts.title[p]->text);
     if (header->below.length && !parts.title[BODY] && !parts.lines[BODY].length) {
-        const Line *flags = parts.title[PHRASE], *proofs = parts.title[PROOFS];
+        const Line *flags = parts.title[PHRASE], *after = parts.title[NEEDS] ? parts.title[NEEDS] : parts.title[PROOFS];
         if (flags) fail(flags, "after the lines of `%s`, `%s` goes over the lines of the body", flags->text, title_of(loading->program, BODY));
-        fail(proofs, "the lines of the body go over `%s`", proofs->text);
+        fail(after, "the lines of the body go over `%s`", after->text);
     }
     return parts;
 }
@@ -1199,6 +1199,7 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
         for (char *one = strtok_r(words, " ", &rest); one; one = strtok_r(NULL, " ", &rest)) push(names, one);
     } else if (!strcmp(fact, "decides") && !adding) hook->word->decides = copy(value, strlen(value));
     else if (!strcmp(fact, "ends") && !adding) hook->word->ends = !strcmp(value, "1");
+    else if (!strcmp(fact, "stops") && !adding) hook->word->stops = yes;
     else if (!strcmp(fact, "own") && !adding) hook->word->own = yes;
     else if (!strcmp(fact, "outside") && !adding) hook->word->outside = yes;
     else if (!strcmp(fact, "is the result") && !adding) hook->word->is_result = yes;
@@ -1267,21 +1268,13 @@ static void read_versions(Word *word) {
                 if (*sign == '+' || *sign == '-') word->adds = *sign;
                 continue;
             }
-            if (tokens.length == 4 && !strcmp(tokens.at[2].text, "to")) { /* every whole number from one place to another */
-                for (int n = 0; n < word->takes; n++) {
-                    if (!strcmp(first, word->names[n])) word->first_place = n + 1;
-                    if (!strcmp(tokens.at[3].text, word->names[n])) word->last_place = n + 1;
-                }
-                if (!word->first_place || !word->last_place) fail(line, "`answers FIRST to LAST` names two places of the phrase");
-                continue;
-            }
             word->answers = !strcmp(first, "and") ? ASKS_AND : !strcmp(first, "or") ? ASKS_OR : !strcmp(first, "not") ? ASKS_NOT : ASKS_KIND;
             if (word->takes != (word->answers == ASKS_AND || word->answers == ASKS_OR ? 2 : 1)) fail(line, "`answers %s` does not fit this phrase", first);
             for (int t = 1; word->answers == ASKS_KIND && t < tokens.length; t += 2) {
                 unsigned kind = 0;
                 for (size_t k = 0; k < sizeof asked / sizeof *asked; k++)
                     if (!strcmp(tokens.at[t].text, asked[k].name)) kind = asked[k].kind;
-                if (!kind || (t + 1 < tokens.length && strcmp(tokens.at[t + 1].text, "or"))) fail(line, "`answers` names kinds with `or` between, or `and`, `or`, `not`, a sign of C as `+` or `<`, or `FIRST to LAST`");
+                if (!kind || (t + 1 < tokens.length && strcmp(tokens.at[t + 1].text, "or"))) fail(line, "`answers` names kinds with `or` between, or `and`, `or`, `not`, or a sign of C as `+` or `<`");
                 word->asks |= kind;
             }
             continue;
@@ -1584,7 +1577,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
             }
             if (replaced_line) continue;
             if (titled) {
-                word->proofs = parts.lines[PROOFS];
+                word->proofs = parts.lines[PROOFS], word->needs = parts.lines[NEEDS];
                 Line *body = take(sizeof *body);
                 *body = *(Line *)lines.at[under], body->below = parts.lines[BODY];
                 lines.at[under] = body;
@@ -1594,6 +1587,16 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
                     i = under;
                     continue;
                 }
+            }
+            List names = word->reads == BODY_VERSIONS ? titles_at(loading, line) : (List){0};
+            bool says = false;
+            for (size_t b = 0; b < line->below.length; b++) says |= which_title(&names, line->below.at[b]) >= 0;
+            if (says) { /* what a word written in C says of itself is taken as it is */
+                Parts of_c = parts_of(loading, line);
+                word->proofs = of_c.lines[PROOFS], word->needs = of_c.lines[NEEDS];
+                Line *body = take(sizeof *body);
+                *body = *line, body->below = of_c.lines[BODY];
+                lines.at[i] = body, line = hook.line = body;
             }
             word->language = language->name;
             for (size_t m = 0; m < in_words.length; m++) {

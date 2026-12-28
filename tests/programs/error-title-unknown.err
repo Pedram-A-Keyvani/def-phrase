@@ -1,2 +1,2 @@
-error-title-unknown.def, line 3: `Notes:` is no title: the parts of a word are `Phrase:`, `Body:` and `Proofs:`, in this order
+error-title-unknown.def, line 3: `Notes:` is no title: the parts of a word are `Phrase:`, `Body:`, `Needs:` and `Proofs:`, in this order
     Notes:

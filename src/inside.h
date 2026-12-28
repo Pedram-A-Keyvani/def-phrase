@@ -7,6 +7,33 @@
 #define DEF_PHRASE_VERSION "unknown" /* built without make */
 #endif
 
+/* follows.c: what follows from what is known */
+typedef struct { const Node *node; bool truth; const Node *when; /* it is so when this is, or NULL */ } Known;
+const Node *one_line(const Word *word);
+bool gives_the_same(const Node *node), changes_nothing(const Node *node), steady(const Word *word);
+const Node *filled_in(const Node *node, const Node *const *places, int takes);
+bool calls(const Node *node, const Word *word);
+const Node *call_of(Word *word);
+Known plain_known(const Node *node, bool truth);
+void know(List *facts, Known fact);
+int rule_place(const Word *word);
+const Node *said_by_line(Program *program, Word *asked, const Node **when);
+const Node *with_result(const Word *asked, const Node *node, const Node *result);
+bool shown(Program *of, Word *word, Known goal, const List *facts);
+/* proofs.c: how far a def is with what it proves */
+typedef struct Proving {
+    enum { NOT_SEEN, BEING_PROVEN, PROVEN, NOT_PROVEN } state;
+    bool of_itself;     /* a line of it speaks of a call of itself */
+    List uses, unshown; /* the words whose lines it uses; what it uses needs, and nothing shows */
+    Word *waits;        /* not shown while this one was being proven: asked again when it is done */
+} Proving;
+Proving *now_proving(void);
+bool usable(Word *word);
+const List *promises(Word *word), *needs_asked(Word *word); /* of Word: a question for each line under `Proofs:`, and `Needs:` */
+Word *promise_read(Program *program, Word *asked);
+void prove_all(const Types *types);
+char *report_proofs(Program *program, size_t *left);
+
 /* memory.c */
 /* What WORK gives, with nothing of what it did left, as `tried`, but an error there is an error: said, and the end of it all. */
 const char *apart(const char *(*work)(void *), void *given);

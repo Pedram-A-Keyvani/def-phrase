@@ -215,14 +215,21 @@ int main(int count, char **arguments) {
         return fflush(stdout) != 0;
     }
     if (!strcmp(arguments[1], "kinds")) return fputs(report(work_out(program)), stdout) < 0;
+    size_t left;
+    if (!strcmp(arguments[1], "proofs")) {
+        prove_all(work_out(program));
+        return fputs(report_proofs(program, &left), stdout) < 0;
+    }
     const char *c = translate(program);
     if (!strcmp(arguments[1], "c")) return fputs(c, stdout) < 0;
-    if (!strcmp(arguments[1], "proofs")) return fputs(report_proofs(program), stdout) < 0;
+    const char *proofs = report_proofs(program, &left);
     if (!strcmp(arguments[1], "build")) {
+        if (left) return fputs(proofs, stderr), fprintf(stderr, "a program is built when all of it is proven; `def-phrase run %s` runs it as it is\n", path), 1;
         const char *out = count > 3 ? arguments[3] : "program";
         if (!build_c(c, out, getenv("DEF_PHRASE_CFLAGS"))) fail(NULL, "%s could not compile the program%s", c_compiler(), needs_make());
         return 0;
     }
+    if (left) fprintf(stderr, "not proven: %zu, as `def-phrase proofs %s` shows\n", left, path), fflush(stderr);
     const char *kept = kept_program("app", 20, c, getenv("DEF_PHRASE_CFLAGS"), NULL, form("%s could not compile the program%s", c_compiler(), needs_make()));
     if (kept) {
         List run = {0};

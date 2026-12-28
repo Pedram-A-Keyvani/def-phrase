@@ -1,2 +1,0 @@
-error-result-broken.def, line 8: the result of `A less B` is at least 0, and here it is -3, where A is 5 and B is 8
-    the result is at least 0

@@ -39,7 +39,10 @@ static const char *run_lines(void *given) {
     program->main = r->lines;
     program->reached_only = true, program->counted_from = r->where;
     program->made = (List){0};
-    for (size_t i = 0; i < program->words.length; i++) ((Word *)program->words.at[i])->body = NULL, ((Word *)program->words.at[i])->promises = (List){0};
+    for (size_t i = 0; i < program->words.length; i++) {
+        Word *word = program->words.at[i];
+        word->body = NULL, word->proving = NULL, word->promises = word->needed = (List){0};
+    }
     const char *c = translate(program);
     /* the words these lines use, for `def-phrase check` */
     int *uses = take((program->words.length + 1) * sizeof *uses);

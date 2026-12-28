@@ -1,2 +1,2 @@
-error-title-order.def, line 4: `Body:` goes before `Proofs:`: the parts of a word are `Phrase:`, `Body:` and `Proofs:`, in this order
+error-title-order.def, line 4: `Body:` goes before `Proofs:`: the parts of a word are `Phrase:`, `Body:`, `Needs:` and `Proofs:`, in this order
     Body:

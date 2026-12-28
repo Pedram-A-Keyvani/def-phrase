@@ -301,17 +301,27 @@ check plan-def "def the bmi of HEIGHT and WEIGHT
 printf 'def the bmi of HEIGHT and WEIGHT\n    the weight divided by the height squared\n    ---\n\nsay 1\n\nresources\n    lib/language\n    lib/console\n' > finder/planned.def
 check plan-planned-def "WEIGHT / HEIGHT squared" "$compiler" plan "def the bmi of HEIGHT and WEIGHT
     the weight divided by the height squared" finder/planned.def
+# a program is built when all of it is proven, and runs as it is: what is not shown is asked, and how many are left is said
+printf 'def half of N by M\n    N / M\n\nsay half of 4 by 2\n\nresources\n    lib/language\n    lib/console\n    lib/math\n' > finder/open.def
+check build-open "line 1: half of N by M
+    line 2: \`N / M\` needs \`not (M = 0)\`, and nothing before it shows that
+not proven: 1
+a program is built when all of it is proven; \`def-phrase run finder/open.def\` runs it as it is" "$compiler" build finder/open.def finder/open
+check run-open "not proven: 1, as \`def-phrase proofs finder/open.def\` shows
+2" "$compiler" run finder/open.def
+sed 's|    N / M|&\n    Needs:\n    M > 0|' finder/open.def | sed 's|    lib/math|&\n    lib/comparison|' > finder/shut.def
+check build-shut "2" sh -c '"$0" build finder/shut.def finder/shut && finder/shut' "$compiler"
 # `def-phrase describe LINE`: a draft of the comment over a def, a line for each of its lines; a sign is
 # said as its comment says it, the lines under one indented under it, and the last says what it gives
 printf 'def twice N\n    N * 2\n\ndef the size of N\n    if N > 9\n        say "big"\n    otherwise\n        say "small"\n    N - 1\n\nsay twice (the size of 3)\n\nresources\n    lib/language\n    lib/forms\n    lib/console\n    lib/math\n    lib/comparison\n' > finder/described.def
 check describe-sign "gives N times 2
 ---------------" "$compiler" describe 1 finder/described.def
-check describe-blocks "if N > 9
+check describe-blocks "if N is more than 9
     say \"big\"
 otherwise
     say \"small\"
 gives N minus 1
----------------" "$compiler" describe 4 finder/described.def
+-------------------" "$compiler" describe 4 finder/described.def
 check describe-json "ok" sh -c '"$0" describe --json 4 finder/described.def | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if d[\"phrase\"] == \"the size of N\" and [(s[\"depth\"], s[\"line\"]) for s in d[\"steps\"]] == [(0, 5), (1, 6), (0, 5), (1, 8), (0, 9)] else d)"' "$compiler"
 check describe-none "no word is defined at line 2 of" "$compiler" describe 2 finder/described.def
 check describe-c "is not written in def-phrase: say what it does yourself" "$compiler" describe "$(grep -n '^machine A / B' "$lib/math/math.def" | cut -d: -f1)" "$lib/math/math.def"

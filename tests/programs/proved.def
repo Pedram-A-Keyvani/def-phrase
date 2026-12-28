@@ -1,10 +1,10 @@
-What a def promises is not asked again where the compiler can tell that it holds.
-=================================================================================
+What a def needs is not asked while running where it is shown.
+==============================================================
 
 def AMOUNT pounds REST
     Body:
     AMOUNT * 100 + REST
-    Proofs:
+    Needs:
     REST is less than 100
 
 a number written
@@ -28,12 +28,12 @@ x < 300?
         say 1 pounds x
 say (3 pounds x) if x < 100 otherwise 0
 
-what another def promises, and a rule above the line
-----------------------------------------------------
+what another def needs, and a rule above the line
+-------------------------------------------------
 def purse with COINS
     Body:
     5 pounds COINS
-    Proofs:
+    Needs:
     COINS is less than 100
 
 def small N
@@ -49,7 +49,7 @@ the same question, about texts
 def shout WORD
     Body:
     WORD with "e" replaced by "E"
-    Proofs:
+    Needs:
     WORD does not contain " "
 
 def loudly WORD

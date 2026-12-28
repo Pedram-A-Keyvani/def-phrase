@@ -45,6 +45,8 @@ for program in *.def; do
     fi
     DEF_PHRASE_COUNT_OBJECTS=1 ../../def-phrase run "$program" <"$input" >"$out" 2>"$err"
     status=$?
+    # how many proofs are left is said first: NAME.proofs is about those
+    grep -q '^not proven: ' "$err" && { sed '1{/^not proven: /d;}' "$err" >"$out.err" && mv "$out.err" "$err"; }
     if [ -f "$name.err" ]; then
         [ $status = 1 ] && cmp -s "$err" "$name.err" && { [ ! -f "$name.out" ] || cmp -s "$out" "$name.out"; } && continue
     else

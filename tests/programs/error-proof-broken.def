@@ -1,10 +1,10 @@
-an error: a promise broken while the program runs
+an error: a need not met while the program runs
 =================================================
 
 def AMOUNT pounds REST
     Body:
     AMOUNT * 100 + REST
-    Proofs:
+    Needs:
     REST is less than 100
 
 x is 300

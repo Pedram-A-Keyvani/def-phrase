@@ -3,7 +3,7 @@ an error: limit no place
 
 def AMOUNT pounds REST
     AMOUNT * 100 + REST
-    Proofs:
+    Needs:
     PENCE is less than 100
 
 say 2 pounds 3
