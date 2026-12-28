@@ -7,7 +7,7 @@ recipe double NUMBER
 say double 21
 
 resources
-    lib/language
+    lib/grammar
     unseen/recipe
     lib/console
     lib/math

@@ -6,7 +6,7 @@ a+b is a+b + 1
 say a+b
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

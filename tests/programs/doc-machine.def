@@ -8,5 +8,5 @@ machine square NUMBER
 say square 7
 
 resources
-    lib/language
+    lib/grammar
     lib/console

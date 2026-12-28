@@ -7,6 +7,6 @@ say the environment "DEF_PHRASE_TEST_PORT" or else "8000" as a number
 
 resources
     lib/numbers
-    lib/language
+    lib/grammar
     lib/console
     lib/math

@@ -13,7 +13,7 @@ def AMOUNT pence
 say 2 pounds 300
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     lib/comparison

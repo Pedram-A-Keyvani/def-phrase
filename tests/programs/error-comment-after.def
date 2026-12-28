@@ -4,5 +4,5 @@ a comment after a line
 say 1
 
 resources
-    lib/language
+    lib/grammar
     lib/console // say

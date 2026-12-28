@@ -10,7 +10,7 @@ self["first"] is the first of (an empty list)
 say "never said"
 
 resources
-    lib/language
+    lib/grammar
     lib/kernel as self
     lib/console
     lib/errors

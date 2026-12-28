@@ -31,6 +31,6 @@ say first of kept
 say kept
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/forms

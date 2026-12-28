@@ -12,7 +12,7 @@ mistake double AMOUNT
 double unknown
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

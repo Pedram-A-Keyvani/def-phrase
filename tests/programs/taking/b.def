@@ -6,5 +6,5 @@ def this_is_local
     a_var
 
 resources
-    lib/language
+    lib/grammar
     lib/forms

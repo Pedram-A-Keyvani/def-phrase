@@ -11,7 +11,7 @@ it broke?
     say "carried on, though " 2 + 2
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     lib/joined

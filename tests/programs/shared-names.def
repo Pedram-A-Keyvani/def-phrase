@@ -11,7 +11,7 @@ say twice shared
 say n
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

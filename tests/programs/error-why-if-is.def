@@ -5,7 +5,7 @@ if x is 1
     say "one"
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

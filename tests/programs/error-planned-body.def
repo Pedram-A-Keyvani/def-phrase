@@ -10,6 +10,6 @@ def half X
 say half 4
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math

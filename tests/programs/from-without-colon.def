@@ -13,6 +13,6 @@ from lib/math:
 
 resources
     lib/console
-    lib/language
+    lib/grammar
     lib/joined
     lib/math

@@ -96,7 +96,7 @@ def AMOUNT pounds REST
 say 2 pounds
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     lib/comparison
@@ -107,7 +107,7 @@ Output: `200`
 A line over the body is a flag when a statement the file sees is written so, and else a need. One that is a flag and could ask a
 question too is an error, so neither is chosen for you.
 
-The title is a [statement](#statement) of one word and a colon, which `lib/language` declares as `Proofs:`. A library can
+The title is a [statement](#statement) of one word and a colon, which `lib/grammar` declares as `Proofs:`. A library can
 declare its own, whose fact `title of` is `"proofs"`:
 
 ```
@@ -124,7 +124,7 @@ def half AMOUNT
 say half 6
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     lib/comparison
@@ -180,7 +180,7 @@ recipe double NUMBER
 say double 21
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
 ```
@@ -197,7 +197,7 @@ machine square NUMBER
 say square 7
 
 resources
-    lib/language
+    lib/grammar
     lib/console
 ```
 
@@ -222,7 +222,7 @@ put row last in all
 say all
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
 ```
@@ -263,7 +263,7 @@ say count of words in the words of "a b c"
 say the words of "a b c"
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/text
 ```
@@ -299,7 +299,7 @@ say first of [7, 8]
 say first of ["a", 1]
 
 resources
-    lib/language
+    lib/grammar
     lib/console
 ```
 
@@ -329,7 +329,7 @@ machine cube of NUMBER
 say cube of 3
 
 resources
-    lib/language
+    lib/grammar
     lib/console
 ```
 
@@ -352,7 +352,7 @@ def AMOUNT KM in meters
 say 5 KM in meters
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
 ```
@@ -374,7 +374,7 @@ mistake echo WORDS
 echo 5
 
 resources
-    lib/language
+    lib/grammar
     lib/console
 ```
 
@@ -485,7 +485,7 @@ do 2 times
     say "hi"
 
 resources
-    lib/language
+    lib/grammar
     lib/console
 ```
 
@@ -508,7 +508,7 @@ else
     say "not bigger"
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/comparison
 ```
@@ -534,7 +534,7 @@ as long as x < 100
 say x
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/comparison
@@ -583,7 +583,7 @@ say size of 1
 say size of 7
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/comparison
@@ -655,7 +655,7 @@ x exceeds 3
 say x
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math
@@ -701,7 +701,7 @@ say 2 pounds
 say 2 pounds 50
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
 ```
@@ -724,7 +724,7 @@ say 5 km in meters
 say 250 cm in meters
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
 ```
@@ -754,7 +754,7 @@ machine four times NUMBER
 say four times 5
 
 resources
-    lib/language
+    lib/grammar
     lib/console
 ```
 
@@ -858,7 +858,7 @@ def loud TEXT
 say loud "a" or else loud "b" by 2 < 1
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/comparison
     lib/joined
@@ -879,7 +879,7 @@ it broke?
     say "carried on, though " 2 + 2
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     lib/joined
@@ -912,7 +912,7 @@ tries is 3 tries at (6 * 7)
 say tries
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math
@@ -937,7 +937,7 @@ template welcome for NAME at NUMBER
 say welcome for "Ada" at 12
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/template
 ```
@@ -1025,7 +1025,7 @@ statement twice
 twice say 5
 
 resources
-    lib/language
+    lib/grammar
     lib/console
 ```
 

@@ -4,7 +4,7 @@ a library that makes `NAME named` name nothing
 self["words"]["NAME named"]["has its name"] is ""
 
 resources
-    lib/language
+    lib/grammar
     views/word
     views/tight
     lib/kernel as self

@@ -29,7 +29,7 @@ say rate digits
 say rate none
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/logic

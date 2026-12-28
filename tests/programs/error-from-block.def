@@ -5,6 +5,6 @@ from lib/math:
 say 2 + 5
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math

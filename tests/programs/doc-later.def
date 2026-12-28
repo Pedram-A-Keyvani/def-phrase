@@ -13,7 +13,7 @@ as long as x < 100
 say x
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/comparison

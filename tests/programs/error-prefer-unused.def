@@ -5,6 +5,6 @@ prefer lib/vectors
 say 2 + 5
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math

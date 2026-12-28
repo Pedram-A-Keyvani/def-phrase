@@ -10,5 +10,5 @@ statement loud NAME
 say 1
 
 resources
-    lib/language
+    lib/grammar
     lib/console

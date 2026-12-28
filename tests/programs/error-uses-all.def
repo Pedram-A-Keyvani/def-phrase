@@ -7,6 +7,6 @@ say (the count of books) > 0
 say "Dune" with "D" replaced by "d"
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/forms

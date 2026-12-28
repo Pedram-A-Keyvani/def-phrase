@@ -4,7 +4,7 @@ The letters of each word, or how many lists there are?
 say the count of the letters of each word in ["ab", "c"]
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/text

@@ -5,7 +5,7 @@ say 5 / 0
 it did not work?
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/errors
     lib/math

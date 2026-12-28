@@ -5,5 +5,5 @@ machine first item of LIST
 say first item of [1]
 
 resources
-    lib/language
+    lib/grammar
     lib/console

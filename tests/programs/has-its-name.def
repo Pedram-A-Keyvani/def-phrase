@@ -22,7 +22,7 @@ keep answer + 1 in answer
 say answer
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

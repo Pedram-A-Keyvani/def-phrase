@@ -19,7 +19,7 @@ for each n in [1, 2, 3] in parallel
         say "none for " n
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/forms
     lib/math

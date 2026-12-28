@@ -16,7 +16,7 @@ say counts at "a"
 say other at "a"
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/tables

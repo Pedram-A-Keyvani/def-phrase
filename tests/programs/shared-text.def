@@ -5,6 +5,6 @@ shared greeting is "hi, there"
 say greeting
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console

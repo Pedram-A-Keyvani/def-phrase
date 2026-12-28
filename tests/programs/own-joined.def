@@ -8,7 +8,7 @@ say "a" 1 + 1
 say 2.5 " and " 3
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/joined

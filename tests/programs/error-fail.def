@@ -4,7 +4,7 @@
 give up because "no " 1 + 1
 
 resources
-    lib/language
+    lib/grammar
     lib/errors
     lib/joined
     lib/math

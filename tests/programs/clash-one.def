@@ -4,6 +4,6 @@ Uses clash/one.def alone.
 tell one
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     clash/one

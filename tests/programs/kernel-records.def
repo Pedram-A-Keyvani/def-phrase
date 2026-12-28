@@ -12,7 +12,7 @@ for each text in texts
 say ([slash, "t", slash, slash, "n", slash, "x"] joined with "") from a record = ([tab, slash, "n", "x"] joined with "")
 
 resources
-    lib/language
+    lib/grammar
     lib/kernel
     lib/console
     lib/comparison

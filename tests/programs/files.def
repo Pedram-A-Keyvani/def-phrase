@@ -20,7 +20,7 @@ write "" to file blank
 say the count of (the lines of file blank)
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/forms
     lib/joined

@@ -13,6 +13,6 @@ def N times A0
 say 2 times 5
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math

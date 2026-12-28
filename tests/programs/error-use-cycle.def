@@ -4,6 +4,6 @@ two files that use each other: one takes a name the other shares only below its 
 say 1
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     views/sharer

@@ -22,7 +22,7 @@ say ((2 + 5 from lib/math) + 1 from prefer)
 resources
     choose-from/loud
     choose-from/calm
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     lib/joined

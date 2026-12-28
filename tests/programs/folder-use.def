@@ -5,6 +5,6 @@ say a circle
 say a square
 
 resources
-    lib/language
+    lib/grammar
     figures
     lib/console

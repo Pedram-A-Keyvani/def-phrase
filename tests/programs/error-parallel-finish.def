@@ -6,7 +6,7 @@ def first big of LIST
 say first big of [1, 2, 3, 4]
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/parallel
     lib/forms

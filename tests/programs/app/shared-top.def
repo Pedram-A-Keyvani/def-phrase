@@ -5,4 +5,4 @@ def from the top
     "top"
 
 resources
-    lib/language
+    lib/grammar

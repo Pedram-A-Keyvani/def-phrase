@@ -32,7 +32,7 @@ say pick first numbers from 4 to 9
 say pick last numbers from 4 to 9
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     lib/lists

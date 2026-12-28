@@ -42,7 +42,7 @@ say the doubled total of 1 and 2 and 3
 say 1 and 2 doubled
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

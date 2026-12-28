@@ -56,7 +56,7 @@ say twice x
 say half 6
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     lib/comparison

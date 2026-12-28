@@ -44,7 +44,7 @@ n is not known?
     say "n is not known"
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/comparison
     lib/logic

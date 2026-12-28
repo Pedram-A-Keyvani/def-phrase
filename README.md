@@ -21,7 +21,7 @@ for each guests in [4, 0]
     say "Slices for each: " slices
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/errors

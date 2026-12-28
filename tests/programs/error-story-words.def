@@ -6,7 +6,7 @@ it didn't work?
     say 1
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/errors
     lib/math

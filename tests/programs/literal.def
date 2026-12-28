@@ -21,7 +21,7 @@ say ID > of 5
 say ID < of 5
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/joined
     lib/comparison

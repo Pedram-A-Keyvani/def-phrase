@@ -7,5 +7,5 @@ def f A0
 f 1
 
 resources
-    lib/language
+    lib/grammar
     lib/forms

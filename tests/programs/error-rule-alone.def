@@ -8,7 +8,7 @@ def size of N
 say size of 1
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/comparison

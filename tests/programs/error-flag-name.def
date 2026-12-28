@@ -8,5 +8,5 @@ def total
 say total
 
 resources
-    lib/language
+    lib/grammar
     lib/console

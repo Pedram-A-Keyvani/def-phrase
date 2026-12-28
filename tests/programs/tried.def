@@ -29,5 +29,5 @@ try it
 say "nothing is left"
 
 resources
-    lib/language
+    lib/grammar
     lib/console

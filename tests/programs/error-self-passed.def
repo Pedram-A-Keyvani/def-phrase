@@ -14,5 +14,5 @@ resources
     lib/console
     lib/forms
     lib/tables
-    lib/language
+    lib/grammar
     lib/math

@@ -44,7 +44,7 @@ say the count of today
 say the count of the time
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/logic

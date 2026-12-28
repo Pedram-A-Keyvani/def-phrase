@@ -7,7 +7,7 @@ say the largest of [1, 2.5]
 say the largest of numbers from 5 to -5
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     lib/lists

@@ -11,7 +11,7 @@ def inner N
 say outer 2
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/comparison

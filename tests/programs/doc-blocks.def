@@ -10,5 +10,5 @@ do 2 times
     say "hi"
 
 resources
-    lib/language
+    lib/grammar
     lib/console

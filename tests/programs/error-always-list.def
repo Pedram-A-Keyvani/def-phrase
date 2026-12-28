@@ -5,7 +5,7 @@ primes is always [2, 3, 5]
 say primes
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/comparison

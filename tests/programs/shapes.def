@@ -38,7 +38,7 @@ for each inner in q
 say q
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/joined

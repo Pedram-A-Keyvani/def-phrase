@@ -8,5 +8,5 @@ mistake echo WORDS
 echo 5
 
 resources
-    lib/language
+    lib/grammar
     lib/console

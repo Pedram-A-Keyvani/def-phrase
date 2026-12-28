@@ -5,7 +5,7 @@ limit is always 17
 ask for limit
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/comparison

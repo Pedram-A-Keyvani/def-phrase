@@ -35,7 +35,7 @@ say bytes 0 to 9 of "abcd"
 say space bytes at 2 of "a b"
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/text

@@ -5,4 +5,4 @@ def VALUE shouted
     VALUE
 
 resources
-    lib/language
+    lib/grammar

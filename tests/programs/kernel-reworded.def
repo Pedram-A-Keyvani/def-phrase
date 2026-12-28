@@ -11,7 +11,7 @@ def AMOUNT UNIT in meters
 say 5 km in meters
 
 resources
-    lib/language
+    lib/grammar
     lib/tables
     lib/console
     lib/math

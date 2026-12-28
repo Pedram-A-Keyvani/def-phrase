@@ -90,7 +90,7 @@ it did not work?
     say the reason
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

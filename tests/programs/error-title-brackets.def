@@ -4,6 +4,6 @@ def[NUMBER is changed] bump NUMBER
 say twice 2
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math

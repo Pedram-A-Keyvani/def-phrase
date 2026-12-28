@@ -1,7 +1,7 @@
 say 2ⁿ
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     lib/forms

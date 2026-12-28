@@ -5,7 +5,7 @@ say cap
 say cap
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     cap from views/cap

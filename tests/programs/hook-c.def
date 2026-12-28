@@ -14,5 +14,5 @@ statement shout
 shout 7
 
 resources
-    lib/language
+    lib/grammar
     lib/console

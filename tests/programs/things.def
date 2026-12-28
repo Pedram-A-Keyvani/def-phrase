@@ -28,7 +28,7 @@ def area of SIZE
     the width of SIZE * the height of SIZE
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/things

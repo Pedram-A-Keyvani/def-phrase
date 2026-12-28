@@ -43,7 +43,7 @@ def the half of N
     N / 2
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/things

@@ -51,7 +51,7 @@ say items 1 up to 3
 say items 5 up to x
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     lib/comparison

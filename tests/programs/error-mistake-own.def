@@ -12,6 +12,6 @@ mistake double
 double 4
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math

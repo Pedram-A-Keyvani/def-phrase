@@ -8,7 +8,7 @@ def AMOUNT pounds REST
 say 2 pounds 3
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     lib/comparison

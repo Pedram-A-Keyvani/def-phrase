@@ -10,7 +10,7 @@ x exceeds 3
 say x
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

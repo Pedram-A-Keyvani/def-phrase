@@ -5,5 +5,5 @@ machine add X₂ to X_U2082
 say add 1 to 5
 
 resources
-    lib/language
+    lib/grammar
     lib/console

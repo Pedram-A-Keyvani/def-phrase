@@ -3,7 +3,7 @@ a bracket closed and never opened
 say 1 + 2)
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

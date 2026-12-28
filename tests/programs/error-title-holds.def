@@ -8,5 +8,5 @@ statement Notes:
 say 1
 
 resources
-    lib/language
+    lib/grammar
     lib/console

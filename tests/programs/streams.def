@@ -43,7 +43,7 @@ for each outer in the words of "1 2"
         say outer "" inner
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/text

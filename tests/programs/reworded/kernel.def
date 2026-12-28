@@ -21,6 +21,6 @@ at the end KNOWN
     hand back KNOWN
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/kernel

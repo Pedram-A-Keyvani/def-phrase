@@ -4,7 +4,7 @@ a library that makes `NAME named` name what it gives
 self["words"]["NAME named"]["has its name"] is "NAME"
 
 resources
-    lib/language
+    lib/grammar
     views/word
     lib/kernel as self
     lib/forms

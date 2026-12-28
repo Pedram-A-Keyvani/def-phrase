@@ -10,5 +10,5 @@ machine sum of X₁ and X₂ twice
 say sum of 3 and 4 twice
 
 resources
-    lib/language
+    lib/grammar
     lib/console

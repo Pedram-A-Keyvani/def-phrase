@@ -6,7 +6,7 @@ limit is always
 say limit
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

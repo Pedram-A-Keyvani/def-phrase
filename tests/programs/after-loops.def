@@ -64,7 +64,7 @@ say a lost part of 100 from 0
 say a part of 100 or none from 0
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/things
     lib/errors

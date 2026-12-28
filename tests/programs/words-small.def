@@ -24,7 +24,7 @@ say seven
 say five hundred
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/comparison

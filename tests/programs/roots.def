@@ -6,6 +6,6 @@ say 2 to the power of 10
 say 2 to the power of 0.5
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math

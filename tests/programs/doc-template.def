@@ -9,6 +9,6 @@ template welcome for NAME at NUMBER
 say welcome for "Ada" at 12
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/template

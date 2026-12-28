@@ -9,7 +9,7 @@ say sign of 4
 say sign of 0
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/comparison

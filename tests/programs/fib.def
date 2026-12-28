@@ -10,7 +10,7 @@ give size
 say fibonacci size
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/comparison

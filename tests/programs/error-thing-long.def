@@ -9,7 +9,7 @@ for each n in numbers from 1 to 200
 say the name of a size with width 12345
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/things

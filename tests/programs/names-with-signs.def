@@ -49,7 +49,7 @@ say the first item of αβ
 say each ηβ in αβ that is more than 4
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     lib/comparison

@@ -103,7 +103,7 @@ it did not work?
     say the reason
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/forms
     lib/math

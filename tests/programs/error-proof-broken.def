@@ -9,7 +9,7 @@ x is 300
 say 2 pounds x
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

@@ -11,7 +11,7 @@ def AMOUNT pence
 say 2 pounds 3 pence
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

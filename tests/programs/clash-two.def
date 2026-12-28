@@ -4,6 +4,6 @@ Uses clash/two.def alone.
 tell two
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     clash/two

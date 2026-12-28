@@ -13,7 +13,7 @@ for each item in [2, "5", 7]
     say item is between 1 and 6
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/joined

@@ -7,7 +7,7 @@ say 1 mile in meters
 say 1 km in meters
 
 resources
-    lib/language
+    lib/grammar
     views/named
     lib/kernel
     lib/console

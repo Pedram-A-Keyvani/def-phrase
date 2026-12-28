@@ -6,7 +6,7 @@ def both_vars
     a_var
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/math
     a_var as a_shared from a

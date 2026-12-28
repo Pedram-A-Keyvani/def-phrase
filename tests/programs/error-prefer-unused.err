@@ -1,2 +1,2 @@
-error-prefer-unused.def, line 4: this file does not use lib/vectors: it uses lib/language, lib/console, lib/math
+error-prefer-unused.def, line 4: this file does not use lib/vectors: it uses lib/grammar, lib/console, lib/math
     prefer lib/vectors

@@ -4,7 +4,7 @@
 say "all: " the length of each word in ["a"]
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/text

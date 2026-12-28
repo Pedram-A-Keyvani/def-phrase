@@ -5,5 +5,5 @@ a comment written with //
 say 1
 
 resources
-    lib/language
+    lib/grammar
     lib/console

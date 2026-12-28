@@ -6,6 +6,6 @@ repeat 2 times
     say 2
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/forms

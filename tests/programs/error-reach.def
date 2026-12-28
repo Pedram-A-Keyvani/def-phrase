@@ -5,6 +5,6 @@ say area of 3
 say 2 * 3
 
 resources
-    lib/language
+    lib/grammar
     reach/shapes
     lib/console

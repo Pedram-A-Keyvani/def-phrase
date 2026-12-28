@@ -9,7 +9,7 @@ machine A joined to B
 say 1 joined to 2
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

@@ -28,7 +28,7 @@ It lists what the app takes from git repositories:
 start my-app.def
 
 lib from github.com/Pedram-A-Keyvani/def-phrase-lib
-    language  v0.1.0
+    grammar  v0.1.0
     console   v0.1.0
 ```
 
@@ -67,4 +67,4 @@ git push origin cards/v0.1.0
 ```
 
 Chapters it uses need a version too; `def-phrase add` says when one has none. To let `find` rank its phrases well, write
-its find index with `def-phrase index --write PROGRAM` ([the format](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/language/def/INDEX.md)).
+its find index with `def-phrase index --write PROGRAM` ([the format](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/grammar/def/INDEX.md)).

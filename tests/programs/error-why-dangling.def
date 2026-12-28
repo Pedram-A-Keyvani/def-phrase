@@ -3,7 +3,7 @@ a word missing what follows it
 say 1 +
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

@@ -5,6 +5,6 @@ point is 4
 say point.x
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/forms

@@ -13,7 +13,7 @@ give size
 build list to size
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

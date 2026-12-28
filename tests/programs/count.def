@@ -18,7 +18,7 @@ give data
 tally data
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/tables

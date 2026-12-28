@@ -5,6 +5,6 @@ items is ["a"]
 remove "b" from items
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/lists

@@ -4,4 +4,4 @@ A line under `resources` is only the name.
 say 1
 
 resources
-    use lib/language
+    use lib/grammar

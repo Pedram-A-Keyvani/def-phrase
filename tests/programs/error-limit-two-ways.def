@@ -14,7 +14,7 @@ x is 7
 say 2 pounds x pence
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

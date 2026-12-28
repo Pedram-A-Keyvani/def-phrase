@@ -13,7 +13,7 @@ sums
 say (2 + 5 from prefer-in-word)
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     lib/joined

@@ -19,7 +19,7 @@ say hello "Ada"
 say hello
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/joined

@@ -23,6 +23,6 @@ say grow x
 say x
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/forms

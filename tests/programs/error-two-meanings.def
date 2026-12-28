@@ -11,7 +11,7 @@ def shout TEXT
 say shout "hi"
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/lists
     lib/logic

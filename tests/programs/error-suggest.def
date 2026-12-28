@@ -5,7 +5,7 @@ nums is [1, 2, 3]
 say summ of nums
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/lists
     lib/forms

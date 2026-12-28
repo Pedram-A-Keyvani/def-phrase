@@ -25,7 +25,7 @@ repeat while chips > 148
 say chips
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/comparison

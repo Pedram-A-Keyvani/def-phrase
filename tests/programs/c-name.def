@@ -22,5 +22,5 @@ say four times 5
 say a quarter of 10
 
 resources
-    lib/language
+    lib/grammar
     lib/console

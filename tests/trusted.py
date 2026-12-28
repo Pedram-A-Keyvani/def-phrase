@@ -13,7 +13,7 @@ library = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(her
 ODD = '0, -1, 1, 2, 3, 0.1, 0.3, -0.5, TINY, 9007199254740992, 9007199254740993, 9007199254740992.5, -9007199254740993, 9223372036854775807'.replace('TINY', '0.' + '0' * 200 + '1')
 FEW = '-2, 0, 1, 3'
 # what is said of a word that is no question: a flag, as the library writes it (`ⁿ is N` has a sign, not a word)
-flags = [re.escape(said).replace('SIGN', r'\W+') for said in re.findall(r'^statement (.*)$', open(os.path.join(library, 'language', 'flags.def'), encoding='utf-8').read(), re.M)]
+flags = [re.escape(said).replace('SIGN', r'\W+') for said in re.findall(r'^statement (.*)$', open(os.path.join(library, 'grammar', 'flags.def'), encoding='utf-8').read(), re.M)]
 FLAG = re.compile('|'.join(re.sub(r'\b[A-Z]{2,}\b', '.+', said) for said in flags))
 
 

@@ -7,6 +7,6 @@ def double NUMBER
 say double 21
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math

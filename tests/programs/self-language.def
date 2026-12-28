@@ -45,7 +45,7 @@ say x
 say 100 uses so far
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/joined

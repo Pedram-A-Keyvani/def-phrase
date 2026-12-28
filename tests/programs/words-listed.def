@@ -9,5 +9,5 @@ say area of 3
 
 resources
     reach/shapes
-    lib/language
+    lib/grammar
     lib/console

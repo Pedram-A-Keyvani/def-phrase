@@ -11,6 +11,6 @@ put row last in all
 say all
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console

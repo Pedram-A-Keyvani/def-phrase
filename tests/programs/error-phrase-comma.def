@@ -7,5 +7,5 @@ def the pair A, B
 say the pair 1, 2
 
 resources
-    lib/language
+    lib/grammar
     lib/console

@@ -3,7 +3,7 @@ x² is 3
 say (x + x²)
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     ties/squares

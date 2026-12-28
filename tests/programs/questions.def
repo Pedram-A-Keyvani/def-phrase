@@ -14,6 +14,6 @@ say verdict for 22
 say verdict for 30
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/comparison

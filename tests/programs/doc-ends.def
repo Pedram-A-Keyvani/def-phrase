@@ -17,7 +17,7 @@ say size of 1
 say size of 7
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/comparison

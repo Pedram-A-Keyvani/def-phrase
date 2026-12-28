@@ -4,7 +4,7 @@ A line that reads a value two used files set differently has no answer.
 self["x"] is self["rate"]
 
 resources
-    lib/language
+    lib/grammar
     views/rate5
     views/rate9
     lib/kernel as self

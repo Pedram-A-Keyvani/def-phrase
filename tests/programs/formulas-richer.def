@@ -50,7 +50,7 @@ say 3 " × " 4 " = " 3 × 4
 say "half: " 7 ÷ 2
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
     lib/comparison

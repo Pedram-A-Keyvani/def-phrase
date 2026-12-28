@@ -11,7 +11,7 @@ say 3 is surely more than 2
 say "abc" surely starts with "b"
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/comparison
     lib/text

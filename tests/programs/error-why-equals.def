@@ -4,7 +4,7 @@ x = 1
 say x
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/math

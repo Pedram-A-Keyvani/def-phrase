@@ -16,7 +16,7 @@ put 9 in copy at "b"
 say t at "b"
 
 resources
-    lib/language
+    lib/grammar
     lib/forms
     lib/console
     lib/joined

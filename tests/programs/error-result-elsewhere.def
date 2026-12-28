@@ -8,6 +8,6 @@ say twice 3
 say the result
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math

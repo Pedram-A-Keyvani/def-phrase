@@ -5,5 +5,5 @@ def usual
     1 + 2 * 3
 
 resources
-    lib/language
+    lib/grammar
     lib/math

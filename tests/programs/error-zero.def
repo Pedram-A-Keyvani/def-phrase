@@ -4,6 +4,6 @@ dividing by zero
 say 1 / 0
 
 resources
-    lib/language
+    lib/grammar
     lib/console
     lib/math
