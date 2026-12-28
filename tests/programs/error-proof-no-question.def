@@ -1,0 +1,16 @@
+an error: a line under Proofs: that is no question
+==================================================
+
+def AMOUNT pounds REST
+    Body:
+    AMOUNT * 100 + REST
+    Proofs:
+    REST + 100
+
+say 2 pounds 3
+
+resources
+    lib/language
+    lib/forms
+    lib/console
+    lib/math

@@ -15,7 +15,8 @@ typedef struct { Program *program; Types *types; Instance *instance; Text out, f
                  bool careful; List slots; size_t held; /* what is written runs under a TRY: where in its frame each value of its own is */
                  Text tries; /* the functions TRY made, */ Text trying; /* and their prototypes */ int trials;
                  bool apart; /* what is written is a function of its own, which TRY runs: ending the word is told to where the TRY is */
-                 Kinds gives; /* what the line a question asks about gives its body, or 0 */ } Writer;
+                 Kinds gives; /* what the line a question asks about gives its body, or 0 */
+                 List held_true; /* of Held: what the questions before the line being written said */ } Writer;
 typedef struct { const char *name; bool owned; Kinds kinds; int moves; /* the name n + 1 read for the last time, or 0 */ } Value;
 
 static bool plain(Kinds kinds) { return kinds == INT || kinds == FLOAT || kinds == BOOL; }
@@ -159,7 +160,7 @@ static bool of_library(Writer *w, const Word *word) {
     return in_library(w, word->line->file) || (word->line->words_of && in_library(w, word->line->words_of->path));
 }
 static bool through(Writer *w, const Instance *instance) {
-    if (!of_library(w, instance->word)) return false;
+    if (!instance->word->promise_of && !of_library(w, instance->word)) return false;
     return !reaches_def(w->program, &instance->body->lines);
 }
 
@@ -289,13 +290,11 @@ static const char *careful_one(Writer *w, Instance *to) {
     to->careful = true;
     return "c";
 }
-static Value call(Writer *w, Node *node, Value *values, Kinds result) {
-    Word *word = node->word;
+static Value call(Writer *w, Word *word, Value *values, Kinds result, const char *where) {
     Kinds given[8];
     Choices each;
     for (int n = 0; n < word->takes; n++) given[n] = values[n].kinds;
     int all = choices(w->program, word, given, &each);
-    const char *where = site(w);
     Value out = fresh(w, result, empty(result));
     Kinds any[8];
     for (int n = 0; n < word->takes; n++) any[n] = all <= MOST ? 0 : ANY;
@@ -320,6 +319,49 @@ static Value call(Writer *w, Node *node, Value *values, Kinds result) {
     if (all > 1 && all <= MOST) add(&w->out, "else dl_error(%s, \"the compiler mistook a kind\");\n", where);
     if (!handed) add(&w->out, "dl_leave();\n");
     if (!plain(result)) holds(w, out.name);
+    return out;
+}
+
+static bool in_node(const Node *node, int n);
+/* What the def promises, a line under its `Proofs:`, is asked where it is used, so an error is at the line
+ * that uses it; what is known to hold is not. AFTER: once the def has run, of the names it changes. */
+static void promised(Writer *w, Node *node, Value *values, const char *where, bool after) {
+    Word *word = node->word;
+    unsigned changed = changed_places(word);
+    for (size_t p = 0; p < word->promises.length; p++) {
+        Word *asked = word->promises.at[p];
+        const Line *proof = asked->line->below.at[0];
+        const Node *line = ((Statement *)asked->body->lines.at[0])->node;
+        Value now[8];
+        Text names = {0}, said = {0};
+        int count = 0, only = -1;
+        bool again = false;
+        for (int n = 0; n < word->takes; n++) {
+            now[n] = values[n];
+            if (changed & 1u << n) now[n].name = form("v%d", node->at[n]->variable);
+            if (!in_node(line, n)) continue;
+            again |= changed & 1u << n, only = n;
+            add(&names, "%s%s", count ? ", " : "", quoted(word->names[n]));
+            add(&said, "%s%s", count++ ? ", " : "", box(now[n].name, now[n].kinds));
+        }
+        if (after ? !again : surely_holds(w->types, w->instance, &w->held_true, asked, node->at)) continue;
+        Kinds given[8];
+        for (int n = 0; n < word->takes; n++) given[n] = now[n].kinds;
+        if (called(w->types, asked, given) != BOOL) fail(proof, "a line under `Proofs:` asks something of the places, as `REST is less than 100` does: this is not a question");
+        size_t length = count == 1 ? strlen(word->names[only]) : 0;
+        bool first = length && !strncmp(proof->text, word->names[only], length) && proof->text[length] == ' ';
+        const char *phrase = phrase_text(word, 0);
+        Value holds_now = call(w, asked, now, BOOL, where);
+        add(&w->out, "if (__builtin_expect(!%s, 0)) dl_broken(%s, %s, %d, (const char *const[]){%s}, (dl_value[]){%s});\n", holds_now.name, where,
+            quoted(first ? form("%s of `%s`%s", word->names[only], phrase, proof->text + length) : form("in `%s`, %s", phrase, proof->text)),
+            count, first ? "0" : count ? names.at : "0", count ? said.at : "dl_nothing()");
+    }
+}
+static Value call_def(Writer *w, Node *node, Value *values, Kinds result) {
+    const char *where = site(w);
+    promised(w, node, values, where, false);
+    Value out = call(w, node->word, values, result, where);
+    if (changed_places(node->word)) promised(w, node, values, where, true);
     return out;
 }
 
@@ -510,6 +552,29 @@ static const char *framed(Writer *w, const char *body) {
     if (!w->held) return body;
     return form("dl_value held[%zu];\nmemset(held, 0, sizeof held);\ndl_frame frame = {dl_frames, %zu, held};\ndl_frames = &frame;\n%sdl_frames = frame.outer;\n", w->held, w->held, body);
 }
+/* What QUESTION said holds in the lines after it, LINES from FROM on, or in the place NODE, when nothing there
+ * sets a name it asks about */
+static void holds_in(Writer *w, const Node *question, bool truth, const List *lines, size_t from, Node *node) {
+    const Scope *scope = &w->instance->body->scope;
+    List rest = {0};
+    for (size_t i = from; lines && i < lines->length; i++) push(&rest, lines->at[i]);
+    for (int n = 0; n < (int)scope->names.length; n++) {
+        if (!in_node(question, n)) continue;
+        const Global *global = global_of(scope, n);
+        if ((global && global->set_by_words) || sets(&rest, n) || node_sets(node, n)) return;
+    }
+    Held *held = take(sizeof *held);
+    *held = (Held){question, truth};
+    push(&w->held_true, held);
+}
+/* the same for the place N of NODE, which runs only when what decides is yes, or no; gives how many held before */
+static size_t chosen(Writer *w, Node *node, int n) {
+    size_t before = w->held_true.length;
+    int decides = decides_place(node->word), nth = 0;
+    for (int p = 0; p < n; p++) nth += (later_places(node->word) >> p) & 1;
+    if (decides >= 0 && nth < 2) holds_in(w, node->at[decides], nth == 0, NULL, 0, node->at[n]);
+    return before;
+}
 static bool in_node(const Node *node, int n) {
     if (!node) return false;
     if (node->what == VARIABLE && node->variable == n) return true;
@@ -528,13 +593,13 @@ static const char *tried_apart(Writer *w, Node *node) {
     const Scope *scope = &w->instance->body->scope;
     int number = w->trials++;
     Text names = {0}, open = {0}, shut = {0};
-    bool lines = node->what == BLOCK, main = w->instance == w->types->instances.at[0]; /* a line before: what it gives, and its `finish`, are the body's */
+    bool lines = node->what == BLOCK; /* a line before: what it gives, and its `finish`, are the body's */
     Kinds whole = w->instance->result ? w->instance->result : NOTHING;
     const char *ended = lines ? form("ended%d", number) : NULL;
     int passed = 0;
     if (lines) {
         add(&names, "&%s", ended), passed++;
-        if (!main) add(&open, "#define result (*(%s *)out)\n", held(whole)), add(&shut, "#undef result\n");
+        add(&open, "#define result (*(%s *)out)\n", held(whole)), add(&shut, "#undef result\n");
     }
     for (int n = 0; n < (int)scope->names.length; n++) {
         if (!in_node(node, n)) continue;
@@ -567,7 +632,7 @@ static const char *tried_apart(Writer *w, Node *node) {
     w->careful = careful, w->slots = slots, w->held = held_now;
     add(&w->trying, "static void try%d(const dl_site *, void **, void *);\n", number);
     add(&w->tries, "%sstatic void try%d(const dl_site *where, void **names, void *out) {\n%s}\n%s", open.at ? open.at : "", number, body, shut.at ? shut.at : "");
-    const char *run = form("dl_tried(try%d, %s, (void *[]){%s}, %s)", number, w->through ? "where" : "0", names.at ? names.at : "0", lines && !main ? "&result" : "0");
+    const char *run = form("dl_tried(try%d, %s, (void *[]){%s}, %s)", number, w->through ? "where" : "0", names.at ? names.at : "0", lines ? "&result" : "0");
     if (!lines) return run;
     Saved here = saving(w);
     if (leaves) leaving(w);
@@ -630,7 +695,9 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
             if (n < 0) fail(version->line, "GIVE takes a place that `gives` names: GIVE(%s)", inner);
             if (skipped & 1u << n) add(&done, "(void)0");
             else {
+                size_t before = chosen(w, node, n);
                 const char *value = later_value(w, node->at[n], false, result), *now = plain(result) ? "" : holding(w, out.name);
+                w->held_true.length = before;
                 add(&done, *now ? "({ %s = %s; %s})" : "%s = %s", out.name, value, now);
             }
             continue;
@@ -699,7 +766,9 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
                 if (!strcmp(inner, word->names[p]) && later & ~blocks & 1u << p) n = p;
             if ((n < 0 && *inner) || !word->ends) fail(version->line, "END takes a later place of a word that ends, or nothing: END(%s)", inner);
             if (n >= 0 && skipped & 1u << n) { add(&done, "(void)0"); continue; }
+            size_t before = n < 0 ? w->held_true.length : chosen(w, node, n);
             add(&done, "{\n%s}", ending(w, n < 0 ? NULL : node->at[n]));
+            w->held_true.length = before;
             continue;
         }
         int n = -1;
@@ -720,13 +789,17 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
             int named = word->sets_name ? node->at[word->sets_name - 1]->variable : -1;
             bool was = named >= 0 && w->sure[named];
             if (version->set_before & 1u << n && named >= 0) w->sure[named] = true;
+            size_t before = chosen(w, node, n);
             block(w, &node->at[n]->block, 0);
+            w->held_true.length = before;
             if (named >= 0) w->sure[named] = was;
             w->open.length = held;
             add(&done, "{\n%s}", restoring(w, saved));
         } else if (later & 1u << n && !strcmp(version->given[n], "nothing")) { /* a step */
             Saved saved = saving(w);
+            size_t before = chosen(w, node, n);
             release(w, emit(w, node->at[n], false));
+            w->held_true.length = before;
             add(&done, "{\n%s}", restoring(w, saved));
         } else if (later & 1u << n) {
             if (strcmp(version->given[n], "bool")) fail(version->line, "a later place outside GIVE and END is a question, `given bool`, or a step, `given nothing`: %s", said);
@@ -808,7 +881,7 @@ static Value emit(Writer *w, Node *node, bool ranges) {
     }
     /* what the call gives, which for a word that names is what the name gets */
     Kinds back = node->naming && !word->sets_name ? variable_kinds(w, node->at[node->naming - 1]->variable) : kinds;
-    Value result = in_place_word(word) ? in_place(w, node, values, back) : word->does == TREE ? call(w, node, values, back) : native_call(w, node, values, node->naming ? ANY : back);
+    Value result = in_place_word(word) ? in_place(w, node, values, back) : word->does == TREE ? call_def(w, node, values, back) : native_call(w, node, values, node->naming ? ANY : back);
     for (int i = 0; i < word->takes; i++)
         if (!(later & 1u << i)) release(w, values[i]);
     if (!ranges && (result.kinds & AS_READ)) /* only `for each` sees a range or stream */
@@ -834,6 +907,7 @@ static void block(Writer *w, List *statements, Kinds result) {
     size_t names = w->instance->body->scope.names.length;
     bool *before = take(names ? names : 1);
     memcpy(before, w->sure, names);
+    size_t held = w->held_true.length;
     for (size_t i = 0; i < statements->length; i++) {
         Statement *s = statements->at[i];
         w->line = s->line, w->root = s->node;
@@ -845,7 +919,10 @@ static void block(Writer *w, List *statements, Kinds result) {
             add(&w->out, "bool asked = %s;\n", truth(value));
             release(w, value);
             add(&w->out, "if (asked) {\n");
+            size_t outer = w->held_true.length;
+            holds_in(w, s->node, true, &s->block, 0, NULL);
             block(w, &s->block, result);
+            w->held_true.length = outer;
             add(&w->out, "}\n");
         } else if (!result || value.kinds == NOTHING || !value.kinds) release(w, value);
         else if (!plain(result)) add(&w->out, "dl_answer(&result, %s);\n", owned(w, value, ANY));
@@ -857,7 +934,13 @@ static void block(Writer *w, List *statements, Kinds result) {
         add(&w->out, "}\n");
         surely_set(w, s);
         if (!s->question && surely_ends(w->instance, s->node)) break; /* the lines below it never run */
+        /* `RULE when QUESTION.`, or lines under a question that end the word: below them the answer was no */
+        const Statement *last = s->question && s->block.length ? s->block.at[s->block.length - 1] : NULL;
+        int decides = s->node && s->node->what == CALL && s->node->word->ends ? decides_place(s->node->word) : -1;
+        if (last && !last->question && surely_ends(w->instance, last->node)) holds_in(w, s->node, false, statements, i + 1, NULL);
+        else if (!s->question && decides >= 0) holds_in(w, s->node->at[decides], false, statements, i + 1, NULL);
     }
+    w->held_true.length = held;
     memcpy(w->sure, before, names);
 }
 
@@ -929,7 +1012,7 @@ static void define(Writer *w, Instance *instance) {
         }
     for (int n = 0; n < instance->word->takes; n++)
         if (changed & 1u << n && !sets(&instance->body->lines, n)) fail(instance->word->line, "%s is changed, but no line sets it", instance->word->names[n]);
-    w->instance = instance, w->next = 0, w->through = through(w, instance), w->ends = false;
+    w->instance = instance, w->next = 0, w->through = through(w, instance), w->ends = false, w->held_true.length = 0;
     w->sure = take(instance->body->scope.names.length + 1);
     Kinds result = instance->result ? instance->result : NOTHING;
     Text before = w->out;
@@ -1140,7 +1223,7 @@ char *translate(Program *program) {
     w.out = (Text){0};
     for (size_t i = 1; i < found; i++) define(&w, w.types->instances.at[i]);
     if (w.types->instances.length != found) fail(NULL, "the compiler found a call it had not worked out");
-    w.instance = w.types->instances.at[0], w.next = 0;
+    w.instance = w.types->instances.at[0], w.next = 0, w.held_true.length = 0;
     w.sure = take(w.instance->body->scope.names.length + 1);
     add(&w.out, "static void program(void) {\n");
     for (size_t i = 0; i < program->globals.length; i++) {

@@ -1,0 +1,69 @@
+What a def promises is not asked again where the compiler can tell that it holds.
+=================================================================================
+
+def AMOUNT pounds REST
+    Body:
+    AMOUNT * 100 + REST
+    Proofs:
+    REST is less than 100
+
+a number written
+----------------
+say 2 pounds 3
+
+the numbers a loop goes through
+-------------------------------
+for each change in numbers from 1 to 3
+    say 2 pounds change
+
+a remainder
+-----------
+x is 250
+say 1 pounds the remainder of x divided by 100
+
+the program's own question
+--------------------------
+x < 300?
+    x is not at least 100?
+        say 1 pounds x
+say (3 pounds x) if x < 100 otherwise 0
+
+what another def promises, and a rule above the line
+----------------------------------------------------
+def purse with COINS
+    Body:
+    5 pounds COINS
+    Proofs:
+    COINS is less than 100
+
+def small N
+    "too many" when N is at least 100.
+    3 pounds N
+
+say purse with 7
+say small x
+say small 7
+
+the same question, about texts
+------------------------------
+def shout WORD
+    Body:
+    WORD with "e" replaced by "E"
+    Proofs:
+    WORD does not contain " "
+
+def loudly WORD
+    "one word" when WORD contains " ".
+    shout WORD
+
+say loudly "hey"
+say loudly "hey you"
+
+resources
+    lib/language
+    lib/forms
+    lib/console
+    lib/math
+    lib/comparison
+    lib/logic
+    lib/text

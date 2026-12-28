@@ -33,7 +33,7 @@ A body that a language reads, as `def` does, may have up to three parts, each un
 |---|---|
 | `Phrase:` | the flags, one on a line |
 | `Body:` | the lines of the body; the title is needed only after `Phrase:` |
-| `Proofs:` | what always holds, one on a line, for the language to read (`word->proofs`) |
+| `Proofs:` | what always holds: a line is a question of the places, read as a line of the body is (`word->proofs`) |
 
 ```
 def AMOUNT pounds REST
@@ -50,9 +50,24 @@ resources
     lib/language
     lib/console
     lib/math
+    lib/comparison
 ```
 
 Output: `200`
+
+Each line under `Proofs:` is asked where the word is used, before it runs, and after it too when the line is about
+a place the word changes. An answer other than yes is an error at the line that used the word. A check the
+compiler can prove is left out. It knows numbers written in a line, the numbers a loop goes through, the
+questions and rules before the line, and what the word around the line promises. It learns the rest from the
+`answers` lines of words in C:
+
+| `answers` | The word gives |
+|---|---|
+| `and`, `or`, `not` | the questions it is given, joined or turned |
+| `int or float`, or other kinds | whether its place is one of these kinds |
+| `+`, `-`, `*`, `%` | what C's sign makes of its two numbers |
+| `<`, `<=`, `>`, `>=` | what C's sign says of its two numbers |
+| `FIRST to LAST` | every whole number from one place to another; a word given these that sets a name (`SET(ITEM, item)`) sets it to each of them |
 
 The last five words are **entries**. What an entry does is said by its **hooks**, and most hooks only
 set **facts**: `WORD["FACT"] is VALUE`.
@@ -1006,7 +1021,7 @@ Change the kernel only for something no fact, flag or hook can make.
 
 1. `src/def-phrase.h`: the fields it needs, in `Word` or `Node`.
 2. `src/words.c`: how its fact is set and read.
-3. `src/kinds.c` and `src/emit.c`: its kinds and its C.
+3. `src/kinds.c`, `src/proofs.c` and `src/emit.c`: its kinds, what is known of it, and its C.
 4. Tests for it, then `make check`, with gcc and with clang.
 5. The C of every other test must not change, but where the change is meant to change it. Time a
    few programs before and after.

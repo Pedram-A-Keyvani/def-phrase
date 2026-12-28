@@ -1,7 +1,7 @@
 #!/bin/sh
 # Compiles and runs every program in tests/programs and compares what it prints:
 # NAME.out on standard output, NAME.err for a program that fails, NAME.in typed in,
-# NAME.c lines that the C written for it must contain, NAME.words what `words` lists for it,
+# NAME.c lines that the C written for it must contain (after `not `, must not), NAME.words what `words` lists for it,
 # NAME.read how `read` says its lines are read, NAME.check what `check` finds,
 # NAME.problems what `problems` says (a record for an editor).
 cd "$(dirname "$0")/programs" || exit 1
@@ -48,7 +48,12 @@ for program in *.def; do
             [ ! -f "$name.c" ] && continue
             ../../def-phrase c "$program" >"$out" 2>"$err"
             missing=0
-            while IFS= read -r line; do grep -qF -- "$line" "$out" || { echo "$name: the C has no: $line"; missing=1; }; done <"$name.c"
+            while IFS= read -r line; do
+                case $line in
+                'not '*) ! grep -qF -- "${line#not }" "$out" || { echo "$name: the C has: ${line#not }"; missing=1; } ;;
+                *) grep -qF -- "$line" "$out" || { echo "$name: the C has no: $line"; missing=1; } ;;
+                esac
+            done <"$name.c"
             : >"$out"
             [ $missing = 0 ] && continue
         }

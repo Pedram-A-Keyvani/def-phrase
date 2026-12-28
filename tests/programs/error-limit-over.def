@@ -20,3 +20,4 @@ resources
     lib/language
     lib/console
     lib/math
+    lib/comparison

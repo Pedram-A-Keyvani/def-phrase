@@ -89,7 +89,7 @@ typedef struct { const char *given[8]; const char *gives; List among; Line *line
                  int adds; /* 1 + the later place whose values its C puts in the list it gives, with ADD(PLACE), or 0 */
                  unsigned set_before; /* the block places whose line in the C comes right after SET(NAME, ...) */ } Version;
 typedef struct { const char *name, *value; const Line *line; /* where a hook says it */ } FactKept;
-typedef struct {
+typedef struct Word {
     Does does;
     BodyKind reads;
     List patterns; /* of Tokens */
@@ -119,6 +119,8 @@ typedef struct {
     List changed; /* of char: the places of a def that are the caller's names, which its lines set (`WORD["is changed"]`) */
     const char *decides;
     List proofs; /* of Line: the lines under `Proofs:`, what always holds, for the language that reads the body */
+    List promises;            /* of Word: the question each of them asks, made when it is needed (proofs.c) */
+    struct Word *promise_of;  /* the def that promises what this one asks */
     List facts; /* of FactKept: those the kernel does not know, for the language that reads the program's lines */
     bool outside;        /* what it does or gives is of the world outside the program: never kept from an earlier run */
     bool unwritten;      /* def-phrase writes its body when the whole file is read */
@@ -134,6 +136,8 @@ typedef struct {
     Answers answers; /* a question the compiler can answer itself, */
     unsigned asks;   /* ASKS_KIND: yes when A0 is one of these kinds */
     char adds;       /* `answers +` or `answers -`: for two whole numbers, C's + or - with a check */
+    const char *as_c; /* `answers SIGN`: for two numbers, C's + - * % < <= > or >= */
+    int first_place, last_place; /* `answers FIRST to LAST`: 1 + the places it gives every whole number between, or 0 */
     int number;
     int c_number;    /* what its C is called by, `word12_0`: counted among the words in C alone, so a new def changes no other C */
     struct Body *body; /* for TREE */
@@ -287,6 +291,7 @@ Kinds takes(const char *kind);  /* what `given KIND` accepts */
 Kinds gives(const Version *version);
 int version_for(const Word *word, const Kinds *given, bool *certain); /* the first that can; -1: none */
 Instance *instance_for(Types *types, Word *word, const Kinds *given);
+Kinds called(Types *types, Word *word, const Kinds *given); /* what a def gives, whichever function of it runs */
 int combinations(const Kinds *given, int count);                   /* of one kind each */
 void combination(const Kinds *given, int count, int n, Kinds *one); /* the n-th of them */
 /* the functions a def is made as, for the kinds it is given: what each place can be in each */
@@ -298,6 +303,11 @@ bool sets(List *statements, int number); /* whether these lines set the name */
 bool node_sets(Node *node, int number);
 char *report(const Types *types); /* what was worked out, to be read */
 #define MOST 16 /* more combinations than this share one function that takes anything */
+
+/* proofs.c: what a def promises, and what of it is known while compiling */
+typedef struct { const Node *node; bool truth; } Held; /* what a question before a line said */
+const List *promises(Word *word); /* of Word: a question for each line under `Proofs:` */
+bool surely_holds(const Types *types, const Instance *in, const List *held, Word *asked, Node *const *given); /* the answer is yes for these values, in a line of IN where HELD holds */
 
 /* emit.c */
 char *translate(Program *program);

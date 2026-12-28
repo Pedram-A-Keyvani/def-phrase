@@ -1,0 +1,2 @@
+error-proof-broken.def, line 11: REST of `AMOUNT pounds REST` is less than 100, and here it is 300
+    say 2 pounds x

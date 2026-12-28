@@ -1,0 +1,18 @@
+an error: a promise broken while the program runs
+=================================================
+
+def AMOUNT pounds REST
+    Body:
+    AMOUNT * 100 + REST
+    Proofs:
+    REST is less than 100
+
+x is 300
+say 2 pounds x
+
+resources
+    lib/language
+    lib/forms
+    lib/console
+    lib/math
+    lib/comparison

@@ -60,6 +60,8 @@ bool dl_is_tried(void); /* an error now would go back to where it is tried */
 void dl_apart(void);    /* this is a process of its own now: an error ends it, and says only what went wrong when it was tried */
 dl_text dl_reason(void); /* what the last error that was caught said */
 _Noreturn void dl_never_set(const dl_site *where, const char *name); /* a mistake in the program, which is never caught */
+/* a line under a def's `Proofs:` does not hold: SAID is which, and then what its places are; one with no name is `it` */
+__attribute__((cold)) _Noreturn void dl_broken(const dl_site *where, const char *said, int count, const char *const *names, const dl_value *values);
 _Noreturn void dl_fail(const dl_site *where, dl_text said); /* an error that says it; takes it over */
 _Noreturn void dl_error(const dl_site *where, const char *format, ...) __attribute__((format(printf, 2, 3)));
 _Noreturn void dl_unfit(const dl_site *where, const char *phrase, int count, const dl_value *values);

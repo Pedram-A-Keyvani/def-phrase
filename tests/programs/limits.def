@@ -28,3 +28,4 @@ resources
     lib/forms
     lib/console
     lib/math
+    lib/comparison

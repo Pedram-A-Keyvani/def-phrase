@@ -127,6 +127,10 @@ void count_uses(const Program *program, const Body *main, int *counts) {
     for (size_t i = 0; i < program->words.length + program->made.length; i++) {
         const Word *word = i < program->words.length ? program->words.at[i] : program->made.at[i - program->words.length];
         if (word->does == TREE && word->body) count_lines(program, &word->body->lines);
+        for (size_t p = 0; p < word->promises.length; p++) {
+            const Word *asked = word->promises.at[p];
+            if (asked->body) count_lines(program, &asked->body->lines);
+        }
     }
 }
 
@@ -142,6 +146,13 @@ static void read_one(Program *program, Word *word, Body *body) {
     if (!read && hook.lines->length) no_reader(hook.lines->at[0]);
     if (read) read(&hook), body->lines = hook.read; /* no lines need no reader */
     body->last = node_count();
+    if (word && word->promise_of) { /* a line under `Proofs:` */
+        const Statement *s = body->lines.length == 1 ? body->lines.at[0] : NULL;
+        const Node *node = s && !s->question && !s->block.length ? s->node : NULL;
+        const Line *proof = word->line->below.at[0];
+        if (node && node->what == CALL && node->naming) fail(proof, "`%s` gives a name a value, and a line under `Proofs:` asks something of the places, as `REST is less than 100` does", proof->text);
+        if (!node || (node->what != CALL && node->what != VARIABLE)) fail(proof, "a line under `Proofs:` asks something of the places, as `REST is less than 100` does");
+    }
     hook.body = body;
     if (done) done(&hook);
 }
@@ -278,6 +289,18 @@ Instance *instance_for(Types *types, Word *word, const Kinds *given) {
     push(&types->instances, instance);
     types->changed = true;
     return instance;
+}
+
+Kinds called(Types *types, Word *word, const Kinds *given) {
+    Choices each;
+    Kinds one[8], kinds = 0;
+    int all = choices(types->program, word, given, &each);
+    for (int c = 0; c < (all <= MOST ? all : 1); c++) {
+        if (all <= MOST) choice(&each, word->takes, c, one);
+        else for (int n = 0; n < word->takes; n++) one[n] = ANY;
+        kinds |= instance_for(types, word, one)->result;
+    }
+    return kinds;
 }
 
 Kinds kinds_of(const Instance *instance, const Node *node) {
@@ -418,6 +441,7 @@ static Kinds expression(Types *types, Instance *instance, Node *node, bool range
         }
         if (word->does == CCODE) kinds = given_back(word, given);
         else {
+            for (size_t p = 0; p < promises(word)->length; p++) called(types, word->promises.at[p], given);
             Choices each;
             int all = choices(types->program, word, given, &each);
             unsigned changed = changed_places(word);
@@ -487,6 +511,10 @@ Body *read_all(Program *program) {
         if (word && i < program->words.length && is_template(word)) continue; /* only what is made of it is read */
         if (word && program->reached_only) continue; /* read when first called */
         read_one(program, word, word ? (word->body = take(sizeof(Body))) : main);
+        for (size_t p = 0; word && p < promises(word)->length; p++) { /* what is wrong with one is said, used or not */
+            Word *asked = word->promises.at[p];
+            read_one(program, asked, asked->body = take(sizeof(Body)));
+        }
     }
     return main;
 }

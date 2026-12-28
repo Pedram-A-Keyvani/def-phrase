@@ -1,0 +1,70 @@
+What a def promises under `Proofs:` holds while the program runs: a number that is over a limit
+stops the program at the line that used the def, and `it did not work?` catches it.
+================================================================================================
+
+def AMOUNT pounds REST
+    Body:
+    AMOUNT * 100 + REST
+    Proofs:
+    REST is less than 100
+
+def items START up to END
+    Body:
+    END - START + 1
+    Proofs:
+    START is at most END
+
+def purse with COINS
+    Body:
+    5 pounds COINS
+    Proofs:
+    COINS < 100
+
+def LEVEL is refilled by AMOUNT
+    Phrase:
+    LEVEL is changed
+    Body:
+    LEVEL is LEVEL + AMOUNT
+    Proofs:
+    LEVEL is at most 10
+
+def safely N
+    "too many" when N is at least 100.
+    3 pounds N
+
+x is 300
+say 2 pounds x
+it did not work?
+    say the reason
+say items x up to 3
+it did not work?
+    say the reason
+say purse with x
+it did not work?
+    say the reason
+say safely x
+say safely 7
+x < 100?
+    say 1 pounds x
+for each change in numbers from 1 to 3
+    say 2 pounds change
+say 4 pounds the remainder of x divided by 100
+level is 4
+level is refilled by 5
+say level
+level is refilled by 5
+it did not work?
+    say the reason
+say items 1 up to 3
+say items 5 up to x
+
+resources
+    lib/language
+    lib/console
+    lib/math
+    lib/comparison
+    lib/logic
+    lib/lists
+    lib/text
+    lib/forms
+    lib/errors

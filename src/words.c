@@ -1198,9 +1198,22 @@ static void read_versions(Word *word) {
         if (tokens.length > 1 && !strcmp(tokens.at[0].text, "answers")) {
             static const struct { const char *name; unsigned kind; } asked[] = {{"nothing", NOTHING}, {"bool", BOOL}, {"int", INT}, {"float", FLOAT}, {"text", TEXT}, {"list", LIST | AS_READ}, {"table", TABLE}};
             const char *first = tokens.at[1].text;
-            if ((!strcmp(first, "+") || !strcmp(first, "-")) && tokens.length == 2) {
+            static const char *signs[] = {"+", "-", "*", "%", "<", "<=", ">", ">="};
+            const char *sign = NULL;
+            for (size_t k = 0; k < sizeof signs / sizeof *signs; k++)
+                if (tokens.length == 2 && !strcmp(first, signs[k])) sign = signs[k];
+            if (sign) {
                 if (word->takes != 2) fail(line, "`answers %s` does not fit this phrase", first);
-                word->adds = *first;
+                word->as_c = sign;
+                if (*sign == '+' || *sign == '-') word->adds = *sign;
+                continue;
+            }
+            if (tokens.length == 4 && !strcmp(tokens.at[2].text, "to")) { /* every whole number from one place to another */
+                for (int n = 0; n < word->takes; n++) {
+                    if (!strcmp(first, word->names[n])) word->first_place = n + 1;
+                    if (!strcmp(tokens.at[3].text, word->names[n])) word->last_place = n + 1;
+                }
+                if (!word->first_place || !word->last_place) fail(line, "`answers FIRST to LAST` names two places of the phrase");
                 continue;
             }
             word->answers = !strcmp(first, "and") ? ASKS_AND : !strcmp(first, "or") ? ASKS_OR : !strcmp(first, "not") ? ASKS_NOT : ASKS_KIND;
@@ -1209,7 +1222,7 @@ static void read_versions(Word *word) {
                 unsigned kind = 0;
                 for (size_t k = 0; k < sizeof asked / sizeof *asked; k++)
                     if (!strcmp(tokens.at[t].text, asked[k].name)) kind = asked[k].kind;
-                if (!kind || (t + 1 < tokens.length && strcmp(tokens.at[t + 1].text, "or"))) fail(line, "`answers` names kinds with `or` between, or `and`, `or`, `not`, `+`, `-`");
+                if (!kind || (t + 1 < tokens.length && strcmp(tokens.at[t + 1].text, "or"))) fail(line, "`answers` names kinds with `or` between, or `and`, `or`, `not`, a sign of C as `+` or `<`, or `FIRST to LAST`");
                 word->asks |= kind;
             }
             continue;
