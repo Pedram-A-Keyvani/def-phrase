@@ -10,8 +10,8 @@ on:
       mac:
         description: Which Mac; GitHub has times when one kind is not free
         type: choice
-        options: [macos-latest, macos-15-intel]
-        default: macos-latest
+        options: [macos-15-intel, macos-latest]
+        default: macos-15-intel
 
 permissions:
   contents: read

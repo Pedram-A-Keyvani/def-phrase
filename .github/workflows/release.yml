@@ -15,8 +15,8 @@ on:
       mac:
         description: Which Mac makes the file for all Macs, and tries it beside an Intel one; with macos-15-intel, no Mac with an Apple chip tries it
         type: choice
-        options: [macos-latest, macos-15-intel]
-        default: macos-latest
+        options: [macos-15-intel, macos-latest]
+        default: macos-15-intel
 
 permissions:
   contents: read

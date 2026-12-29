@@ -43,6 +43,6 @@ app leaves memory unfreed.
 
 | To test with | Run |
 |---|---|
-| clang | `make clean`, then `CC=clang make check` |
+| clang | `make clean`, then `CC=clang make check`: it refuses C that an older gcc lets pass |
 | the memory checkers | `DEF_PHRASE_CFLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all" make check` |
 | a Mac or Windows | the workflow **Mac** or **Windows**, under Actions, on any branch |
