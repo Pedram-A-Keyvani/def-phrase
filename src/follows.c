@@ -31,7 +31,7 @@ const Node *one_line(const Word *word) {
 }
 static bool compares(const Word *word) { return word->as_c && strchr("<>", *word->as_c); }
 
-enum { MOST_STEPS = 2000, MOST_FOLLOWED = 60000 };
+enum { MOST_STEPS = 2000, MOST_FOLLOWED = 250000 };
 static int steps_left;
 /* whether a word gives the same answer each time it is asked of the same: nothing outside, no shared name */
 static bool same_each_time(const Word *word, int depth);
@@ -208,6 +208,29 @@ static World *world;
 static Word *of_word;         /* the word whose lines are being proven: its body may be opened, no other */
 static Program *program; /* and what it is of */
 
+/* the kinds NODE can be of, or 0 when they are not sure: it is written, or what a word in C `gives` */
+static Kinds sure_kinds(const Node *node) {
+    if (node->what == INTEGER) return INT;
+    if (node->what == REAL) return INT | FLOAT;
+    if (node->what == STRING_VALUE) return TEXT;
+    if (node->what == LIST_VALUE) return LIST;
+    if (node->what == VARIABLE) return node->made_by ? sure_kinds(node->made_by) : 0;
+    if (node->what != CALL || node->word->does != CCODE) return 0;
+    Kinds kinds = 0;
+    for (size_t v = 0; v < node->word->versions.length; v++) {
+        const Version *version = node->word->versions.at[v];
+        if (!version->gives && !version->gives_places) return 0;
+        if (!version->gives_places) kinds |= gives(version);
+        for (int p = 0; p < node->length; p++) { /* `gives VALUE or OTHER` */
+            if (!(version->gives_places & 1u << p)) continue;
+            Kinds one = sure_kinds(node->at[p]);
+            if (!one) return 0;
+            kinds |= one;
+        }
+    }
+    return kinds;
+}
+static void so(int n, bool truth, Word *from, const int *because, int reasons);
 static int new_thing(const Node *node, size_t mark, const int *at) {
     if (world->length == world->room) {
         Thing *more = take((world->room * 2 + 256) * sizeof *more);
@@ -227,8 +250,13 @@ static int new_thing(const Node *node, size_t mark, const int *at) {
     if (at) memcpy(made->at, at, sizeof made->at);
     size_t h = mark % world->places;
     while (world->found[h]) h = (h + 1) % world->places;
-    world->found[h] = ++world->length;
-    return world->length - 1;
+    int n = world->length++;
+    world->found[h] = n + 1;
+    if (node->what == CALL && node->word->answers == ASKS_KIND) { /* `"a" is a text` */
+        Kinds sure = BASE(sure_kinds(node->at[0])), asked = node->word->asks;
+        if (sure && (!(sure & ~asked) || !(sure & asked))) so(n, sure & asked, NULL, NULL, 0);
+    }
+    return n;
 }
 static bool asks_of_two(const Word *word) { return word->answers == ASKS_AND || word->answers == ASKS_OR; }
 /* the number of NODE among the things spoken of, or -1 when it is new and only LOOKing */
@@ -348,6 +376,29 @@ static bool add_answers(Said *said, const Node *node, bool truth) { /* `C when b
     return true;
 }
 /* every line under a `Proofs:` that may be used here */
+static void speak_of(const Node *node, List *spoken) {
+    if (node->what == CALL) {
+        for (size_t i = 0; i < spoken->length; i++) if (spoken->at[i] == node->word) goto parts;
+        push(spoken, node->word);
+    }
+parts:
+    for (int i = 0; i < node->length; i++) if (node->at[i]->what != BLOCK) speak_of(node->at[i], spoken);
+}
+/* SPOKEN has the words of a goal and its facts: the lines of LINES that are theirs, and of the words those lines speak of. What
+ * another word says of itself would only be said of values nobody asked it of */
+static List lines_of_spoken(const List *lines, List *spoken) {
+    List here = {0};
+    bool *used = take(lines->length + 1);
+    for (size_t w = 0; w < spoken->length; w++)
+        for (size_t i = 0; i < lines->length; i++) {
+            const Said *said = lines->at[i];
+            if (used[i] || said->from != spoken->at[w]) continue;
+            used[i] = true;
+            for (int o = 0; o < said->length; o++) speak_of(said->one[o].node, spoken);
+        }
+    for (size_t i = 0; i < lines->length; i++) if (used[i]) push(&here, lines->at[i]);
+    return here;
+}
 static List lines_to_use(bool opened) {
     static List all;
     static const Program *of;
@@ -397,7 +448,15 @@ static bool shown_one(Known goal, const List *facts) {
     world = &here;
     const Node *body = of_word ? one_line(of_word) : NULL;
     if (body && calls(body, of_word)) body = NULL;
-    List said = lines_to_use(body != NULL);
+    List all = lines_to_use(body != NULL), spoken = {0};
+    speak_of(goal.node, &spoken);
+    if (body) speak_of(body, &spoken);
+    for (size_t f = 0; f < facts->length; f++) {
+        const Known *known = facts->at[f];
+        speak_of(known->node, &spoken);
+        if (known->when) speak_of(known->when, &spoken);
+    }
+    List said = lines_of_spoken(&all, &spoken);
     for (size_t f = 0; f <= facts->length; f++) {
         const Known *known = f ? facts->at[f - 1] : &goal;
         if (known->when) { /* so only when something else is */

@@ -214,7 +214,8 @@ The kernel makes them words of the file while compiling (`word->within`), and gi
 
 A need or a proof is read as a line of the body is, and may use any phrase. `the result` (a word with
 [`WORD["is the result"]`](#wordis-the-result)) is what the word gives. Of a word in C that holds
-lines, a line holds in those lines, and `QUESTION when it ends` ([`WORD["is the end"]`](#wordis-the-end)) holds after them.
+lines, a line holds in those lines. `QUESTION when it ends` ([`WORD["is the end"]`](#wordis-the-end)) holds after a word, of what its
+places are then.
 
 The compiler shows each line from what is known before it, with no fixed list of phrases:
 
@@ -223,6 +224,9 @@ The compiler shows each line from what is known before it, with no fixed list of
   the word being proven is opened too, when it is one line.
 - What is known: the word's needs, the questions and rules before the line, what a loop goes through or
   ended with, and the names set.
+- What kind a value is, is known where it is written (`"a"` is a text) and of a word in C, by its `gives`: a question with an
+  [`answers`](#language) line of kinds is answered by it.
+- Only what the words of the question and of what is known say is used, and what the words in those lines say.
 - The compiler does not read C, so the lines of a word in C are taken as true. `tests/trusted.py` asks each of the library's of
   odd values.
 
@@ -585,7 +589,7 @@ These are set in a `hook define WORD` of a language or a flag.
 | [`WORD["stops"]`](#wordstops) | `true` or `false` | the word never comes back |
 | [`WORD["outside"]`](#wordoutside) | `true` or `false` | the word reaches outside the program: what it said while compiling is not kept |
 | [`WORD["is the result"]`](#wordis-the-result) | `true` or `false` | the word is what a def gives, for its proofs |
-| [`WORD["is the end"]`](#wordis-the-end) | `true` or `false` | the word is when a word that holds lines ends, for its proofs |
+| [`WORD["is the end"]`](#wordis-the-end) | `true` or `false` | the word is when a word ends, for its proofs |
 | [`WORD["has its name"]`](#wordhas-its-name) | a place name, or `""` | the place is a variable's name, which gets what the word gives |
 | [`WORD["is changed"]`](#wordis-changed) | place names, added | places of a def that are the names given there, which its lines set; of a word in C, the lists and tables it changes |
 | [`WORD["literal"]`](#wordliteral) | words, added | words in capitals that are part of the phrase |
@@ -760,8 +764,9 @@ nowhere else, and its C never runs. The library's flag `is what a def gives` set
 
 #### `WORD["is the end"]`
 
-`true` or `false`. With `true`, the word is the time a word that holds lines is done, for the lines under that word's `Proofs:`:
-`repeat until QUESTION` says `QUESTION when it ends`, so the lines after the loop can rest on it. It is said nowhere else. The
+`true` or `false`. With `true`, the word is the time a word is done, for the lines under that word's `Proofs:`.
+`repeat until QUESTION` says `QUESTION when it ends`, and `add ITEM to LIST` says `the count of LIST > 0 when it ends`, so the lines after
+them can rest on it. It is said nowhere else. The
 library's flag `is when a word ends` sets it, for `it ends`.
 
 #### `WORD["has its name"]`

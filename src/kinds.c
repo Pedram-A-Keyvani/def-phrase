@@ -191,8 +191,8 @@ static void read_one(Program *program, Word *word, Body *body) {
     }
     const Line *where = word ? word->line : NULL;
     const Word *result = said_in(&body->lines, &where, is_result), *end = said_in(&body->lines, &where, is_end);
-    if (end && !(word && word->promise_of && block_places(word->promise_of)))
-        fail(where, "`%s` is when a word that holds lines is done, so it is said only under the `%s` of one, as `QUESTION when %s`", phrase_text(end, 0), title_of(program), phrase_text(end, 0));
+    if (end && !(word && word->promise_of))
+        fail(where, "`%s` is when a word is done, so it is said only under its `%s`, as `QUESTION when %s`", phrase_text(end, 0), title_of(program), phrase_text(end, 0));
     if (result && !(word && word->promise_of)) fail(where, "`%s` is what a def gives, so it is said only under its `%s`", phrase_text(result, 0), title_of(program));
     if (result) {
         if (word->takes == 8) fail(where, "a def with 8 places promises nothing of `%s`", phrase_text(result, 0));

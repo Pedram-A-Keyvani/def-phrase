@@ -290,6 +290,7 @@ struct Node {
     List block;    /* of Statement: what runs for each item, or when a question is true */
     int from, to;  /* the tokens of the line it was read from */
     bool last;     /* a name read for the last time: what takes its value over gets it, uncopied */
+    const Node *made_by; /* of a name in a proof: what gave its value, when its kind is known by that */
     unsigned shown, unshown; /* a bit for each need of WORD: proven here, on every way or on none; the rest are asked while running */
 };
 typedef struct { Line *line; Node *node; bool question; List block; } Statement;
