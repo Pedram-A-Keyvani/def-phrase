@@ -96,11 +96,11 @@ static inline bool is_symbol(Token token) { return token.kind == MARK || token.k
 struct Hook; /* below: what a library's hook is given */
 struct Node;
 typedef enum { TREE, CCODE } Does; /* a word of lines, or of C */
-typedef enum { BODY_NONE, BODY_WORDS, BODY_VERSIONS } BodyKind; /* how a word's body is read: not at all, as def-phrase lines, or as C versions */
+typedef enum { BODY_NONE, BODY_WORDS, BODY_VERSIONS } BodyKind; /* how a word's body is read: not at all, or by a language, as lines or as versions of C */
 /* what the compiler knows about a question without running it */
 typedef enum { ASKS_NOTHING, ASKS_KIND, ASKS_AND, ASKS_OR, ASKS_NOT } Answers;
-/* among: the kinds a value is one of; gives_places: `gives VALUE or OTHER`, the places whose value
- * it gives (a word written in place). A block place has no `given` kind: given[n] is NULL. When a
+/* among: the kinds a value is one of; gives_places: the places whose value
+ * it gives (a word written in place). A block place has no kind: given[n] is NULL. When a
  * block's line follows SET(NAME, ...) at the same indent, the name is surely set in its lines. */
 typedef struct { const char *given[8]; const char *gives; List among; Line *line; unsigned gives_places;
                  int adds; /* 1 + the later place whose values its C puts in the list it gives, with ADD(PLACE), or 0 */
@@ -165,19 +165,20 @@ typedef struct Word {
     struct Word *within; /* the word it is written in, whose lines alone say it; or NULL */
     List inside;         /* of Line: the headers of the words written in it */
     unsigned around;     /* a bit for each place that is not of its phrase but of the word it is in: whoever says it gives its own */
+    bool in_c;      /* its language finds C in its body, a Version for the kinds it is of (`WORD["in c"]`) */
     bool own;       /* seen only by the files of its own package (`WORD["own"]`): a step of its words */
     int sets_name;  /* 1 + the place its C writes SET(NAME, x) to, the place that has its name: the word sets the name itself; or 0 */
     int set_from;   /* SET(NAME, PLACE): the place whose value the name gets, or -1 */
     bool sets_first; /* each version's C starts with SET(NAME: a line that calls it surely sets the name */
     unsigned puts_in[8]; /* Kinds: for each place of a def, the kinds of item it may put in the list given there */
     bool reads_name; /* its C reads the name it sets outside SET and SETS, as `for each` does after its lines */
-    unsigned keeps;  /* `given KIND kept`: the places whose value its C takes over, as `add` does */
+    unsigned keeps;  /* the places whose value its C takes over, as `add` does */
     List versions; /* of Version, for CCODE */
-    const Line *answered; /* the line that says what it `answers` */
+    const Line *answered; /* the line that says one of the three below */
     Answers answers; /* a question the compiler can answer itself, */
     unsigned asks;   /* ASKS_KIND: yes when A0 is one of these kinds */
-    char adds;       /* `answers +` or `answers -`: for two whole numbers, C's + or - with a check */
-    const char *as_c; /* `answers SIGN`: for two numbers, C's + - * / % < <= > or >= */
+    char adds;       /* `as_c` is + or -: for two whole numbers, C's + or - with a check */
+    const char *as_c; /* what it gives is what this sign makes: for two numbers, C's + - * / % < <= > or >= */
     int number;
     int c_number;    /* what its C is called by, `word12_0`: counted among the words in C alone, so a new def changes no other C */
     struct Body *body; /* for TREE */
@@ -333,7 +334,7 @@ bool surely_ends(const Instance *instance, const Node *node); /* `finish`, or a 
 int sure_version(const Word *word, const Kinds *given); /* the first version that takes all these kinds, or -1 */
 bool in_place_word(const Word *word);                  /* its C is written where it is used: a later place, an END, a SET */
 bool takes_as_read(const Word *word, int place);       /* a version is given a range or stream there: it is not made a list */
-Kinds takes(const char *kind);  /* what `given KIND` accepts */
+Kinds takes(const char *kind);  /* what a place given KIND accepts */
 Kinds gives(const Version *version);
 int version_for(const Word *word, const Kinds *given, bool *certain); /* the first that can; -1: none */
 Instance *instance_for(Types *types, Word *word, const Kinds *given);
@@ -400,6 +401,10 @@ bool comment_under(const char *path, int number); /* source.c: whether a comment
 bool is_title(const char *text); /* a word with a capital, and a colon: `Proofs:`, which a library declares (a statement with `LINE["title of"]`) */
 const char *literal_flag(const Program *program, const Line *line, const char *name);
 const List *titled(const Word *word, const char *of); /* of Line: what is under that title of the word, or NULL */
+/* For a language that finds C in a body (`WORD["in c"]`): a version of the word whose C is the lines under LINE. The language says
+ * what it is given and gives, by the names of kinds (`kind_named`, NULL when it is none) */
+Version *version_added(Word *word, Line *line);
+const char *kind_named(const char *name);
 const char *title_of(const Program *program); /* the title over what always holds of a word: `Proofs:` */
 bool comment_after(const char *path, int number); /* and whether one comes right after it */
 const char *more_uses(const char *file, int number, const char *said); /* source.c: the other resources a file needs */ /* hooks.c: a file's text, "" when it cannot be read */

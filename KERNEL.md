@@ -54,7 +54,7 @@ A library written for one version of def-phrase is read by every later one with 
 
 - the four words, what goes under an entry, and the hooks
 - every fact on this page, and what it does
-- the kinds of a `given` line, what is after `answers`, and what the C of a word may write (`GIVE`, `END`, …)
+- the kinds a word in C takes and gives, and what its C may write (`GIVE`, `END`, …)
 - the table `self`
 - in C: the fields and functions under [Hooks in C](#hooks-in-c), and what [runtime/dl.h](runtime/dl.h) says of values
 
@@ -224,7 +224,7 @@ The compiler shows each line from what is known before it, with no fixed list of
   the word being proven is opened too, when it is one line.
 - What is known: the word's needs, the questions and rules before the line, what a loop goes through or
   ended with, and the names set.
-- What kind a value is, is known where it is written (`"a"` is a text) and of a word in C, by its `gives`: a question with an
+- What kind a value is, is known where it is written (`"a"` is a text) and of a word in C, by the kinds it says it gives: a question with an
   [`answers`](#language) line of kinds is answered by it. One answer gives others: what is `int or float` is no `text`, and what is `int`
   is `int or float`.
 - Only what the words of the question and of what is known say is used, and what the words in those lines say.
@@ -260,7 +260,9 @@ resources
 
 Output: `42`
 
-`machine` sets `WORD["reads"]` to `"c"`: its body is C, which the kernel reads itself.
+`machine` reads its body itself, and sets [`WORD["in c"]`](#wordin-c), as what it finds there is C. How such a body is written, with
+`given`, `gives`, `kept` and `answers`, is the library's: the kernel is told only the kinds, and where the C is. Another language can
+have [a way of its own](#a-new-language).
 
 ```
 machine square NUMBER
@@ -584,7 +586,8 @@ These are set in a `hook define WORD` of a language or a flag.
 
 | Fact | VALUE | Says |
 |---|---|---|
-| [`WORD["reads"]`](#wordreads) | a language's name, `"c"` or `"nothing"` | who reads the word's body |
+| [`WORD["reads"]`](#wordreads) | a language's name, or `"nothing"` | who reads the word's body |
+| [`WORD["in c"]`](#wordin-c) | `true` or `false` | what that language finds in the body is C |
 | [`WORD["indented"]`](#wordindented) | place names, added | places that take the lines indented under the line |
 | [`WORD["later"]`](#wordlater) | place names, added | places worked out where the word's C uses them |
 | [`WORD["decides"]`](#worddecides) | a place name | the question that picks which later place runs |
@@ -610,9 +613,12 @@ Who reads the word's body. VALUE is one of:
 
 - a language's name, like `"def"`: that language's `hook read` reads the body. The file the entry
   is written in must have that language among its resources. See `recipe` under [language](#language).
-- `"c"`: the body is C, under `given` lines, and the kernel reads it. See `machine` under
-  [language](#language).
 - `"nothing"`: the word has no body.
+
+#### `WORD["in c"]`
+
+`true` or `false`. With `true`, the `hook read` of the language makes no tree: it finds C in the body, and says with
+`version_added` which kinds each piece is for. See [A new language](#a-new-language).
 
 #### `WORD["indented"]`
 
@@ -940,7 +946,7 @@ value, an indented place is its lines, and a later place is as its `given` line 
 | Written | Is |
 |---|---|
 | `GIVE(PLACE)` | the word gives the value of the later place PLACE |
-| `GIVE(x)` | the word gives x, any C value of the kind after `gives` |
+| `GIVE(x)` | the word gives x, any C value of the kind it gives |
 | `TRY(PLACE)` | runs the later place PLACE: `1` when it was done, `0` when an error stopped it |
 | `ADD(PLACE)` | the value of the later place PLACE goes at the end of the list the word gives |
 | `END(PLACE)` | the word it is used in ends, and gives the value of PLACE. Needs `WORD["ends"]` |
@@ -1070,8 +1076,8 @@ Output: `[2, 3, 5]`
 A `hook body WORD` in def-phrase runs when every word of the file is known, those below it too. When it stops, as with
 `give up because`, the error is told at the word's line.
 
-A `hook body` in C may write the body as C instead: it puts `given` lines with their C under `self->word->line`, and sets `does` to
-`CCODE` and `reads` to `BODY_VERSIONS`. The library's `template` does this.
+A `hook body` in C may write the body as C instead: it sets `does` to `CCODE` and `reads` to `BODY_VERSIONS`, and adds the versions
+as the reader below does. The library's `template` does this.
 
 **2. Bring a reader, in C.** This is how the language `def` is made:
 
@@ -1083,6 +1089,56 @@ A `hook body` in C may write the body as C instead: it puts `given` lines with t
 | `hook command` | `def-phrase plan`, `find`, `describe`, `index`, `read` and `check` |
 
 A program's own lines are read by the language with `hook lines` that the program uses.
+
+#### A body in C, written your way
+
+A language whose words are C needs only a `hook read`, and [`WORD["in c"]`](#wordin-c). Here `KIND -> KIND` says what a word of one
+place takes and gives:
+
+```
+language native
+    hook define WORD
+        WORD["reads"] is "native".
+        WORD["in c"] is true.
+    hook read
+        for (size_t i = 0; i < self->lines->length; i++) {
+            Line *line = self->lines->at[i];
+            Tokens said = tokens_of(line, line->text);
+            const char *from = kind_named(said.at[0].text), *to = kind_named(said.at[said.length - 1].text);
+            if (!from || !to) fail(line, "a line of `native` is `KIND -> KIND`, with its C under it");
+            Version *version = version_added(self->word, line);
+            version->given[0] = from, version->gives = to;
+            push(&version->among, (void *)to);
+        }
+
+native triple NUMBER
+    int -> int
+        return NUMBER * 3;
+    float -> float
+        return NUMBER * 3;
+
+Say triple 14.
+Say triple 0.5.
+
+resources
+    lib/grammar
+    lib/console
+```
+
+Output: `42`, then `1.5`.
+
+What the reader sets, of a `Version` and of the word:
+
+| Field | Is |
+|---|---|
+| `version->given[0]` ... `[7]` | the kind of each place; `NULL` for one that is lines |
+| `version->gives` | the kind it gives; `NULL` for nothing, `"value"` for one of several |
+| `version->among` | each kind it may give |
+| `version->gives_places` | a bit for each later place whose value it gives |
+| `word->keeps` | a bit for each place whose value the C takes over |
+| `word->as_c` | the sign of C the word is, of two numbers |
+| `word->answers`, `word->asks` | what a question asks: `ASKS_KIND` and the kinds, or `ASKS_AND`, `ASKS_OR`, `ASKS_NOT` of its places |
+| `word->answered` | the line that says one of the last two, for an error |
 
 #### A command
 
@@ -1128,6 +1184,8 @@ Useful functions:
 | `fail(self->line, "message")` | stops with an error at the line |
 | `rewrite(line, "text")` | before `fail`: the line written another way that fixes the error; `problems --json` lists each as `{"line", "text"}` in `rewrites` |
 | `fact_in(&word->facts, "FACT")`, `keep_fact(...)` | a fact a library set, of a word or of a line its C made; and keeps one |
+| `version_added(word, line)` | a version of a word in C, whose C is the lines under `line` |
+| `kind_named("int")` | the kind of that name, or `NULL` |
 | `titled(word, "notes")` | the lines under that title in the word's body, or `NULL` |
 | `phrase_text(word, 0)` | the word's phrase, as written |
 | `node_numbered()` | the number for a node a reader makes |
@@ -1179,8 +1237,7 @@ A file with the resource `lib/kernel as self` can read the language as a table w
 
 - `resources`, and `language`, `statement`, `mistake` at the start of a line
 - under an entry: `words`, `hook ...`, `write`, `because`
-- under a C word: `given`, `gives`, `answers`, `kept` after a kind, and `of` after `list`
-- `"c"` and `"nothing"` as values of `WORD["reads"]`
+- `"nothing"` as a value of `WORD["reads"]`
 - `kernel` as a package name, and `A0` to `A7` as place names
 - `( ) [ ] ,` are never part of a phrase
 - what a phrase writes right beside a place, and is no letter of English, is a *sign*, a word of its own:

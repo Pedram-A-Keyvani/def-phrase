@@ -356,7 +356,7 @@ static Value call_def(Writer *w, Node *node, Value *values, Kinds result) {
 }
 
 /* Whole numbers that cannot reach 2^61 either way: a sum or difference of two of them fits in
- * 64 bits, so a word that `answers +` or `answers -` is C's own + or - for them, with no check,
+ * 64 bits, so a word that is `as_c` + or - is C's own + or - for them, with no check,
  * and GCC can count a loop's turns ahead and run it several items at a time.
  * A name of a word's own is such a number when every line that sets it gives a number written
  * as text of at most 2^32 either way, itself, or itself plus or minus 1, as `count is count + 1`.
@@ -617,7 +617,7 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
         for (size_t v = 0; steps && v < word->versions.length; v++) steps = !strcmp(((Version *)word->versions.at[v])->given[n], "nothing");
         if (steps) fail(w->line, "`%s` gives a value here, and nothing takes it: only something that is done goes there", node->at[n]->word ? phrase_text(node->at[n]->word, 0) : "this");
     }
-    if (k < 0) fail(w->line, "the compiler cannot tell which `given` line of `%s` fits here: add one for `value`", phrase_text(word, 0));
+    if (k < 0) fail(w->line, "the compiler cannot tell which C of `%s` fits here: give it one for any `value`", phrase_text(word, 0));
     Version *version = word->versions.at[k];
     const char *where = NULL; /* made when the C names it */
     Text code = {0}, done = {0};
@@ -664,7 +664,7 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
             int n = -1;
             for (int p = 0; p < word->takes; p++)
                 if (!strcmp(inner, word->names[p]) && version->gives_places & 1u << p) n = p;
-            if (n < 0) fail(version->line, "GIVE takes a place that `gives` names: GIVE(%s)", inner);
+            if (n < 0) fail(version->line, "GIVE takes a place that this C is said to give: GIVE(%s)", inner);
             if (skipped & 1u << n) add(&done, "(void)0");
             else {
                 const char *value = later_value(w, node->at[n], false, result), *now = plain(result) ? "" : holding(w, out.name);
@@ -766,7 +766,7 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
             release(w, emit(w, node->at[n], false));
             add(&done, "{\n%s}", restoring(w, saved));
         } else if (later & 1u << n) {
-            if (strcmp(version->given[n], "bool")) fail(version->line, "a later place outside GIVE and END is a question, `given bool`, or a step, `given nothing`: %s", said);
+            if (strcmp(version->given[n], "bool")) fail(version->line, "a later place outside GIVE and END is a question, a `bool`, or a step, `nothing`: %s", said);
             add(&done, "%s", later_value(w, node->at[n], true, BOOL));
         } else add(&done, "%s", argument(values[n], version->given[n]));
     }

@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* ---- the signs of C, of two numbers and of what two numbers can be: a word is one of them by its `answers` line */
+/* ---- the signs of C, of two numbers and of what two numbers can be: a word is one of them by its `as_c` */
 #define EXACT 9007199254740992.0 /* whole numbers up to it are all told apart */
 static bool is_whole(double n) { return n >= -EXACT && n <= EXACT && n == (double)(int64_t)n; }
 bool worked_out(const char *sign, double a, double b, double *out) {
@@ -208,7 +208,7 @@ static World *world;
 static Word *of_word;         /* the word whose lines are being proven: its body may be opened, no other */
 static Program *program; /* and what it is of */
 
-/* the kinds NODE can be of, or 0 when they are not sure: it is written, or what a word in C `gives` */
+/* the kinds NODE can be of, or 0 when they are not sure: it is written, or what a word in C gives */
 static Kinds sure_kinds(const Node *node) {
     if (node->what == INTEGER) return INT;
     if (node->what == REAL) return INT | FLOAT;
@@ -221,7 +221,7 @@ static Kinds sure_kinds(const Node *node) {
         const Version *version = node->word->versions.at[v];
         if (!version->gives && !version->gives_places) return 0;
         if (!version->gives_places) kinds |= gives(version);
-        for (int p = 0; p < node->length; p++) { /* `gives VALUE or OTHER` */
+        for (int p = 0; p < node->length; p++) { /* it gives the value of a place */
             if (!(version->gives_places & 1u << p)) continue;
             Kinds one = sure_kinds(node->at[p]);
             if (!one) return 0;

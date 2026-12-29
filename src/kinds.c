@@ -1,5 +1,5 @@
 /* Working out kinds. It knows nothing about particular words: a C word says what it
- * takes and gives in its `given` lines, and a def-phrase word is followed into its body,
+ * takes and gives in its versions, and a def-phrase word is followed into its body,
  * once for each combination of kinds it is given. It repeats until nothing is new. */
 #include "inside.h"
 #include <string.h>
@@ -239,7 +239,7 @@ static Kinds given_back(const Word *word, const Kinds *given) {
             can &= can_take(given[n], accepted);
             sure &= takes_all(given[n], accepted);
         }
-        for (int n = 0; can && n < word->takes; n++) /* `gives VALUE or OTHER`: what those places give */
+        for (int n = 0; can && n < word->takes; n++) /* what the places it gives the value of give */
             if (version->gives_places & 1u << n) result |= given[n];
         if (can && version->adds) result |= LIST | ITEMS(BASE(listed(given[version->adds - 1])) & KINDS);
         else if (can && !version->gives_places) result |= gives(version);

@@ -166,9 +166,10 @@ check name-twice "is the name of" sh -c 'printf "x from example.test/shapes v1.0
 check add-as "geometry from example.test/shapes v1.0.0" sh -c '"$0" add app example.test/shapes --as geometry >/dev/null 2>&1; "$0" add app example.test/shapes@v1.0.0 >/dev/null 2>&1; cat app/package.txt' "$compiler"
 # a file is read where there is no package.txt over it: a package that needs nothing
 mkdir -p git/example.test/nolib.git/.git
-cp "$lib/grammar/machine.def" "$lib/math/math.def" git/example.test/nolib.git
+cp "$lib/math/math.def" git/example.test/nolib.git
+printf 'language plain\n    hook define WORD\n        WORD["reads"] is "nothing".\n' > git/example.test/nolib.git/plain.def
 total=$((total + 1))
-"$compiler" problems "git/example.test/nolib.git/machine.def" >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED problems of a file in a package with no package.txt"; }
+"$compiler" problems "git/example.test/nolib.git/plain.def" >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED problems of a file in a package with no package.txt"; }
 check "an app still needs its package.txt" "def-phrase new" "$compiler" run "git/example.test/nolib.git/math.def"
 "$compiler" new finder >/dev/null 2>&1
 # a chapter the app does not list is found too, and named as the app would name it

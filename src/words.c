@@ -1003,7 +1003,7 @@ static void facts(Text *out, int depth, const Source *source, const Word *origin
         }
         return;
     } /* the word being made: what a hook may set */
-    const char *reads = word->reads == BODY_NONE ? "nothing" : word->reads == BODY_VERSIONS ? "c" : word->reader ? word->reader : "";
+    const char *reads = word->reads == BODY_NONE ? "nothing" : word->reader ? word->reader : "";
     add(out, "%d\treads\ts\t%s\n%d\tliteral\tl\t\n", depth, reads, depth);
     for (size_t i = 0; i < word->literal.length; i++) add(out, "%d\t\ts\t%s\n", depth + 1, escaped(word->literal.at[i]));
     if (!word->line) return;
@@ -1067,7 +1067,6 @@ static bool set_fact(Word *word, const char *field, const char *value) {
         word->c_name = copy(value, strlen(value));
     }
     else if (!strcmp(field, "reads") && !strcmp(value, "nothing")) word->reads = BODY_NONE;
-    else if (!strcmp(field, "reads") && !strcmp(value, "c")) word->does = CCODE, word->reads = BODY_VERSIONS; /* the kernel reads its `given` lines */
     else if (!strcmp(field, "reads") && *value) word->does = TREE, word->reads = BODY_WORDS, word->reader = value; /* a language reads it */
     else if (!strcmp(field, "literal")) word->literal = (List){0}; /* its items follow */
     else if (!strcmp(field, "lines")) word->said = (List){0};      /* and here */
@@ -1288,6 +1287,7 @@ static const WordFact word_facts[] = {
     {"ends", A_TRUTH, offsetof(Word, ends)},
     {"stops", A_TRUTH, offsetof(Word, stops)},
     {"own", A_TRUTH, offsetof(Word, own)},
+    {"in c", A_TRUTH, offsetof(Word, in_c)},            /* what the language that reads its body finds there is C */
     {"outside", A_TRUTH, offsetof(Word, outside)},
     {"is the result", A_TRUTH, offsetof(Word, is_result)},
     {"is the end", A_TRUTH, offsetof(Word, is_end)},
@@ -1442,102 +1442,27 @@ static void written_lines(Text *out, const List *lines) {
         written_lines(out, &line->below);
     }
 }
-/* A word of C says under its proofs what it `answers`: what the compiler may work out itself, and writes in place of its C */
-static bool is_answers(const Line *line) { return !strncmp(line->text, "answers ", 8); }
-static void read_answers(Word *word, const Line *line) {
-    static const struct { const char *name; unsigned kind; } asked[] = {{"nothing", NOTHING}, {"bool", BOOL}, {"int", INT}, {"float", FLOAT}, {"text", TEXT}, {"list", LIST | AS_READ}, {"table", TABLE}};
-    static const char *signs[] = {"+", "-", "*", "/", "%", "<", "<=", ">", ">="};
-    Tokens tokens = tokens_of(line, line->text);
-    const char *first = tokens.at[1].text, *sign = NULL;
-    if (word->as_c || word->answers) fail(line, "a word `answers` one thing");
-    for (size_t k = 0; k < sizeof signs / sizeof *signs; k++)
-        if (tokens.length == 2 && !strcmp(first, signs[k])) sign = signs[k];
-    if (sign) {
-        if (word->takes != 2) fail(line, "`answers %s` does not fit this phrase", first);
-        word->as_c = sign;
-        if (*sign == '+' || *sign == '-') word->adds = *sign;
-    } else {
-        word->answers = !strcmp(first, "and") ? ASKS_AND : !strcmp(first, "or") ? ASKS_OR : !strcmp(first, "not") ? ASKS_NOT : ASKS_KIND;
-        if (word->takes != (word->answers == ASKS_AND || word->answers == ASKS_OR ? 2 : 1)) fail(line, "`answers %s` does not fit this phrase", first);
-        for (int t = 1; word->answers == ASKS_KIND && t < tokens.length; t += 2) {
-            unsigned kind = 0;
-            for (size_t k = 0; k < sizeof asked / sizeof *asked; k++)
-                if (!strcmp(tokens.at[t].text, asked[k].name)) kind = asked[k].kind;
-            if (!kind || (t + 1 < tokens.length && strcmp(tokens.at[t + 1].text, "or"))) fail(line, "`answers` names kinds with `or` between, or `and`, `or`, `not`, or a sign of C as `+` or `<`");
-            word->asks |= kind;
-        }
-    }
-    bool number = sign && strchr("+-*/%", *sign);
-    for (size_t v = 0; v < word->versions.length; v++) { /* its C says something else: it is not compiled */
+const char *kind_named(const char *name) {
+    static const char *kinds[] = {"value", "int", "float", "text", "list", "table", "range", "stream", "bool", "nothing", "list of int", "list of float", "list of text", "list of bool"};
+    for (size_t k = 0; k < sizeof kinds / sizeof *kinds; k++) if (!strcmp(name, kinds[k])) return kinds[k];
+    return NULL;
+}
+Version *version_added(Word *word, Line *line) {
+    Version *version = take(sizeof *version);
+    version->line = line;
+    push(&word->versions, version);
+    return version;
+}
+/* What the C of each version of a word says of it, once its language has read them: the names it sets, and the list it fills. */
+static void versions_known(Word *word) {
+    word->adds = word->as_c && strchr("+-", *word->as_c) ? *word->as_c : 0;
+    if (!word->versions.length) fail(word->line, "the language `%s` read no C in this body", word->reader ? word->reader : word->language);
+    for (size_t v = 0; word->answered && v < word->versions.length; v++) { /* its C says something else: it is not compiled */
         const Version *version = word->versions.at[v];
+        bool number = word->as_c && strchr("+-*/%", *word->as_c);
         Kinds kinds = version->gives ? BASE(gives(version)) : 0;
         if (!kinds || kinds & ~(number ? INT | FLOAT : BOOL))
-            fail(line, "`answers %s` is %s, and the C of line %d gives %s", first, number ? "a number" : "a yes or a no: `gives bool`", version->line->number, version->gives ? version->gives : "nothing");
-    }
-}
-/* The lines below a word of C: a `given` line for each version, with the kinds of its arguments and
- * `gives` the kinds it makes */
-static void read_versions(const Program *program, Word *word) {
-    static const char *kinds[] = {"value", "int", "float", "text", "list", "table", "range", "stream", "bool", "nothing"};
-    for (size_t i = 0; i < word->line->below.length; i++) {
-        Line *line = word->line->below.at[i];
-        Tokens tokens = tokens_of(line, line->text);
-        if (is_answers(line)) fail(line, "what a word `answers` is a promise of its C: it goes under its `%s`", title_of(program));
-        if (!tokens.length || strcmp(tokens.at[0].text, "given")) fail(line, "a C body is made of `given` lines");
-        Version *version = take(sizeof *version);
-        version->line = line;
-        int t = 1, taken = 0;
-        unsigned keeps = 0;
-        unsigned blocks = block_places(word);
-        while (taken < word->takes && blocks & 1u << taken) taken++; /* a block has no kind */
-        while (t < tokens.length && strcmp(tokens.at[t].text, "gives")) {
-            const char *kind = tokens.at[t++].text;
-            if (!strcmp(kind, ",")) continue;
-            if (!strcmp(kind, "nothing") && !word->takes) continue;
-            if (!strcmp(kind, "list") && t + 1 < tokens.length && !strcmp(tokens.at[t].text, "of")) { /* a list of one kind, left as one */
-                const char *item = tokens.at[t + 1].text;
-                if (strcmp(item, "int") && strcmp(item, "float") && strcmp(item, "text") && strcmp(item, "bool")) fail(line, "a list is of int, float, text or bool");
-                kind = form("list of %s", item), t += 2;
-            }
-            bool known = !strncmp(kind, "list of ", 8);
-            for (int k = 0; k < 8; k++) known |= !strcmp(kind, kinds[k]); /* value, int, float, text, list, table, range, stream */
-            known |= taken < word->takes && (later_places(word) & 1u << taken || decides_place(word) == taken) && !strcmp(kind, "bool"); /* a question */
-            known |= taken < word->takes && later_places(word) & 1u << taken && !strcmp(kind, "nothing"); /* a step, run where the C puts it */
-            if (!known || taken >= word->takes) fail(line, "`given` lists one kind for each argument, in order");
-            if (t < tokens.length && !strcmp(tokens.at[t].text, "kept")) { /* the C takes the value over */
-                t++;
-                if (!strcmp(kind, "int") || !strcmp(kind, "float") || !strcmp(kind, "bool") || !strcmp(kind, "nothing") || later_places(word) & 1u << taken)
-                    fail(line, "`kept` follows a kind that is not a plain number or truth, in a place worked out before the word runs");
-                keeps |= 1u << taken;
-            }
-            version->given[taken++] = kind;
-            while (taken < word->takes && blocks & 1u << taken) taken++;
-        }
-        if (taken != word->takes) fail(line, "`given` lists one kind for each argument, in order");
-        for (; t < tokens.length; t += 2) { /* gives KIND, or gives KIND or KIND ..., or the later places it gives */
-            if (t + 1 >= tokens.length || ((version->gives || version->gives_places) && strcmp(tokens.at[t].text, "or"))) fail(line, "`gives` names a kind, or kinds with `or` between");
-            const char *found = NULL;
-            for (size_t k = 0; k < sizeof kinds / sizeof *kinds; k++)
-                if (!strcmp(tokens.at[t + 1].text, kinds[k])) found = kinds[k];
-            for (int n = 0; !found && n < word->takes; n++)
-                if (later_places(word) & ~blocks & 1u << n && !strcmp(tokens.at[t + 1].text, word->names[n])) version->gives_places |= 1u << n;
-            if (version->gives_places && !found) continue;
-            if (!found) fail(line, "unknown kind %s", tokens.at[t + 1].text);
-            push(&version->among, (void *)found);
-            version->gives = version->among.length > 1 ? "value" : found;
-        }
-        if (version->gives && !strcmp(version->gives, "nothing")) version->gives = NULL;
-        if (word->versions.length && keeps != word->keeps) fail(line, "every `given` line keeps the same places: `kept` after each, or after none");
-        word->keeps = keeps;
-        push(&word->versions, version);
-    }
-    if (!word->versions.length) fail(word->line, "a C body needs a `given` line");
-    List proofs = word->proofs;
-    word->proofs = (List){0};
-    for (size_t i = 0; i < proofs.length; i++) {
-        Line *line = proofs.at[i];
-        if (is_answers(line)) read_answers(word, line), word->answered = line;
-        else push(&word->proofs, line);
+            fail(word->answered, "what the word answers is %s, and its C at line %d gives %s", number ? "a number" : "a yes or a no, a `bool`", version->line->number, version->gives ? version->gives : "nothing");
     }
     for (size_t v = 0; v < word->versions.length; v++) { /* ADD(PLACE) */
         Version *version = word->versions.at[v];
@@ -1545,7 +1470,7 @@ static void read_versions(const Program *program, Word *word) {
         body_text(&code, &version->line->below, 0);
         for (int n = 0; code.at && n < word->takes; n++)
             if (later_places(word) & ~block_places(word) & 1u << n && strstr(code.at, form("ADD(%s)", word->names[n]))) version->adds = n + 1;
-        if (version->adds && (!version->gives || strcmp(version->gives, "list"))) fail(version->line, "ADD(PLACE) puts a value in the list the word gives: `gives list`");
+        if (version->adds && (!version->gives || strcmp(version->gives, "list"))) fail(version->line, "ADD(PLACE) puts a value in the list the word gives, and this C gives none");
     }
     word->set_from = -1;
     word->sets_first = true;
@@ -1633,7 +1558,7 @@ static void finish(Loading *loading, Word *word, Entry *language, Hook *hook, bo
     if (body) all_used(loading, word), run(loading, language->body, hook);
     if (word->translated) translate_body(word, language);
     if (word->does == CCODE) c_names_apart(word);
-    if (word->reads == BODY_WORDS) { /* the language `reads` names, one the language's file sees; else its own reader; else the one that reads the file's lines */
+    if (word->reads == BODY_WORDS || (word->reads == BODY_VERSIONS && !word->versions.length)) { /* the language `reads` names, one the language's file sees; else its own reader; else the one that reads the file's lines */
         Entry *reader = word->reader ? NULL : language->read ? language : reader_of(loading, line->source), *unseen = NULL;
         Line from = {0};
         from.source = language->home;
@@ -1650,9 +1575,13 @@ static void finish(Loading *loading, Word *word, Entry *language, Hook *hook, bo
         }
         if (word->reader && (!reader || strcmp(reader->name, word->reader))) fail(line, "there is no language `%s` that reads a body: one with `hook read`", word->reader);
         if (!reader || !reader->read) fail(line, "no language reads the body of this word: name one with `reads`, like WORD[\"reads\"] is \"def\"");
-        word->read = function_of(loading, reader->read), word->done = function_of(loading, language->done ? language->done : reader->done);
+        if (word->reads == BODY_WORDS) word->read = function_of(loading, reader->read), word->done = function_of(loading, language->done ? language->done : reader->done);
+        else { /* its C is known at once */
+            Hook read = {.program = loading->program, .word = word, .line = word->line, .lines = &word->line->below};
+            run(loading, reader->read, &read);
+        }
     }
-    if (word->reads == BODY_VERSIONS && !word->versions.length) read_versions(loading->program, word); /* the kernel reads C versions itself, and those a hook wrote */
+    if (word->reads == BODY_VERSIONS) versions_known(word);
     word->unwritten = false;
 }
 static Source *load_file(Loading *loading, const char *path, bool is_program) {
@@ -1734,6 +1663,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
             word = take(sizeof *word);
             hook.word = word, hook.phrase = rest;
             run(loading, language->define, &hook), run(loading, language->does, &hook);
+            if (word->in_c && word->reads == BODY_WORDS) word->does = CCODE, word->reads = BODY_VERSIONS;
             size_t under = i; /* the line the body is under: words in a row share it */
             bool has_body = word->reads != BODY_NONE;
             while (has_body && !((Line *)lines.at[under])->below.length && under + 1 < lines.length && begins_word(loading, lines.at[under + 1])) under++;
