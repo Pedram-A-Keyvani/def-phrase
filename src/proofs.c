@@ -618,17 +618,18 @@ static size_t say_unshown(Text *out, const List *unshown) {
     }
     return unshown->length;
 }
-/* `def-phrase proofs`: each def of the app with each line it proves, and what is not shown. LEFT: how many are not proven */
+/* `def-phrase proofs`: each def of the app with each line it proves, and what is not shown; the lines of a word in C, which are taken as true. LEFT: how many are not proven */
 char *report_proofs(Program *program, size_t *left) {
     Text out = {0};
     List words = {0};
-    size_t said_to_hold = 0; /* the lines under `Proofs:` */
+    size_t said_to_hold = 0, taken = 0; /* the lines under `Proofs:`, and those of words in C */
     *left = 0;
     for (size_t w = 0; w < program->words.length; w++) {
         Word *word = program->words.at[w];
         if (word->line->words_of && word->proving && word->proving->state == PROVEN) continue; /* a line made it, `a size has width`: nobody wrote its proof */
         if (word->does == TREE && in_app(program, word)) said_to_hold += word->promises.length;
         if (word->does == TREE && word->proving && in_app(program, word) && (word->proofs.length || word->proving->unshown.length)) push(&words, word);
+        if (word->does == CCODE && !word->line->words_of && in_app(program, word) && promises(word)->length) push(&words, word);
     }
     shown_first = program->top;
     if (words.length) qsort(words.at, words.length, sizeof *words.at, in_files);
@@ -636,6 +637,10 @@ char *report_proofs(Program *program, size_t *left) {
         Word *word = words.at[w];
         if (word->line->source != program->top) add(&out, "%s, ", word->line->file);
         add(&out, "line %d: %s\n", word->line->number, phrase_text(word, 0));
+        if (word->does == CCODE) { /* its C is not read */
+            for (size_t i = 0; i < word->promises.length; i++, taken++) add(&out, "    line %d: `%s` is taken as true\n", text_of(word->promises.at[i])->number, text_of(word->promises.at[i])->text);
+            continue;
+        }
         for (size_t i = 0; i < word->promises.length; i++) {
             const Word *line = word->promises.at[i];
             add(&out, "    line %d: `%s` %s%s\n", text_of(line)->number, text_of(line)->text, line->proven ? "is proven" : "is not proven: ", line->proven ? "" : line->why_not);
@@ -649,7 +654,8 @@ char *report_proofs(Program *program, size_t *left) {
     }
     const List *unshown = &of_program(program)->unshown;
     if (unshown->length) add(&out, "the program's lines\n"), *left += say_unshown(&out, unshown);
+    if (taken) add(&out, "taken as true: %zu, of words in C, which the compiler does not read\n", taken);
     if (*left) add(&out, "not proven: %zu\n", *left);
-    else add(&out, said_to_hold ? "all proven\n" : "all proven: what is needed is shown, but no def here says what it proves, under `Proofs:`\n");
+    else add(&out, said_to_hold || taken ? "all proven\n" : "all proven: what is needed is shown, but no def here says what it proves, under `Proofs:`\n");
     return out.at;
 }

@@ -231,6 +231,16 @@ static Kinds sure_kinds(const Node *node) {
     return kinds;
 }
 static void so(int n, bool truth, Word *from, const int *because, int reasons);
+static bool asks_kind(const Thing *t) { return t->node->what == CALL && t->node->word->answers == ASKS_KIND && steady(t->node->word); }
+/* what a known answer of what kind a value is says of another: a number is no text, a whole number is a number, and what is no number is
+ * no whole number */
+static void other_kind(int known, int other) {
+    const Thing *k = &world->things[known], *o = &world->things[other];
+    if (known == other || !k->is || !asks_kind(o) || k->at[0] != o->at[0]) return;
+    Kinds is = k->node->word->asks, asked = o->node->word->asks;
+    if (k->is == 1 && !(is & ~asked)) so(other, true, NULL, &known, 1);
+    else if (k->is == 1 ? !(is & asked) : !(asked & ~is)) so(other, false, NULL, &known, 1);
+}
 static int new_thing(const Node *node, size_t mark, const int *at) {
     if (world->length == world->room) {
         Thing *more = take((world->room * 2 + 256) * sizeof *more);
@@ -255,6 +265,7 @@ static int new_thing(const Node *node, size_t mark, const int *at) {
     if (node->what == CALL && node->word->answers == ASKS_KIND) { /* `"a" is a text` */
         Kinds sure = BASE(sure_kinds(node->at[0])), asked = node->word->asks;
         if (sure && (!(sure & ~asked) || !(sure & asked))) so(n, sure & asked, NULL, NULL, 0);
+        for (int k = 0; at && k < n && asks_kind(&world->things[n]); k++) if (asks_kind(&world->things[k])) other_kind(k, n);
     }
     return n;
 }
@@ -503,6 +514,7 @@ static bool shown_one(Known goal, const List *facts) {
         const Node *node = here.things[n].node;
         bool truth = here.things[n].is == 1;
         if (node->what != CALL) continue;
+        if (asks_kind(&here.things[n])) for (int k = 0, last = here.length; k < last; k++) other_kind(n, k);
         if (asks_of_two(node->word)) {
             bool both = (node->word->answers == ASKS_AND) == truth;
             Known one = plain_known(node->at[0], truth), other = plain_known(node->at[1], truth);

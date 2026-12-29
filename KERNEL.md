@@ -225,9 +225,10 @@ The compiler shows each line from what is known before it, with no fixed list of
 - What is known: the word's needs, the questions and rules before the line, what a loop goes through or
   ended with, and the names set.
 - What kind a value is, is known where it is written (`"a"` is a text) and of a word in C, by its `gives`: a question with an
-  [`answers`](#language) line of kinds is answered by it.
+  [`answers`](#language) line of kinds is answered by it. One answer gives others: what is `int or float` is no `text`, and what is `int`
+  is `int or float`.
 - Only what the words of the question and of what is known say is used, and what the words in those lines say.
-- The compiler does not read C, so the lines of a word in C are taken as true. `tests/trusted.py` asks each of the library's of
+- The compiler does not read C, so the lines of a word in C are taken as true, and `def-phrase proofs` says so of each. `tests/trusted.py` asks each of the library's of
   odd values.
 
 A need that is not shown is asked as the program runs, before the word: an answer other than yes is an error at the line that
