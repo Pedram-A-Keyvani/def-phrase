@@ -35,7 +35,7 @@ def words(path):
                 yield header, needs, proofs
             header = line[len('machine '):] if line.startswith('machine ') else None
             needs, proofs = [], []
-            part = needs
+            part = needs if header else None # nothing is said under a comment or another entry
         elif line == '    Proofs:':
             part = proofs
         elif re.match(r' {4}\S', line) and part is not proofs:

@@ -1127,6 +1127,16 @@ resources
 
 Output: `42`, then `1.5`.
 
+When its lines have words of their own, as `given` and `gives`, list them in the comment over the language, each further in and with
+two spaces or more before what it means. The editor colors those words, and shows what is said of each:
+
+```text
+A word whose body is C.
+  given    the kinds the word takes, one for each argument
+  gives    the kind the C makes
+----------------------------------------------------------
+```
+
 What the reader sets, of a `Version` and of the word:
 
 | Field | Is |
