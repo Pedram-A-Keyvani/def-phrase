@@ -65,8 +65,11 @@ When you need more:
 | [MANIFESTO.md](MANIFESTO.md) | what the language is for, and how a word is judged |
 | [PACKAGES.md](PACKAGES.md) | using someone's words, and sharing yours |
 | [READING.md](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/READING.md) | the exact rules a sentence is read by |
-| [KERNEL.md](KERNEL.md) | making statements, mistakes or a whole language |
+| [Making a library](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/MAKING.md) | adding a word or a new behavior |
+| [KERNEL.md](KERNEL.md) | what a library can add to the language: flags, statements, languages, commands |
 | [WORKING.md](WORKING.md) | changing the compiler |
+
+An AI agent starts at [AGENTS.md](AGENTS.md).
 
 ## Install
 
@@ -150,7 +153,7 @@ To write with the language `def`:
 | `def-phrase read PROGRAM` | shows how each sentence is grouped |
 | `def-phrase check PROGRAM` | says what could be cleaner in the program's words |
 | `def-phrase words PROGRAM` | lists every phrase the program can use, and where it is |
-| `def-phrase index [PROGRAM]` | makes a page of every phrase of every library |
+| `def-phrase index [PROGRAM]` | makes a page of every phrase of every library; with `--models`, how to write them first, for an AI |
 
 `find`, `plan` and `describe` take `--json` too. `def-phrase help PROGRAM` lists the commands of the program's language.
 

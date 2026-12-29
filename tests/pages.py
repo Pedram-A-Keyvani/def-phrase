@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""KERNEL.md says what the compiler does: its words, the facts it knows, and what each example prints."""
+"""KERNEL.md says what the compiler does: its words, the facts it knows, and what each example prints. Other pages given
+after it, as a library's (`pages.py ../def-phrase-lib/MAKING.md`), have their examples run too."""
 import concurrent.futures
 import os
 import pathlib
@@ -32,11 +33,10 @@ differ('the fact', rows, facts)
 differ('the part on the fact', heads, facts)
 
 
-
 def run(example):
     """What is wrong with an example, or None: it is run, and what it prints is what the page says under it."""
-    number, block, after = example
-    program = folder / f'example{number}.def'
+    name, number, block, after = example
+    program = folder / f'{name[:-3].lower()}{number}.def'
     program.write_text(block, encoding='utf-8')
     ran = subprocess.run([ROOT / 'def-phrase', 'run', program], capture_output=True, encoding='utf-8')
     gives = (ran.stdout + ran.stderr).strip()
@@ -47,14 +47,15 @@ def run(example):
         says = says[1] if says else 'nothing: there is no `Output:` under it'
     line = re.compile(r'^\S*\.def, line')  # the file's name is the test's
     if line.sub('', gives) != line.sub('', says):
-        return f'this example of KERNEL.md gives\n{gives}\nand not\n{says}\n' + re.sub('^', '    ', block.rstrip(), flags=re.M)
+        return f'this example of {name} gives\n{gives}\nand not\n{says}\n' + re.sub('^', '    ', block.rstrip(), flags=re.M)
 
 
-examples = [(at.start(), at[1], page[at.end():].lstrip()) for at in re.finditer(r'^```\n(.*?)^```$', page, re.S | re.M)
+pages = [('KERNEL.md', page)] + [(os.path.basename(path), pathlib.Path(path).read_text(encoding='utf-8')) for path in sys.argv[1:]]
+examples = [(name, at.start(), at[1], text[at.end():].lstrip()) for name, text in pages for at in re.finditer(r'^```\n(.*?)^```$', text, re.S | re.M)
             if re.search(r'\n\nresources$', at[1], re.M)]
 with tempfile.TemporaryDirectory(dir=ROOT / 'tests/programs') as made, concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
     folder = pathlib.Path(made)
     wrong.extend(filter(None, pool.map(run, examples)))
 
-print('\n'.join(wrong + [f'{len(rows)} facts and {len(examples)} examples of KERNEL.md, {len(wrong)} wrong']))
+print('\n'.join(wrong + [f'{len(rows)} facts and {len(examples)} examples of {", ".join(name for name, _ in pages)}, {len(wrong)} wrong']))
 sys.exit(bool(wrong))

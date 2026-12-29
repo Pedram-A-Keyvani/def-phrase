@@ -59,7 +59,7 @@ check: def-phrase
 	sh tests/libs.sh
 	python3 tests/examples.py
 	python3 tests/trusted.py
-	python3 tests/pages.py
+	python3 tests/pages.py ../def-phrase-lib/MAKING.md
 
 .PHONY: package install uninstall check clean FORCE
 

@@ -13,9 +13,12 @@ Step 2 is what makes the app fast, and it is the same for every language.
 |---|---|
 | `src/` | the kernel: lines, `resources`, entries and hooks, the tree, kinds, proofs, C |
 | `runtime/` | what every app carries: values, memory, errors |
-| `tests/` | programs, with the output they must give |
+| `tests/` | programs, with the output they must give; the library's own are in its `tests/programs` |
 
 ## Guidelines
+
+A new behavior is [a library's](KERNEL.md#add-to-the-language). The compiler changes for an error, for speed, or for a gap that keeps
+libraries from adding one.
 
 1. **The kernel knows four words:** `resources`, `language`, `statement` and `mistake`
    ([KERNEL.md](KERNEL.md)). Every other word, `def`, `say`, `is` and `+` too, comes from a library.
@@ -23,7 +26,8 @@ Step 2 is what makes the app fast, and it is the same for every language.
    Two files may use each other. A file does not use itself.
 3. **C is the one body the kernel reads**, because C is what it writes. A language reads any other.
 4. **Hooks run only while compiling.** The app holds only what the program asks for.
-5. **Speed comes first.** A change that makes an app slower is not merged. Compile time does not count.
+5. **Speed comes first.** A change that makes an app slower is not merged. Compile time comes after that.
+6. **What libraries rest on stays:** [the list](KERNEL.md#what-stays-as-it-is).
 
 ## Tests
 
@@ -34,7 +38,7 @@ make check
 ```
 
 It runs every test program, the package checks, every `Example:` in the comments of the library, its proofs in C on odd values, and
-every example of KERNEL.md. It fails when an
+every example of KERNEL.md and of the library's MAKING.md. It fails when an
 app leaves memory unfreed.
 
 | To test with | Run |

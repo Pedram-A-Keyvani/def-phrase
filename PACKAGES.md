@@ -29,7 +29,7 @@ start my-app.def
 
 lib from github.com/Pedram-A-Keyvani/def-phrase-lib
     grammar  v0.1.0
-    console   v0.1.0
+    console  v0.1.0
 ```
 
 | Line | Says |
@@ -39,6 +39,7 @@ lib from github.com/Pedram-A-Keyvani/def-phrase-lib
 | `CHAPTER VERSION`, indented under it | a chapter the app takes: the resource `lib/console` |
 | `NAME from ADDRESS VERSION` | a package without chapters: `NAME` is all its files, `NAME/FILE` one of them |
 | `NAME from ../FOLDER` | another app of the same repository, to use its chapters |
+| `needs def-phrase VERSION` | the oldest def-phrase this is for; an older one says that it is too old |
 | `replace ADDRESS => FOLDER` | use a folder in place of the repository, while you work on a book |
 
 ## Adding a package
@@ -59,7 +60,8 @@ to its newest version.
 
 ## Sharing a chapter
 
-Any chapter in a git repository can be used from outside. Give it a version, with a tag that has its name:
+Any chapter in a git repository can be used from outside. [Making a library](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/MAKING.md)
+says how to write a good one. Give it a version, with a tag that has its name:
 
 ```console
 git tag cards/v0.1.0

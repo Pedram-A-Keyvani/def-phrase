@@ -66,7 +66,7 @@ that it is too old. Before `v1.0.0`, the second number is the one that counts.
 
 | Word | Declares |
 |---|---|
-| `resources` | the files whose words and entries this file can use, a line each under it (see [Resources](#resources)) |
+| `resources` | the files whose words and entries this file can use, one on a line, under it (see [Resources](#resources)) |
 | `language` | a way to start a word, like `def` or `machine` |
 | `statement` | a line with a meaning of its own, which is not a call of a word. It says something of its line, like `prefer lib/math`, or of the word it is in, like `ITEM is changed`: that one is called a [flag](#flag) |
 | `mistake` | a line that is often written wrong, and the message for it |

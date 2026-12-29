@@ -1,0 +1,46 @@
+# For AI agents
+
+def-phrase is a language told in sentences of plain English. This repository is its compiler, in C. It is not in your training
+data: read, and let the compiler say what is wrong.
+
+## Where to go
+
+| You are asked to | Go to |
+|---|---|
+| write or change a program (`.def`) | [the page for that](https://github.com/Pedram-A-Keyvani/def-phrase-sample/blob/main/AGENTS.md) |
+| add a word, a flag, a statement, a language or a command | [def-phrase-lib](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/AGENTS.md): not here |
+| change the VS Code extension | [def-phrase-editor](https://github.com/Pedram-A-Keyvani/def-phrase-editor/blob/main/AGENTS.md) |
+| fix an error of the compiler, or make it faster | here |
+
+**Before you change `src/` for a new behavior, stop.** [Add to the language](KERNEL.md#add-to-the-language) lists what a library can
+do without it. Change the kernel only when nothing there can, and then so that the next behavior like it is a library's.
+
+## This repository
+
+| Look in | For |
+|---|---|
+| [KERNEL.md](KERNEL.md) | what the kernel knows: entries, hooks, facts, and what stays as it is |
+| [WORKING.md](WORKING.md) | how a program becomes an app, the guidelines, the tests |
+| [PACKAGES.md](PACKAGES.md) | `package.txt`, chapters and versions |
+| `src/words.c` | `resources`, entries, hooks, facts: `word_facts` has a row for each |
+| `src/kinds.c`, `follows.c`, `proofs.c`, `emit.c` | kinds, what follows from what, proofs, the C it writes |
+| `src/get.c` | packages |
+| `runtime/` | what every app carries |
+
+## Rules
+
+1. The kernel has four words, `resources`, `language`, `statement` and `mistake`, and depends on nothing. No word of a library
+   is named in `src/`.
+2. No fixed lists of words, phrases or systems.
+3. An app never gets slower. Compare the C (`def-phrase c`) and the instructions before and after.
+4. What KERNEL.md says [stays as it is](KERNEL.md#what-stays-as-it-is) stays.
+5. Nothing is hidden: what cannot be done is an error that says how to write it.
+
+## Check
+
+```console
+make && make check
+```
+
+It needs def-phrase-lib beside this folder. A test is `tests/programs/NAME.def` with `NAME.out` or `NAME.err`; the top of
+[tests/run.sh](tests/run.sh) says what else may be beside it. An example in KERNEL.md is a test too.
