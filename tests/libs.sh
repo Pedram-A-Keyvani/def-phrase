@@ -33,7 +33,8 @@ publish_chapter() { git -C "$1" add -A && git -C "$1" commit -q --allow-empty -m
 mkdir -p "git/github.com/Pedram-A-Keyvani"
 cp -r "$lib" "git/$LIB.git" && rm -rf "git/$LIB.git/.git"
 git -C "git/$LIB.git" init -q && git -C "git/$LIB.git" add -A && git -C "git/$LIB.git" commit -qm first
-for chapter in "$lib"/*/; do git -C "git/$LIB.git" tag "$(basename "$chapter")/v0.1.0"; done
+chapters=$(cd "$lib" && ls -d */ | tr -d / | grep -vx tests)
+for chapter in $chapters; do git -C "git/$LIB.git" tag "$chapter/v0.1.0"; done
 from_lib() { printf 'lib from %s\n' $LIB; for each; do printf '    %s v0.1.0\n' "$each"; done; }
 
 # two packages without chapters, one that needs the other
@@ -172,7 +173,7 @@ check "an app still needs its package.txt" "def-phrase new" "$compiler" run "git
 "$compiler" new finder >/dev/null 2>&1
 # a chapter the app does not list is found too, and named as the app would name it
 check find-unlisted "resource lib/random" "$compiler" find "a random number between 1 and 6" finder
-{ printf 'start finder.def\n\n'; from_lib $(cd "$lib" && ls -d */ | tr -d /); } | grep -v starter > finder/package.txt
+{ printf 'start finder.def\n\n'; from_lib $chapters; } | grep -v starter > finder/package.txt
 check install-all "22 packages" "$compiler" install finder
 # `def-phrase find` writes the line for a request, each step of it, and the resource it needs
 check find-line "Say the largest of numbers" "$compiler" find "say the largest of the numbers" finder

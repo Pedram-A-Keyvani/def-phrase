@@ -1,10 +1,12 @@
 #!/bin/sh
-# Compiles and runs every program in tests/programs and compares what it prints:
+# Compiles and runs every program in tests/programs, or in the FOLDER it is given (a library's own tests:
+# `sh tests/run.sh ../def-phrase-lib/tests/programs`), and compares what it prints:
 # NAME.out on standard output, NAME.err for a program that fails, NAME.in typed in,
 # NAME.c lines that the C written for it must contain (after `not `, must not), NAME.words what `words` lists for it,
 # NAME.read how `read` says its lines are read, NAME.check what `check` finds, NAME.proofs what `proofs` says,
 # NAME.notes what the command `notes` of its library says, NAME.problems what `problems` says (a record for an editor).
-cd "$(dirname "$0")/programs" || exit 1
+compiler=$(cd "$(dirname "$0")/.." && pwd)/def-phrase
+cd "${1:-$(dirname "$0")/programs}" || exit 1
 export DEF_PHRASE_TEST_VALUE="hello from the environment"
 unset DEF_PHRASE_TEST_MISSING
 windows=
@@ -18,37 +20,37 @@ for program in *.def; do
     total=$((total + 1))
     input=/dev/null
     [ -f "$name.in" ] && input=$name.in
-    if [ -f "$name.words" ] && ! ../../def-phrase words "$program" | cmp -s - "$name.words"; then
+    if [ -f "$name.words" ] && ! "$compiler" words "$program" | cmp -s - "$name.words"; then
         failed=$((failed + 1))
         echo "FAILED $name: words lists something else"
         continue
     fi
-    if [ -f "$name.read" ] && ! ../../def-phrase read "$program" | cmp -s - "$name.read"; then
+    if [ -f "$name.read" ] && ! "$compiler" read "$program" | cmp -s - "$name.read"; then
         failed=$((failed + 1))
         echo "FAILED $name: read says something else"
         continue
     fi
-    if [ -f "$name.proofs" ] && ! ../../def-phrase proofs "$program" | cmp -s - "$name.proofs"; then
+    if [ -f "$name.proofs" ] && ! "$compiler" proofs "$program" | cmp -s - "$name.proofs"; then
         failed=$((failed + 1))
         echo "FAILED $name: proofs says something else"
         continue
     fi
-    if [ -f "$name.check" ] && ! ../../def-phrase check "$program" | cmp -s - "$name.check"; then
+    if [ -f "$name.check" ] && ! "$compiler" check "$program" | cmp -s - "$name.check"; then
         failed=$((failed + 1))
         echo "FAILED $name: check says something else"
         continue
     fi
-    if [ -f "$name.notes" ] && ! ../../def-phrase notes "$program" | cmp -s - "$name.notes"; then
+    if [ -f "$name.notes" ] && ! "$compiler" notes "$program" | cmp -s - "$name.notes"; then
         failed=$((failed + 1))
         echo "FAILED $name: a command of a library says something else"
         continue
     fi
-    if [ -f "$name.problems" ] && ! ../../def-phrase problems "$program" | cmp -s - "$name.problems"; then
+    if [ -f "$name.problems" ] && ! "$compiler" problems "$program" | cmp -s - "$name.problems"; then
         failed=$((failed + 1))
         echo "FAILED $name: problems says something else"
         continue
     fi
-    DEF_PHRASE_COUNT_OBJECTS=1 ../../def-phrase run "$program" <"$input" >"$out" 2>"$err"
+    DEF_PHRASE_COUNT_OBJECTS=1 "$compiler" run "$program" <"$input" >"$out" 2>"$err"
     status=$?
     # how many proofs are left is said first: NAME.proofs is about those
     grep -q '^not proven: ' "$err" && { sed '1{/^not proven: /d;}' "$err" >"$out.err" && mv "$out.err" "$err"; }
@@ -58,7 +60,7 @@ for program in *.def; do
         # nothing on standard error but the count: every object was freed
         [ $status = 0 ] && cmp -s "$out" "$name.out" && [ "$(cat "$err")" = "objects left: 0" ] && {
             [ ! -f "$name.c" ] && continue
-            ../../def-phrase c "$program" >"$out" 2>"$err"
+            "$compiler" c "$program" >"$out" 2>"$err"
             missing=0
             while IFS= read -r line; do
                 case $line in
@@ -74,6 +76,7 @@ for program in *.def; do
     echo "FAILED $name (exit $status)"
     head -20 "$out" "$err"
 done
+[ $# = 0 ] || { echo "$total programs, $failed failed"; exit $((failed > 0)); }
 # an app in a folder: a file below it uses a library at its top
 total=$((total + 1))
 [ "$(../../def-phrase run app 2>&1)" = top ] && ../../def-phrase read app/parts/part.def >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED app: a file below the app's top does not see it"; }

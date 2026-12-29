@@ -46,7 +46,8 @@ def value(text):
 
 examples = []  # (file, line, expression, expected, error message or None, whether its word is its package's own)
 chapters = []
-for root, _, names in os.walk(package):
+for root, folders, names in os.walk(package):
+    if root == package: folders[:] = [name for name in folders if name != 'tests']
     if '/.' in slashed(root):
         continue
     for name in sorted(names):

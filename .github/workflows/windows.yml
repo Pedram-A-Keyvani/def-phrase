@@ -75,6 +75,10 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: def-phrase
         run: sh tests/run.sh
+      - name: The library's own tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: def-phrase
+        run: sh tests/run.sh ../def-phrase-lib/tests/programs
       - name: The packages
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: def-phrase

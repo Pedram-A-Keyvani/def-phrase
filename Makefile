@@ -55,6 +55,7 @@ uninstall:
 
 check: def-phrase
 	sh tests/run.sh
+	sh tests/run.sh ../def-phrase-lib/tests/programs
 	sh tests/libs.sh
 	python3 tests/examples.py
 	python3 tests/trusted.py

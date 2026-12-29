@@ -72,7 +72,7 @@ with tempfile.TemporaryDirectory() as home:
     # they run inside a copy of the library: they may say what only the library sees
     copy = os.path.join(home, 'library')
     shutil.copytree(library, copy, ignore=shutil.ignore_patterns('.git'))
-    chapters = sorted({os.path.relpath(folder, copy).replace(os.sep, '/') for folder, _, files in os.walk(copy) if folder != copy and any(f.endswith('.def') for f in files)})
+    chapters = sorted({os.path.relpath(folder, copy).replace(os.sep, '/') for folder, _, files in os.walk(copy) if folder != copy and not folder.startswith(os.path.join(copy, 'tests')) and any(f.endswith('.def') for f in files)})
     programs = []
     for chapter in chapters:
         program = [f'odd is [{ODD}]', f'few is [{FEW}]', 'lists is ["", "ab", [], [1, 2]]', 'truths is [1 > 0, 0 > 1]',
