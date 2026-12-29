@@ -1442,37 +1442,47 @@ static void written_lines(Text *out, const List *lines) {
         written_lines(out, &line->below);
     }
 }
+/* A word of C says under its proofs what it `answers`: what the compiler may work out itself, and writes in place of its C */
+static bool is_answers(const Line *line) { return !strncmp(line->text, "answers ", 8); }
+static void read_answers(Word *word, const Line *line) {
+    static const struct { const char *name; unsigned kind; } asked[] = {{"nothing", NOTHING}, {"bool", BOOL}, {"int", INT}, {"float", FLOAT}, {"text", TEXT}, {"list", LIST | AS_READ}, {"table", TABLE}};
+    static const char *signs[] = {"+", "-", "*", "/", "%", "<", "<=", ">", ">="};
+    Tokens tokens = tokens_of(line, line->text);
+    const char *first = tokens.at[1].text, *sign = NULL;
+    if (word->as_c || word->answers) fail(line, "a word `answers` one thing");
+    for (size_t k = 0; k < sizeof signs / sizeof *signs; k++)
+        if (tokens.length == 2 && !strcmp(first, signs[k])) sign = signs[k];
+    if (sign) {
+        if (word->takes != 2) fail(line, "`answers %s` does not fit this phrase", first);
+        word->as_c = sign;
+        if (*sign == '+' || *sign == '-') word->adds = *sign;
+    } else {
+        word->answers = !strcmp(first, "and") ? ASKS_AND : !strcmp(first, "or") ? ASKS_OR : !strcmp(first, "not") ? ASKS_NOT : ASKS_KIND;
+        if (word->takes != (word->answers == ASKS_AND || word->answers == ASKS_OR ? 2 : 1)) fail(line, "`answers %s` does not fit this phrase", first);
+        for (int t = 1; word->answers == ASKS_KIND && t < tokens.length; t += 2) {
+            unsigned kind = 0;
+            for (size_t k = 0; k < sizeof asked / sizeof *asked; k++)
+                if (!strcmp(tokens.at[t].text, asked[k].name)) kind = asked[k].kind;
+            if (!kind || (t + 1 < tokens.length && strcmp(tokens.at[t + 1].text, "or"))) fail(line, "`answers` names kinds with `or` between, or `and`, `or`, `not`, or a sign of C as `+` or `<`");
+            word->asks |= kind;
+        }
+    }
+    bool number = sign && strchr("+-*/%", *sign);
+    for (size_t v = 0; v < word->versions.length; v++) { /* its C says something else: it is not compiled */
+        const Version *version = word->versions.at[v];
+        Kinds kinds = version->gives ? BASE(gives(version)) : 0;
+        if (!kinds || kinds & ~(number ? INT | FLOAT : BOOL))
+            fail(line, "`answers %s` is %s, and the C of line %d gives %s", first, number ? "a number" : "a yes or a no: `gives bool`", version->line->number, version->gives ? version->gives : "nothing");
+    }
+}
 /* The lines below a word of C: a `given` line for each version, with the kinds of its arguments and
- * `gives` the kinds it makes, and an `answers` line for a question the compiler can answer. */
-static void read_versions(Word *word) {
+ * `gives` the kinds it makes */
+static void read_versions(const Program *program, Word *word) {
     static const char *kinds[] = {"value", "int", "float", "text", "list", "table", "range", "stream", "bool", "nothing"};
     for (size_t i = 0; i < word->line->below.length; i++) {
         Line *line = word->line->below.at[i];
         Tokens tokens = tokens_of(line, line->text);
-        if (tokens.length > 1 && !strcmp(tokens.at[0].text, "answers")) {
-            static const struct { const char *name; unsigned kind; } asked[] = {{"nothing", NOTHING}, {"bool", BOOL}, {"int", INT}, {"float", FLOAT}, {"text", TEXT}, {"list", LIST | AS_READ}, {"table", TABLE}};
-            const char *first = tokens.at[1].text;
-            static const char *signs[] = {"+", "-", "*", "/", "%", "<", "<=", ">", ">="};
-            const char *sign = NULL;
-            for (size_t k = 0; k < sizeof signs / sizeof *signs; k++)
-                if (tokens.length == 2 && !strcmp(first, signs[k])) sign = signs[k];
-            if (sign) {
-                if (word->takes != 2) fail(line, "`answers %s` does not fit this phrase", first);
-                word->as_c = sign;
-                if (*sign == '+' || *sign == '-') word->adds = *sign;
-                continue;
-            }
-            word->answers = !strcmp(first, "and") ? ASKS_AND : !strcmp(first, "or") ? ASKS_OR : !strcmp(first, "not") ? ASKS_NOT : ASKS_KIND;
-            if (word->takes != (word->answers == ASKS_AND || word->answers == ASKS_OR ? 2 : 1)) fail(line, "`answers %s` does not fit this phrase", first);
-            for (int t = 1; word->answers == ASKS_KIND && t < tokens.length; t += 2) {
-                unsigned kind = 0;
-                for (size_t k = 0; k < sizeof asked / sizeof *asked; k++)
-                    if (!strcmp(tokens.at[t].text, asked[k].name)) kind = asked[k].kind;
-                if (!kind || (t + 1 < tokens.length && strcmp(tokens.at[t + 1].text, "or"))) fail(line, "`answers` names kinds with `or` between, or `and`, `or`, `not`, or a sign of C as `+` or `<`");
-                word->asks |= kind;
-            }
-            continue;
-        }
+        if (is_answers(line)) fail(line, "what a word `answers` is a promise of its C: it goes under its `%s`", title_of(program));
         if (!tokens.length || strcmp(tokens.at[0].text, "given")) fail(line, "a C body is made of `given` lines");
         Version *version = take(sizeof *version);
         version->line = line;
@@ -1522,6 +1532,13 @@ static void read_versions(Word *word) {
         push(&word->versions, version);
     }
     if (!word->versions.length) fail(word->line, "a C body needs a `given` line");
+    List proofs = word->proofs;
+    word->proofs = (List){0};
+    for (size_t i = 0; i < proofs.length; i++) {
+        Line *line = proofs.at[i];
+        if (is_answers(line)) read_answers(word, line), word->answered = line;
+        else push(&word->proofs, line);
+    }
     for (size_t v = 0; v < word->versions.length; v++) { /* ADD(PLACE) */
         Version *version = word->versions.at[v];
         Text code = {0};
@@ -1635,7 +1652,7 @@ static void finish(Loading *loading, Word *word, Entry *language, Hook *hook, bo
         if (!reader || !reader->read) fail(line, "no language reads the body of this word: name one with `reads`, like WORD[\"reads\"] is \"def\"");
         word->read = function_of(loading, reader->read), word->done = function_of(loading, language->done ? language->done : reader->done);
     }
-    if (word->reads == BODY_VERSIONS && !word->versions.length) read_versions(word); /* the kernel reads C versions itself, and those a hook wrote */
+    if (word->reads == BODY_VERSIONS && !word->versions.length) read_versions(loading->program, word); /* the kernel reads C versions itself, and those a hook wrote */
     word->unwritten = false;
 }
 static Source *load_file(Loading *loading, const char *path, bool is_program) {

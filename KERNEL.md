@@ -310,7 +310,7 @@ list, and its `done` lets go of what it holds; the word that makes it says what 
 anywhere else it is a list. A version that gives one is written out where it is used, so a loop
 that takes `next` from it at once calls that function itself.
 
-An `answers` line of a word in C lets the compiler work the word out:
+An `answers` line under the `Proofs:` of a word in C, as `Answers int or float.`, lets the compiler work the word out, in place of its C:
 
 | `answers` | The word gives |
 |---|---|
@@ -318,6 +318,9 @@ An `answers` line of a word in C lets the compiler work the word out:
 | `int or float`, or other kinds | whether its place is one of these kinds |
 | `+`, `-`, `*`, `/`, `%` | what C's sign makes of its two numbers |
 | `<`, `<=`, `>`, `>=` | what C's sign says of its two numbers |
+
+A wrong one makes the word wrong, so it is an error when the C `gives` another kind, or when another line of the word says the opposite.
+`tests/trusted.py` compares the rest with what the C gives.
 
 A text is whole, with its letters after it; a part of another text, which it holds (its `owner`);
 or a text that grows, with no owner and its letters apart from it, in room for `dl_room_of` of its

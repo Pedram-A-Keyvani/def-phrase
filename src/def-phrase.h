@@ -173,6 +173,7 @@ typedef struct Word {
     bool reads_name; /* its C reads the name it sets outside SET and SETS, as `for each` does after its lines */
     unsigned keeps;  /* `given KIND kept`: the places whose value its C takes over, as `add` does */
     List versions; /* of Version, for CCODE */
+    const Line *answered; /* the line that says what it `answers` */
     Answers answers; /* a question the compiler can answer itself, */
     unsigned asks;   /* ASKS_KIND: yes when A0 is one of these kinds */
     char adds;       /* `answers +` or `answers -`: for two whole numbers, C's + or - with a check */

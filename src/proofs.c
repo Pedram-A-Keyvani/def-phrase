@@ -590,6 +590,18 @@ static Proving *of_program(Program *program) {
     if (!program->proving) program->proving = take(sizeof *program->proving);
     return program->proving;
 }
+/* the lines of WORD, whose C is not read, are taken as true: one that cannot be, by what the words in it answer and prove, is refused */
+static void refuse_impossible(Word *word) {
+    for (size_t i = 0; i < promises(word)->length; i++) {
+        Word *line = word->promises.at[i];
+        const Node *when, *said = said_by_line(now.program, line, &when);
+        List facts = {0};
+        if (!said || at_the_end(when)) continue;
+        if (when) know(&facts, plain_known(when, true));
+        Known never = plain_known(said, false);
+        if (shown_here(never, &facts)) fail(text_of(line), "this cannot be so: what the words in it answer, and what is proven of them, say the opposite");
+    }
+}
 /* every def of the app, and those of the libraries it uses, whose needs are asked while running when they are not shown */
 void prove_all(const Types *types) {
     Program *program = types->program;
@@ -603,6 +615,10 @@ void prove_all(const Types *types) {
         if (!word->promise_of) prove(word);
     }
     now.word = NULL, now.of = of_program(program);
+    for (size_t w = 0; w < program->words.length; w++) {
+        Word *word = program->words.at[w];
+        if (word->does == CCODE && !word->line->words_of && in_app(program, word)) refuse_impossible(word);
+    }
     ways_through(NULL, ((const Instance *)types->instances.at[0])->body);
 }
 static const Source *shown_first; /* the file that was asked for */
@@ -629,7 +645,7 @@ char *report_proofs(Program *program, size_t *left) {
         if (word->line->words_of && word->proving && word->proving->state == PROVEN) continue; /* a line made it, `a size has width`: nobody wrote its proof */
         if (word->does == TREE && in_app(program, word)) said_to_hold += word->promises.length;
         if (word->does == TREE && word->proving && in_app(program, word) && (word->proofs.length || word->proving->unshown.length)) push(&words, word);
-        if (word->does == CCODE && !word->line->words_of && in_app(program, word) && promises(word)->length) push(&words, word);
+        if (word->does == CCODE && !word->line->words_of && in_app(program, word) && (word->answered || promises(word)->length)) push(&words, word);
     }
     shown_first = program->top;
     if (words.length) qsort(words.at, words.length, sizeof *words.at, in_files);
@@ -638,6 +654,7 @@ char *report_proofs(Program *program, size_t *left) {
         if (word->line->source != program->top) add(&out, "%s, ", word->line->file);
         add(&out, "line %d: %s\n", word->line->number, phrase_text(word, 0));
         if (word->does == CCODE) { /* its C is not read */
+            if (word->answered) add(&out, "    line %d: `%s` is taken as true\n", word->answered->number, word->answered->text), taken++;
             for (size_t i = 0; i < word->promises.length; i++, taken++) add(&out, "    line %d: `%s` is taken as true\n", text_of(word->promises.at[i])->number, text_of(word->promises.at[i])->text);
             continue;
         }

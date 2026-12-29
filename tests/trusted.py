@@ -5,8 +5,9 @@ What a word written in C needs and says of itself under `Proofs:` is proven by n
 each such line in the library DIR (def-phrase-lib, beside def-phrase, when left out) is asked here of odd values: those
 where whole numbers and fractions meet, and where either runs out. A line of a word with lines under it (`for each`) holds
 in those lines: it is counted, and not asked. What a def says of itself has to be proven.
+What a word `answers` is compared with what its C gives.
 """
-import os, re, shutil, subprocess, sys, tempfile
+import itertools, math, operator, os, re, shutil, subprocess, sys, tempfile
 
 here = os.path.dirname(os.path.abspath(__file__))
 library = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', '..', 'def-phrase-lib'))
@@ -40,7 +41,40 @@ def words(path):
         elif re.match(r' {4}\S', line) and part is not proofs:
             part = None # the C, after what is said of the word
         elif part is not None and line.strip() and not FLAG.fullmatch(bare(line)):
-            part.append(bare(line))
+            if bare(line).startswith('answers ') or bare(line).startswith('Answers '):
+                answers.append((header, bare(line)[len('answers '):]))
+            else:
+                part.append(bare(line))
+
+
+KIND = {'int': ['0', '-7', '9007199254740993'], 'float': ['0.5', '-2.5'], 'bool': ['yes', 'no'], 'text': ['""', '"7"', '"ab"'], 'list': ['[]', '[1, "a"]'], 'table': ['one', 'a new table'], 'nothing': ['no value']}
+SIGNS = {'+': operator.add, '-': operator.sub, '*': operator.mul, '/': operator.truediv, '%': math.fmod, '<': operator.lt, '<=': operator.le, '>': operator.gt, '>=': operator.ge}
+TRUTHS = {'and': lambda a, b: a and b, 'or': lambda a, b: a or b, 'not': operator.not_}
+
+
+def compared(phrase, says):
+    """a program that says what the C of PHRASE gives of each value, and those values with what it `answers`: they are in a list of every
+    kind, so that the compiler does not know the kind, and cannot answer in place of the C"""
+    small = re.sub(r'\b[A-Z]+\b', '{}', phrase)
+    if says in SIGNS:
+        some = [0, 1, -3, 7] + [0.5, -2.5] * (says != '%')
+        places = [some, [n for n in some if n or says not in '/%']]
+        expected = [([str(a), str(b)], SIGNS[says](a, b)) for a, b in itertools.product(*places)]
+    elif says in TRUTHS:
+        places = [['no', 'yes']] * (1 if says == 'not' else 2)
+        expected = [(given, TRUTHS[says](*(one == 'yes' for one in given))) for given in itertools.product(*places)]
+    else:
+        places = [[value for values in KIND.values() for value in values]]
+        expected = [([value], kind in says.split(' or ')) for kind, values in KIND.items() for value in values]
+    lines = ['One is a new table.', 'Yes is 1 > 0.', 'No is 0 > 1.']
+    lines += [f'All{i} is [{", ".join(map(str, place))}, "end"].' for i, place in enumerate(places)]
+    names = [f'v{i}' for i in range(len(places))]
+    for i, place in enumerate(places):
+        lines.append('    ' * i + f'For each place{i} in numbers from 1 to {len(place)}:')
+        lines.append('    ' * (i + 1) + f'v{i} is item place{i} of all{i}.')
+    lines.append('    ' * len(places) + f'Got is ({small.format(*names)}).')
+    lines.append('    ' * len(places) + 'Say got.')
+    return '\n'.join(lines), expected
 
 
 def asked(phrase, needs, line, number):
@@ -80,12 +114,28 @@ def asked(phrase, needs, line, number):
     return out
 
 
-lines, unasked, wrong, failed = [], 0, set(), []
+def run(name, program):
+    """PROGRAM, started inside the copy of the library, where it may say what only the library sees"""
+    path = os.path.join(copy, f'odd-{name}', 'odd.def')
+    os.mkdir(os.path.dirname(path))
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(program + '\n\nresources\n' + ''.join(f'    {c}\n' for c in chapters))
+    return subprocess.Popen([os.path.join(here, '..', 'def-phrase'), 'run', path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8')
+
+
+lines, unasked, wrong, failed, answers, differs = [], 0, set(), [], [], []
 with tempfile.TemporaryDirectory() as home:
-    # they run inside a copy of the library: they may say what only the library sees
     copy = os.path.join(home, 'library')
     shutil.copytree(library, copy, ignore=shutil.ignore_patterns('.git'))
     chapters = sorted({os.path.relpath(folder, copy).replace(os.sep, '/') for folder, _, files in os.walk(copy) if folder != copy and not folder.startswith(os.path.join(copy, 'tests')) and any(f.endswith('.def') for f in files)})
+    # first, so that what the library makes to compile with is there for the rest
+    path = os.path.join(copy, 'every.def')
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write('Say 1.\n\nresources\n' + ''.join(f'    {c}\n' for c in chapters))
+    said = subprocess.run([os.path.join(here, '..', 'def-phrase'), 'proofs', path], capture_output=True, text=True, encoding='utf-8')
+    proven, unproven = said.stdout.count(' is proven\n'), [l for l in (said.stdout + said.stderr).split('\n') if ' is not proven: ' in l or 'nothing before it shows' in l]
+    if said.returncode or unproven or not proven:
+        failed.append('\n'.join(unproven) + '\n' if unproven else said.stderr)
     programs = []
     for chapter in chapters:
         program = [f'odd is [{ODD}]', f'few is [{FEW}]', 'lists is ["", "ab", [], [1, 2]]', 'truths is [1 > 0, 0 > 1]',
@@ -100,18 +150,11 @@ with tempfile.TemporaryDirectory() as home:
                     lines.append((phrase, line))
                     program += asked(phrase, needs, line, len(lines) - 1)
         if len(lines) > before:
-            path = os.path.join(copy, f'odd-{chapter}', 'odd.def')
-            os.mkdir(os.path.dirname(path))
-            with open(path, 'w', encoding='utf-8') as f:
-                f.write('\n'.join(l if l[-1] in '.:?' else l + '.' for l in program) + '\n\nresources\n' + ''.join(f'    {c}\n' for c in chapters))
-            programs.append(subprocess.Popen([os.path.join(here, '..', 'def-phrase'), 'run', path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8'))
-    path = os.path.join(copy, 'every.def')
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write('Say 1.\n\nresources\n' + ''.join(f'    {c}\n' for c in chapters))
-    said = subprocess.run([os.path.join(here, '..', 'def-phrase'), 'proofs', path], capture_output=True, text=True, encoding='utf-8')
-    proven, unproven = said.stdout.count(' is proven\n'), [l for l in (said.stdout + said.stderr).split('\n') if ' is not proven: ' in l or 'nothing before it shows' in l]
-    if said.returncode or unproven or not proven:
-        failed.append('\n'.join(unproven) + '\n' if unproven else said.stderr)
+            programs.append(run(chapter, '\n'.join(l if l[-1] in '.:?' else l + '.' for l in program)))
+    answering = []
+    for phrase, says in answers:
+        program, expected = compared(phrase, says)
+        answering.append((phrase, says, expected, run(f'answers-{len(answering)}', program)))
     for program in programs:
         said, error = program.communicate()
         if program.returncode < 0:
@@ -119,11 +162,21 @@ with tempfile.TemporaryDirectory() as home:
         wrong |= {int(n) for n in re.findall(r'not so: line (\d+)', said)}
         if program.returncode:
             failed.append(error)
+    for phrase, says, expected, program in answering:
+        said, error = program.communicate()
+        given_by_c = said.split('\n')[:-1]
+        if program.returncode or len(given_by_c) != len(expected):
+            failed.append(error)
+        for (given, result), got in zip(expected, given_by_c):
+            if got != str(result) if isinstance(result, bool) else not math.isclose(float(got), result, abs_tol=1e-12):
+                differs.append(f'`{phrase}` answers {says}, and its C gives {got} of {", ".join(given)}')
 if not lines:
     sys.exit(f'{library}: no word in C says anything of itself')
 for n in sorted(wrong):
     print(f'not always so: `{lines[n][1]}`, of `{lines[n][0]}`')
+print(*differs, sep='\n', end='\n' if differs else '')
 print(*failed, sep='\n', end='')
 print(f'{len(lines)} trusted lines, {len(wrong)} wrong ({unasked} more hold only in the lines under their word)')
+print(f'{len(answers)} words answer as their C does' if not differs and not failed else f'{len(differs)} answers are not what the C gives', f'({sum(len(one[2]) for one in answering)} tried)')
 print(f'{proven} lines of defs proven, {len(unproven)} not')
-sys.exit(bool(wrong or failed))
+sys.exit(bool(wrong or failed or differs))
