@@ -95,6 +95,8 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: def-phrase-sample
         run: |
+          # with the library that is here, as all before: main may ask for versions that are not released yet
+          printf '\nreplace github.com/%s/def-phrase-lib => ../../def-phrase-lib\n' "$GITHUB_REPOSITORY_OWNER" >> website/package.txt
           ../def-phrase/def-phrase install website
           ../def-phrase/def-phrase build website "$RUNNER_TEMP/website"
           python3 ../def-phrase/tests/website.py "$RUNNER_TEMP/website"
