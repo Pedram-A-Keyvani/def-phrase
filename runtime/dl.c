@@ -21,7 +21,13 @@ const dl_site *dl_user;
 static void flush(void) { if (fflush(stdout)) _exit(1); }
 static bool unfit; /* a word was given what it does not take: how the line was grouped may be why */
 #ifdef _WIN32
+/* With no frame, `longjmp` goes straight back. With one it walks through each function on the way, and is lost in one that ends
+ * with a call that never comes back */
+#ifdef __x86_64__
+#define MARK_BACK(back) _setjmp(back, NULL)
+#else
 #define MARK_BACK setjmp
+#endif
 #define GO_BACK longjmp
 #else /* the plain ones may save the signals too, which is slow */
 #define MARK_BACK _setjmp

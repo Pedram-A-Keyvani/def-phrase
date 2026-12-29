@@ -2,7 +2,6 @@
  * end. So what it knows at some moment can be saved and put back, which is how something is tried
  * (`tried`): work that may fail is done in the compiler itself, and then nothing of it is left. */
 #include "inside.h"
-#include <setjmp.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -91,7 +90,7 @@ const char *tried(const char *(*work)(void *), void *given) {
     this.outer = trial;
     trial = &this;
     char *volatile said = NULL;
-    if (!setjmp(this.back)) said = kept_out(work(given));
+    if (!mark_back(this.back)) said = kept_out(work(given));
     trial = this.outer;
     put_back(before);
     return kept_in(said);

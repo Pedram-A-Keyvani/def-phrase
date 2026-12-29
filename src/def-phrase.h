@@ -3,8 +3,16 @@
  * or used after being freed. */
 #ifndef DEF_PHRASE_H
 #define DEF_PHRASE_H
+#include <setjmp.h>
 #include <stdbool.h>
 #include <stddef.h>
+/* `setjmp`, for where `longjmp` goes straight back. On Windows that one walks through each function on the way, and is lost in one
+ * that ends with a call that never comes back: with no frame it does not. runtime/dl.c has the same */
+#if defined(_WIN32) && defined(__x86_64__)
+#define mark_back(back) _setjmp(back, NULL)
+#else
+#define mark_back(back) setjmp(back)
+#endif
 
 /* memory.c */
 void *take(size_t size); /* zeroed */
