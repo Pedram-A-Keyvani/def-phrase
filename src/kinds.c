@@ -556,15 +556,32 @@ static bool says_value(const Instance *instance, const Statement *s) {
     for (size_t i = 0; i < s->block.length; i++) if (says_value(instance, s->block.at[i])) return true;
     return false;
 }
-/* The value said last is what a word gives, so one before it in the same block is lost. */
-static void none_lost(const Instance *instance, const List *lines) {
+/* a line that surely gives a value, itself or under its question; or NULL */
+static const Statement *value_in(const Instance *instance, const List *lines) {
+    for (size_t i = 0; i < lines->length; i++) {
+        const Statement *s = lines->at[i], *under = s->question ? value_in(instance, &s->block) : NULL;
+        if (under) return under;
+        Kinds kinds = s->question ? 0 : kinds_of(instance, s->node);
+        if (kinds && !(kinds & NOTHING)) return s;
+    }
+    return NULL;
+}
+/* The value said last is what a word gives, so one before it in the same block is lost; and so is one in the lines a
+ * word holds, which are only done. IN_WORD: a value said last is given; in the program, each is said. */
+static void none_lost(const Instance *instance, const List *lines, bool in_word) {
     const Statement *said = NULL;
     for (size_t i = 0; i < lines->length; i++) {
         const Statement *s = lines->at[i];
-        none_lost(instance, &s->block);
-        for (int n = 0; s->node && s->node->what == CALL && n < s->node->length; n++) if (s->node->at[n]) none_lost(instance, &s->node->at[n]->block);
-        if (!says_value(instance, s)) continue;
-        if (said) fail(said->line, "this value may be lost, as the sentence at line %d says another: put `;` between the two when only one of them holds, or `finish with` before this one", s->line->number);
+        none_lost(instance, &s->block, in_word);
+        for (int n = 0; s->node && s->node->what == CALL && n < s->node->length; n++) {
+            Node *held = s->node->at[n];
+            if (!held) continue;
+            none_lost(instance, &held->block, in_word);
+            const Statement *lost = held->what == BLOCK && held != line_before(s) ? value_in(instance, &held->block) : NULL;
+            if (lost) fail(lost->line, "nothing takes this value: what is under `%s` is done, and gives nothing. Say each value with its question, `;` between them, or do something with it", s->line->text);
+        }
+        if (!in_word || !says_value(instance, s)) continue;
+        if (said) fail(said->line, "this value may be lost, as the sentence at line %d says another: put `;` between the two when only one of them holds, or end the word with this one", s->line->number);
         said = s;
     }
 }
@@ -609,9 +626,10 @@ Types *work_out(Program *program) {
             more(types, &instance->result, result);
         }
     } while (types->changed);
-    for (size_t i = 1; i < types->instances.length; i++) {
+    for (size_t i = 0; i < types->instances.length; i++) {
         const Instance *instance = types->instances.at[i];
-        if (instance->word->line->source->sentences) none_lost(instance, &instance->body->lines);
+        const Source *source = i ? instance->word->line->source : program->top;
+        if (source && source->sentences) none_lost(instance, &instance->body->lines, i); /* what runs while compiling has no top */
     }
     return types;
 }
