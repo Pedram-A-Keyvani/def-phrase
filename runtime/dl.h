@@ -76,7 +76,10 @@ static inline dl_value dl_float(double f) { return (dl_value){DL_FLOAT, {.f = f}
 static inline dl_value dl_of_text(dl_text t) { return (dl_value){DL_TEXT, {.text = t}}; }
 static inline dl_value dl_of_list(dl_list l) { return (dl_value){DL_LIST, {.list = l}}; }
 static inline dl_value dl_of_table(dl_table t) { return (dl_value){DL_TABLE, {.table = t}}; }
-dl_value dl_range(int64_t first, int64_t last);
+/* What a word that gives a range gives: its two numbers. A loop keeps them where its other names are, so nothing is allocated for it;
+ * they count as held once more than they are, so that letting go of them frees nothing. */
+static inline struct dl_span_object dl_range(int64_t first, int64_t last) { return (struct dl_span_object){2, first, last}; }
+dl_value dl_of_range(struct dl_span_object range); /* where the kinds are known only when it runs */
 /* takes `whole` over. It is written out where it is made, so a loop that takes `next` from it at
  * once knows the function, and the C compiler can write that out in the loop. */
 static inline __attribute__((always_inline)) dl_value dl_stream_new(dl_text whole, bool (*next)(dl_stream, dl_value *), dl_list (*rest)(dl_stream), void (*done)(dl_stream)) {

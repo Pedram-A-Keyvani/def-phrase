@@ -174,9 +174,9 @@ static void pool_give(dl_pool *pool, void *object) { *(void **)object = pool->sp
 #endif
 static dl_pool tables = {sizeof(struct dl_table_object), NULL};
 
-dl_value dl_range(int64_t first, int64_t last) {
+dl_value dl_of_range(struct dl_span_object range) {
     dl_span s = dl_allocate(NULL, 1, sizeof *s);
-    *s = (struct dl_span_object){1, first, last};
+    *s = range, s->count = 1;
     dl_live++;
     return (dl_value){DL_RANGE, {.range = s}};
 }

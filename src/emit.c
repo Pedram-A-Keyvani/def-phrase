@@ -451,6 +451,11 @@ static Value native_call(Writer *w, Node *node, Value *values, Kinds result) {
     }
     Kinds back = takes(version->gives); /* how C holds it */
     if (back == TEXT || BASE(back) == LIST || back == TABLE) made = form("dl_of_%s(%s)", back == TEXT ? "text" : back == TABLE ? "table" : "list", made);
+    if (back == RANGE) { /* it stays here, with the loop that goes through it */
+        const char *here = form("r%d", w->next++);
+        add(&w->out, "struct dl_span_object %s = %s;\n", here, made);
+        made = form("(dl_value){DL_RANGE, {.range = &%s}}", here);
+    }
     Value got = fresh(w, back & AS_READ ? ANY : back, made);
     got.kinds = back & AS_READ ? back : gives(version);
     return got;
@@ -777,6 +782,15 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
     return out;
 }
 
+/* whether a version of a word in C gives a range or stream: which one is chosen may be known only when it runs */
+static bool may_give_read(const Word *word) {
+    if (word->does != CCODE) return false;
+    for (size_t k = 0; k < word->versions.length; k++) {
+        const Version *v = word->versions.at[k];
+        if (v->gives && takes(v->gives) & AS_READ) return true;
+    }
+    return false;
+}
 static Value emit(Writer *w, Node *node, bool ranges) {
     Kinds kinds = kinds_of(w->instance, node);
     switch (node->what) {
@@ -851,7 +865,7 @@ static Value emit(Writer *w, Node *node, bool ranges) {
     Value result = in_place_word(word) ? in_place(w, node, values, back) : word->does == TREE ? call_def(w, node, values, back) : native_call(w, node, values, node->naming ? ANY : back);
     for (int i = 0; i < word->takes; i++)
         if (!(later & 1u << i)) release(w, values[i]);
-    if (!ranges && (result.kinds & AS_READ)) /* only `for each` sees a range or stream */
+    if (!ranges && !plain(result.kinds) && (result.kinds & AS_READ || may_give_read(word))) /* only `for each` sees a range or stream */
         gone(w, result.name), result = fresh(w, listed(result.kinds), form("dl_listed(%s)", result.name));
     if (node->naming && !word->sets_name) {
         set(w, node->at[node->naming - 1]->variable, result);
@@ -1063,6 +1077,7 @@ static const char *type(const char *kind) {
         if (!strcmp(kind, types[i][0])) return types[i][1];
     return "void";
 }
+static const char *given_type(const Version *v) { return !v->gives ? "void" : !strcmp(v->gives, "range") ? "struct dl_span_object" : type(v->gives); }
 static const char *unboxed(const char *kind, int n) {
     const char *name = form("a%d", n);
     if (!strcmp(kind, "int") || !strcmp(kind, "bool")) return form("%s.as.i", name);
@@ -1073,8 +1088,8 @@ static const char *unboxed(const char *kind, int n) {
     return name;
 }
 static const char *boxed(const char *kind, const char *call) {
-    if (!strcmp(kind, "value") || !strcmp(kind, "range") || !strcmp(kind, "stream")) return call;
-    return form("dl_%s(%s)", !strcmp(kind, "text") ? "of_text" : !strcmp(kind, "list") ? "of_list" : !strcmp(kind, "table") ? "of_table" : kind, call);
+    if (!strcmp(kind, "value") || !strcmp(kind, "stream")) return call;
+    return form("dl_%s(%s)", !strcmp(kind, "text") ? "of_text" : !strcmp(kind, "list") ? "of_list" : !strcmp(kind, "table") ? "of_table" : !strcmp(kind, "range") ? "of_range" : kind, call);
 }
 
 /* A word with a C body: a function for each version, and one that picks by the values. One that
@@ -1090,7 +1105,7 @@ static void native(Writer *w, Word *word) {
     for (size_t k = 0; k < word->versions.length; k++) {
         Version *v = word->versions.at[k];
         if (*written_out(v)) picker = written_out(v);
-        add(&w->out, "%s%s %s word%d_%zu(const dl_site *where", inlined(word), written_out(v), v->gives ? type(v->gives) : "void", word->c_number, k);
+        add(&w->out, "%s%s %s word%d_%zu(const dl_site *where", inlined(word), written_out(v), given_type(v), word->c_number, k);
         for (int n = 0; n < word->takes; n++) add(&w->out, ", %s %s", type(v->given[n]), c_name(word->names[n]));
         add(&w->out, ") {\n(void)where;\n#line %d %s\n", v->line->number + 1, quoted(v->line->file));
         raw_named(&w->out, &v->line->below, word);
@@ -1132,7 +1147,7 @@ static void c_named(Text *out, const Word *word) {
     if (!word->c_name) return;
     if (word->does != CCODE || in_place_word(word)) fail(word->line, "a word with a C name is a C function: no indented, later or naming places, and no END");
     const Version *v = word->versions.length == 1 ? word->versions.at[0] : NULL;
-    if (v) add(out, "static %s word%d_0(const dl_site *where", v->gives ? type(v->gives) : "void", word->c_number);
+    if (v) add(out, "static %s word%d_0(const dl_site *where", given_type(v), word->c_number);
     else add(out, "static inline dl_value word%d(const dl_site *where", word->c_number);
     for (int n = 0; n < word->takes; n++) add(out, ", %s", v ? type(v->given[n]) : "dl_value");
     add(out, ");\n#define %s(", word->c_name);
