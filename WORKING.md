@@ -45,5 +45,5 @@ The tests run side by side, on every processor ([tests/all.sh](tests/all.sh)); `
 | To test with | Run |
 |---|---|
 | clang | `make clean`, then `CC=clang make check`: it refuses C that an older gcc lets pass |
-| the memory checkers | `DEF_PHRASE_CFLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all" make check` |
+| the memory checkers | `sh tests/all.sh memory`: every test program, stopped where it reads or writes outside its memory |
 | a Mac or Windows | the workflow **Mac** or **Windows**, under Actions, on any branch |

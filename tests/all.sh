@@ -22,5 +22,9 @@ start packages sh tests/packages.sh
 start finds sh tests/finds.sh
 start examples python3 tests/examples.py
 start trusted python3 tests/trusted.py
+# not among those run without a name: every program again, stopped at a read or write outside its memory. Without
+# `fortify`, which hides what `printf` reads
+start memory env DEF_PHRASE_CFLAGS="-O1 -g -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -fsanitize=address,undefined -fno-sanitize-recover=all" \
+    sh -c 'sh tests/run.sh; first=$?; sh tests/run.sh ../def-phrase-lib/tests/programs && [ $first = 0 ]'
 wait
 ! ls "$said"/*.failed >/dev/null 2>&1

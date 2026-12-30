@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tests: [programs, library packages finds examples trusted]
+        tests: [programs, library packages finds examples trusted, memory]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -64,7 +64,7 @@ jobs:
       - run: make -C def-phrase
       - run: sh def-phrase/tests/all.sh ${{ matrix.tests }}
       - name: The compiler as it is given, and the pages
-        if: ${{ !cancelled() && matrix.tests != 'programs' }}
+        if: ${{ !cancelled() && contains(matrix.tests, 'library') }}
         run: make -C def-phrase check-given
 
   make:
