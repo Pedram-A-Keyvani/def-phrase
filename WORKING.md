@@ -37,7 +37,7 @@ Keep [def-phrase-lib](https://github.com/Pedram-A-Keyvani/def-phrase-lib) beside
 make check
 ```
 
-It runs every test program, the package checks, every `Example:` in the comments of the library, its proofs in C on odd values, and
+It runs every test program, the checks of packages and of what `find` and the like answer, every `Example:` in the comments of the library, its proofs in C on odd values, and
 every example of KERNEL.md and of the library's MAKING.md. It fails when an
 app leaves memory unfreed.
 The tests run side by side, on every processor ([tests/all.sh](tests/all.sh)); `PARTS=1 make check` runs the programs one after another.

@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tests: [programs, library packages examples trusted]
+        tests: [programs, library packages finds examples trusted]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

@@ -24,7 +24,7 @@ jobs:
           - { tests: programs, share: 1/2 }
           - { tests: programs, share: 2/2 }
           - { tests: packages, share: 1/1 }
-          - { tests: library examples trusted, share: 1/1 }
+          - { tests: library finds examples trusted, share: 1/1 }
     name: ${{ matrix.tests }} ${{ matrix.share }}
     runs-on: windows-latest
     timeout-minutes: 60
@@ -60,7 +60,7 @@ jobs:
       # MSYS2 is on GitHub's Windows already
       - name: The C compiler
         run: |
-          pacman -Sy --noconfirm --needed make diffutils mingw-w64-ucrt-x86_64-gcc ${{ matrix.tests != 'programs' && 'mingw-w64-ucrt-x86_64-python' || '' }}
+          pacman -Sy --noconfirm --needed make diffutils mingw-w64-ucrt-x86_64-gcc ${{ contains(matrix.tests, 'examples') && 'mingw-w64-ucrt-x86_64-python' || '' }}
           uname -a; which gcc git make; gcc --version
       # a checkout writes files in any order, and an index older than a .def file is refused
       - run: touch def-phrase-lib/*/find.index

@@ -26,7 +26,7 @@ jobs:
           - { tests: programs, share: 1/2 }
           - { tests: programs, share: 2/2 }
           - { tests: packages, share: 1/1 }
-          - { tests: library examples trusted, share: 1/1 }
+          - { tests: library finds examples trusted, share: 1/1 }
     name: ${{ matrix.tests }} ${{ matrix.share }}
     runs-on: ${{ inputs.mac }}
     timeout-minutes: 45
