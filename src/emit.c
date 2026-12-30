@@ -56,7 +56,7 @@ static const char *site(Writer *w) {
     const char *read = library ? NULL : w->program->shown ? w->program->shown(w->program, w->line, w->root) : NULL;
     const Line *from = w->program->counted_from;
     int number = w->line->number - (from && from->source == w->line->source ? from->number : 0);
-    add(&w->fixed, "static const dl_site site%d = {%s, %d, %s, %d, %s};\n", n, quoted(w->line->file), number, quoted(w->line->text), library, read ? quoted(read) : "0");
+    add(&w->fixed, "static const dl_site site%d = {%s, %d, %s, %d, %s};\n", n, quoted(w->line->file), number, quoted(shown_text(w->line)), library, read ? quoted(read) : "0");
     return form("&site%d", n);
 }
 /* Under a TRY, what the C holds is in the frame too, for as long as it holds it: an error lets go

@@ -43,6 +43,7 @@ struct Line {
     const char *taken_apart; /* a name, for a line that is one, read as its letters and signs: `x²` as `x` and `²` */
     size_t about;          /* how many of `below` come first, further in than the rest: what is said of the word (see parts_of) */
     List pieces;           /* of Piece: where a sentence is in the file, when it is not a line of its own as it stands */
+    const struct Line *told; /* the sentence as the file has it, when its language reads it written another way: errors show this one */
     struct Wrong *wrong;   /* what is wrong with it, for whoever reads it to say; the rest of the file reads without it */
     bool nested;           /* the header of a word written in the body of another, as the language that reads the body found it */
     struct Word *within;   /* the word whose body it is in, for one that has words of its own */
@@ -261,6 +262,7 @@ const char *kernel_home(void);          /* home.c: the folder with src/, runtime
 bool is_slot(const char *text, int *number);
 /* where the text reaches into the kernel, `NAME[`, for the name its file uses; or NULL */
 const char *reaching(const char *text, const char *name);
+const char *shown_text(const Line *line);     /* the line's text for a person: as the file has it */
 bool sees(const Line *line, const Word *word); /* whether the word reads the line */
 
 /* views.c: `self` as a file has it, over `under`'s (the file of a word the lines come from) */

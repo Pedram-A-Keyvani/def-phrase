@@ -35,6 +35,8 @@ static void json_text(const char *text) {
     putchar('"');
 }
 
+/* the text of LINE for a person: as the file has it */
+const char *shown_text(const Line *line) { return line->told ? line->told->text : line->text; }
 /* a record, tab between its fields: file, line, message, and the resources that would fix it, apart by |.
  * They are what a message that says it cannot read the line without `the resource X` names. */
 #define RESOURCE "the resource `"
@@ -87,7 +89,7 @@ static void problem(const Line *line, const char *message) {
         }
         int number = line ? in_file(line, &column, &letters) : 0;
         fputs("[{\"file\": ", stdout), json_text(line ? line->file : "");
-        printf(", \"line\": %d, \"text\": ", number), json_text(line ? line->text : "");
+        printf(", \"line\": %d, \"text\": ", number), json_text(line ? shown_text(line) : "");
         fputs(", \"message\": ", stdout), json_text(message);
         fputs(", \"uses\": [", stdout);
         for (const char *s = fixes.length ? fixes.at : "", *end; *s; s = *end ? end + 1 : end) {
@@ -112,6 +114,23 @@ static void problem(const Line *line, const char *message) {
     printf("\t%s\n", fixes.length ? fixes.at : "");
 }
 
+/* NOTE, whose first line has carets under a part of LINE's text, with them under that part of the sentence as it is told */
+static const char *carets_told(const Line *line, const char *note) {
+    size_t blank = strspn(note, " "), carets = strspn(note + blank, "^"), at = 0, place = 0;
+    if (blank < 4 || !carets || (note[blank + carets] && note[blank + carets] != '\n')) return note;
+    for (size_t seen = 0; line->text[at] && (seen += (line->text[at] & 0xC0) != 0x80) < blank - 3; at++) {}
+    const Piece *piece = NULL, *told = NULL;
+    for (size_t i = 0; i < line->pieces.length; i++)
+        if (((Piece *)line->pieces.at[i])->from <= (int)at) piece = line->pieces.at[i];
+    for (size_t i = 0; piece && i < line->told->pieces.length; i++) {
+        const Piece *one = line->told->pieces.at[i];
+        if (one->of == piece->of && one->at <= piece->at) told = one;
+    }
+    if (!told) return note;
+    size_t from = told->from + piece->at + at - piece->from - told->at;
+    for (size_t i = 0; i < from && line->told->text[i]; i++) place += (line->told->text[i] & 0xC0) != 0x80;
+    return form("%*s%s", (int)place + 4, "", note + blank);
+}
 _Noreturn void fail(const Line *line, const char *format, ...) {
     if (trying()) give_up();
     va_list rest; va_start(rest, format);
@@ -124,8 +143,8 @@ _Noreturn void fail(const Line *line, const char *format, ...) {
     }
     if (line) fprintf(stderr, "%s, line %d: ", line->file, line->number);
     vfprintf(stderr, format, rest); va_end(rest);
-    if (line) fprintf(stderr, "\n    %s", line->text);
-    if (after) fprintf(stderr, "\n%s", after);
+    if (line) fprintf(stderr, "\n    %s", shown_text(line));
+    if (after) fprintf(stderr, "\n%s", line && line->told ? carets_told(line, after) : after);
     fputc('\n', stderr);
     exit(1);
 }
