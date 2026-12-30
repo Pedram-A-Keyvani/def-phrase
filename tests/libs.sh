@@ -175,7 +175,7 @@ check "an app still needs its package.txt" "def-phrase new" "$compiler" run "git
 # a chapter the app does not list is found too, and named as the app would name it
 check find-unlisted "resource lib/random" "$compiler" find "a random number between 1 and 6" finder
 { printf 'start finder.def\n\n'; from_lib $chapters; } | grep -v starter > finder/package.txt
-check install-all "22 packages" "$compiler" install finder
+check install-all "$(echo "$chapters" | grep -vc starter) packages" "$compiler" install finder
 # `def-phrase find` writes the line for a request, each step of it, and the resource it needs
 check find-line "Say the largest of numbers" "$compiler" find "say the largest of the numbers" finder
 check find-steps "Add 3 to list" "$compiler" find "add 3 to the list and then say the sum of it" finder
