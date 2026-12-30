@@ -8,13 +8,14 @@
  *     shapes from github.com/someone/shapes v1.2.0  a package without chapters: the resource `shapes`
  *     bmi from ../bmi                               another app of this repository: its chapters, as they are
  *     replace github.com/someone/words => ../words  a folder in place of a book, to work on it
+ *     packages in .packages                         where the app keeps its packages, in place of the folder for all apps
  *     needs def-phrase v0.59.0                     in a book: the compiler it is written for, or a newer one
  * The one package.txt is for the whole folder: its own chapters have none, and are not listed.
  * A version is a tag: `random/v0.1.3` for a chapter, `v1.2.0` for a whole package. What a chapter uses, its files say
  * under `resources`: another chapter of its book is taken as it was tagged when this one was, and any other book by
  * the package.txt of its own. Of the versions asked for, the highest is used. package.sum lists the version of each
  * chapter and package the app is built with, and a hash of what it holds. Each is kept once for the machine, in
- * ~/.def-phrase/pkg/ADDRESS/CHAPTER@VERSION. Only `new`, `add`, `remove` and `install` fetch anything; compiling
+ * ~/.def-phrase/pkg/ADDRESS/CHAPTER@VERSION, unless the app says `packages in`. Only `new`, `add`, `remove` and `install` fetch anything; compiling
  * never does. */
 #include "inside.h"
 #include <stdio.h>
@@ -28,9 +29,11 @@
 
 typedef struct { const char *book, *chapter, *version, *hash, *name; } Need; /* chapter: "" for a whole package; name: what the package that needs it calls it */
 typedef struct { const char *book, *folder; } Replace;
-typedef struct { const char *file, *start; List books, needs, replaces; /* of Book, Need, Replace */ } Manifest;
+typedef struct { const char *file, *start, *packages; List books, needs, replaces; /* of Book, Need, Replace */ } Manifest;
 
+static const char *own_cache; /* where the app's `packages in FOLDER` line says; NULL without one */
 const char *package_cache(void) {
+    if (own_cache) return own_cache;
     const char *set = slashed(getenv("DEF_PHRASE_PKG")), *home = home_folder();
     if (set) return set;
     if (!home) fail(NULL, "there is no HOME folder: set DEF_PHRASE_PKG");
@@ -253,7 +256,7 @@ static Need *needed(const char *book, const char *chapter, const char *version, 
     return need;
 }
 static Manifest manifest_from(const char *file, const char *text) {
-    Manifest m = {file, NULL, {0}, {0}, {0}};
+    Manifest m = {file, NULL, NULL, {0}, {0}, {0}};
     const Book *book = NULL; /* the one whose chapters the indented lines are */
     List lines = lines_of(text);
     for (size_t i = 0; i < lines.length; i++) {
@@ -271,7 +274,14 @@ static Manifest manifest_from(const char *file, const char *text) {
         }
         book = NULL;
         if (!strcmp(word[0], "start") && words == 2 && !m.start && file_ok(word[1])) m.start = word[1];
-        else if (words >= 3 && words <= 4 && !strcmp(word[1], "from") && name_ok(word[0]) && (is_here(word[2]) ? words == 3 : address_ok(word[2]) && (words == 3 || version_ok(word[3])))) {
+        else if (!strcmp(word[0], "packages") && words == 3 && !strcmp(word[1], "in")) {
+            if (m.packages) fail(NULL, "%s`packages in` is said already", say);
+            const char *name = word[2];
+            while (!strncmp(name, "../", 3)) name += 3;
+            if (*name != '.' || !name[1] || name[1] == '.' || strpbrk(name, "/\\:"))
+                fail(NULL, "%s%s is no folder for packages: write one beside package.txt whose name starts with a dot, so that it is no chapter of the app (`packages in .packages`), or one that apps beside each other share (`packages in ../.packages`)", say, word[2]);
+            m.packages = word[2];
+        } else if (words >= 3 && words <= 4 && !strcmp(word[1], "from") && name_ok(word[0]) && (is_here(word[2]) ? words == 3 : address_ok(word[2]) && (words == 3 || version_ok(word[3])))) {
             for (size_t n = 0; n < m.books.length; n++) {
                 const Book *before = m.books.at[n];
                 if (!strcmp(before->name, word[0])) fail(NULL, "%s%s is the name of %s already", say, word[0], before->address);
@@ -290,7 +300,7 @@ static Manifest manifest_from(const char *file, const char *text) {
             const char *mine = DEF_PHRASE_VERSION; /* one built from the source between two versions is not asked */
             if (version_ok(mine) && newer(word[2], mine) > 0) fail(NULL, "%sthis needs def-phrase %s, and yours is %s: install the newest, https://github.com/Pedram-A-Keyvani/def-phrase#install", say, word[2], mine);
         } else fail(NULL, "%sa line is `start FILE`, `NAME from ADDRESS` with a line for each chapter under it (`    lists v0.1.0`), "
-                          "`NAME from ADDRESS v1.0.0` for a package without chapters, `NAME from ../FOLDER`, `replace ADDRESS => FOLDER`, or `needs def-phrase v1.0.0`", say);
+                          "`NAME from ADDRESS v1.0.0` for a package without chapters, `NAME from ../FOLDER`, `replace ADDRESS => FOLDER`, `packages in .packages`, or `needs def-phrase v1.0.0`", say);
     }
     return m;
 }
@@ -298,9 +308,15 @@ static Manifest manifest_from(const char *file, const char *text) {
 static Manifest manifest_of(const char *folder, bool required) {
     const char *file = form("%s/package.txt", folder);
     if (!is_there(file) && required) fail(NULL, "there is no %s: `def-phrase new` makes one", file);
-    return is_there(file) ? manifest_from(file, contents(file)) : (Manifest){file, NULL, {0}, {0}, {0}};
+    return is_there(file) ? manifest_from(file, contents(file)) : (Manifest){file, NULL, NULL, {0}, {0}, {0}};
 }
-static Manifest manifest(const char *folder) { return manifest_of(folder, true); }
+/* that of the app: its packages are where it says. The line is nothing in a package that another one uses */
+static Manifest app_manifest(const char *folder, bool required) {
+    Manifest m = manifest_of(folder, required);
+    if (m.packages) own_cache = form("%s/%s", real_path(folder), m.packages);
+    return m;
+}
+static Manifest manifest(const char *folder) { return app_manifest(folder, true); }
 static const Replace *replacement(const Manifest *app, const char *book) {
     for (size_t i = 0; i < app->replaces.length; i++)
         if (!strcmp(((Replace *)app->replaces.at[i])->book, book)) return app->replaces.at[i];
@@ -545,7 +561,7 @@ static void choose(const char *folder, const char *text) {
 /* ---- what a program is built with, read without any fetching */
 static List built;       /* of Package, the app's own first */
 static const char *built_for;
-void get_remembers(void) { remember(&recorded, sizeof recorded), remember(&fetched, sizeof fetched), remember(&built, sizeof built), remember(&built_for, sizeof built_for); }
+void get_remembers(void) { remember(&own_cache, sizeof own_cache), remember(&recorded, sizeof recorded), remember(&fetched, sizeof fetched), remember(&built, sizeof built), remember(&built_for, sizeof built_for); }
 const Package *app_package(void) { return built.length ? built.at[0] : NULL; }
 List package_list(void) { return built; }
 
@@ -589,7 +605,7 @@ bool reading_only;
 void use_packages(const char *folder) {
     if (built_for) return;
     built_for = folder;
-    Manifest m = manifest_of(folder, !reading_only);
+    Manifest m = app_manifest(folder, !reading_only);
     List sum = sum_of(folder);
     Package *own = take(sizeof *own);
     const char *whole = real_path(folder);
@@ -743,7 +759,7 @@ void remove_package(const char *folder, const char *path) {
 /* the file a package starts in, as its `start FILE` line says (a path inside the package), or NULL */
 const char *start_of(const char *folder) {
     if (!is_there(form("%s/package.txt", folder))) return NULL;
-    return manifest(folder).start;
+    return manifest_of(folder, true).start;
 }
 /* A new app: the first program of the starter book, and the chapters it uses, each at its latest version. */
 void new_package(const char *folder, const char *app) {

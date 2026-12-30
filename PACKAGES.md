@@ -40,6 +40,7 @@ lib from github.com/Pedram-A-Keyvani/def-phrase-lib
 | `NAME from ADDRESS VERSION` | a package without chapters: `NAME` is all its files, `NAME/FILE` one of them |
 | `NAME from ../FOLDER` | another app of the same repository, to use its chapters |
 | `needs def-phrase VERSION` | the oldest def-phrase this is for; an older one says that it is too old |
+| `packages in .packages` | keep the app's packages in this folder of its own, and not in the one all apps share |
 | `replace ADDRESS => FOLDER` | use a folder in place of the repository, while you work on a book |
 
 ## Adding a package
@@ -55,8 +56,25 @@ to its newest version.
 - **What a chapter uses comes with it**, and is not listed.
 - **The higher version wins** when two chapters ask for the same one. If your line has to move, `add` says so.
 - **Keep `package.sum` with the app.** It records everything the app is built with, and a hash of it.
-- **`run` and `build` never download.** `install` and `add` do, into `~/.def-phrase/pkg`.
+- **`run` and `build` never download.** `install` and `add` do, into `~/.def-phrase/pkg`, or a [folder of the app](#in-the-apps-own-folder).
 - **Add only what you trust.** A package can run C on your computer while your app compiles.
+
+### In the app's own folder
+
+All apps share `~/.def-phrase/pkg`, where each version is kept once. For an app that has everything with it, say so in its `package.txt`:
+
+```
+start my-app.def
+needs def-phrase v0.62.0
+packages in .packages
+```
+
+- **`install`, `add`, `run` and `build` use that folder**, whatever `DEF_PHRASE_PKG` says. Without the line, that variable names the
+  shared folder.
+- **The name starts with a dot**, so that no package is taken for a chapter of the app.
+- **`packages in ../.packages`** is one folder for the apps of a repository.
+- **Only the app's own line counts**, not that of a package it uses.
+- **Leave the folder out of git**: add `.packages/` to `.gitignore`. `package.sum` is enough to install it again.
 
 ## Sharing a chapter
 

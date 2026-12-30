@@ -359,5 +359,37 @@ check no-command "there is no command \`def-phrase hello\`: the language def, wh
 check kinds-later "outer (int)  gives bool" "$compiler" kinds "$programs/kinds-later.def"
 # a def that surely finishes on a line gives nothing of the lines below it
 check kinds-finish "whole (int)  gives int" "$compiler" kinds "$programs/kinds-finish.def"
+# `packages in FOLDER`: an app that has its packages in its own folder, whatever DEF_PHRASE_PKG says
+mkdir -p own/app own/other
+{ printf 'start app.def\npackages in .packages\n'; from_lib grammar console; } > own/app/package.txt
+printf 'say "own".\n\nresources\n    lib/grammar\n    lib/console\n' > own/app/app.def
+check own-none "is not installed: run \`def-phrase install $t/own/app\`" "$compiler" run own/app
+check own-install "fetching $LIB/console v0.1.0" "$compiler" install own/app
+check own-there "$LIB/console	v0.1.0	$t/own/app/.packages/$LIB/console@v0.1.0/console" "$compiler" list own/app
+check own-runs "own" env DEF_PHRASE_PKG="$t/nothing" "$compiler" run own/app
+check own-here "own" sh -c 'cd own/app && DEF_PHRASE_PKG="$1" "$0" run' "$compiler" "$t/nothing"
+check own-check "0 findings" "$compiler" check own/app
+check own-add "$LIB/lists v0.1.0" "$compiler" add own/app lib/lists@v0.1.0
+check own-added "$t/own/app/.packages/$LIB/lists@v0.1.0/lists" "$compiler" list own/app
+check own-only "none" sh -c '[ -e nothing ] || echo none'
+cp own/app/app.def own/other/app.def
+sed 's|in \.packages|in ../.shared|' own/app/package.txt > own/other/package.txt
+check own-beside "packages" "$compiler" install own/other
+check own-beside-there "$t/own/other/../.shared" sh -c '[ -d own/.shared/github.com ] && echo "$1/own/other/../.shared"' sh "$t"
+check own-beside-runs "own" "$compiler" run own/other
+for folder in packages /tmp/.packages .packages/more .. ../.. C:/.packages; do
+    printf 'start app.def\npackages in %s\n' "$folder" > own/other/package.txt
+    check "own-wrong $folder" "line 2: $folder is no folder for packages" "$compiler" run own/other
+done
+printf 'start app.def\npackages in .a\npackages in .b\n' > own/other/package.txt
+check own-twice "line 3: \`packages in\` is said already" "$compiler" run own/other
+# in a package that an app uses, the line is nothing
+{ printf 'packages in .elsewhere\n'; from_lib grammar joined; echo 'base from example.test/base v1.0.0'; } > git/example.test/shapes.git/package.txt
+publish git/example.test/shapes.git v1.9.0
+{ printf 'start app.def\npackages in .packages\n'; from_lib grammar console joined; echo 'shapes from example.test/shapes v1.9.0'; } > own/app/package.txt
+printf 'say a square.\n\nresources\n    lib/grammar\n    lib/console\n    shapes/flat\n' > own/app/app.def
+check own-of-a-package "packages" "$compiler" install own/app
+check own-of-a-package-runs "square" "$compiler" run own/app
+check own-of-a-package-there "none" sh -c 'find own -name .elsewhere | grep . || echo none'
 echo "$total package checks, $failed failed"
 [ $failed = 0 ]
