@@ -144,7 +144,7 @@ with tempfile.TemporaryDirectory() as home:
         for file in sorted(os.path.join(folder, f) for folder, _, files in os.walk(os.path.join(copy, chapter)) for f in files if f.endswith('.def')):
             for phrase, needs, proofs in words(file):
                 for line in proofs:
-                    if phrase.startswith(('for each', 'repeat', 'STEP until')):
+                    if phrase.startswith(('for each', 'repeat', 'STEP until', 'STEP while')):
                         unasked += 1
                         continue
                     lines.append((phrase, line))
