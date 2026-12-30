@@ -16,6 +16,15 @@ permissions:
 
 jobs:
   test:
+    # each on a computer of its own
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tests: programs, share: 1/2 }
+          - { tests: programs, share: 2/2 }
+          - { tests: library packages examples trusted, share: 1/1 }
+    name: ${{ matrix.tests }} ${{ matrix.share }}
     runs-on: windows-latest
     timeout-minutes: 60
     env:
@@ -73,9 +82,11 @@ jobs:
           %TEMP%\always
       - name: The tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: sh def-phrase/tests/all.sh
+        env:
+          SHARE: ${{ matrix.share }}
+        run: sh def-phrase/tests/all.sh ${{ matrix.tests }}
       - name: The website of the samples
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && matrix.share == '1/1' && steps.build.outcome == 'success' }}
         working-directory: def-phrase-sample
         run: |
           # with the library that is here, as all before: main may ask for versions that are not released yet

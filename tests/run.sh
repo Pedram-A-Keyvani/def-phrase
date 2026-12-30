@@ -6,12 +6,14 @@
 # NAME.read how `read` says its lines are read, NAME.check what `check` finds, NAME.proofs what `proofs` says,
 # NAME.notes what the command `notes` of its library says, NAME.problems what `problems` says (a record for an editor).
 # They run side by side, a part of them on each processor: `PARTS=1` runs them one after another.
+# `SHARE=2/3` runs the second third of them: the rest is for other computers.
 if [ -z "$PART" ]; then
     parts=${PARTS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu)}
     said=$(mktemp -d) && trap 'rm -rf "$said"' EXIT || exit 1
-    part=0
-    while [ $part -lt "$parts" ]; do
-        { PART=$part PARTS=$parts sh "$0" "$@" >"$said/$part" 2>&1 || echo "part $part ended with $?" >>"$said/failed"; } &
+    share=${SHARE:-1/1}
+    part=$(((${share%/*} - 1) * parts)) all=$((${share#*/} * parts)) last=$((${share%/*} * parts))
+    while [ $part -lt $last ]; do
+        { PART=$part PARTS=$all sh "$0" "$@" >"$said/$part" 2>&1 || echo "part $part ended with $?" >>"$said/failed"; } &
         part=$((part + 1))
     done
     wait

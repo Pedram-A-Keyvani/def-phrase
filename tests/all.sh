@@ -1,13 +1,15 @@
 #!/bin/sh
 # Every test of the compiler and of def-phrase-lib beside it, side by side: each says what it found when it is done,
-# and one that fails stops no other.
+# and one that fails stops no other. `all.sh programs packages` runs those alone, for more computers than one.
 cd "$(dirname "$0")/.." || exit 1
+chosen=${*:-programs library packages examples trusted}
 said=$(mktemp -d) && trap 'rm -rf "$said"' EXIT || exit 1
 (cd tests/programs && ../../def-phrase run always.def) || exit 1 # makes what all of them use, once
 # start NAME COMMAND...
 start() {
     name=$1
     shift
+    case " $chosen " in *" $name "*) ;; *) return ;; esac
     {
         "$@" >"$said/$name" 2>&1 && how=passed || { how=FAILED; touch "$said/$name.failed"; }
         { echo "== $name: $how"; cat "$said/$name"; } >"$said/$name.whole"

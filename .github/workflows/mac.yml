@@ -18,6 +18,15 @@ permissions:
 
 jobs:
   test:
+    # each on a computer of its own
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tests: programs, share: 1/2 }
+          - { tests: programs, share: 2/2 }
+          - { tests: library packages examples trusted, share: 1/1 }
+    name: ${{ matrix.tests }} ${{ matrix.share }}
     runs-on: ${{ inputs.mac }}
     timeout-minutes: 45
     steps:
@@ -46,4 +55,6 @@ jobs:
         run: ../../def-phrase run always.def
       - name: The tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: sh def-phrase/tests/all.sh
+        env:
+          SHARE: ${{ matrix.share }}
+        run: sh def-phrase/tests/all.sh ${{ matrix.tests }}
