@@ -606,6 +606,8 @@ static const char *tried_apart(Writer *w, Node *node) {
     const char *left = restoring(w, here);
     return leaves ? form("({ bool %s = false, went = %s; if (%s) {\n%s} went; })", ended, run, ended, left) : form("({ bool %s = false; %s; })", ended, run);
 }
+/* whether a value of these kinds is no list and no table, which can change: another name may have the same one */
+static bool never_shared(Kinds kinds) { return kinds && !(kinds & ~(INT | FLOAT | TEXT | BOOL | NOTHING)); }
 static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
     Word *word = node->word;
     unsigned later = later_places(word), blocks = block_places(word), skipped = unchosen_places(w->instance, node);
@@ -716,7 +718,8 @@ static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
             if (from >= 0 && !strcmp(comma + 1 + strspn(comma + 1, " "), word->names[from])) { /* a place's value, which the name takes over */
                 Kinds to = variable_kinds(w, variable);
                 const char *new = owned(w, values[from], to);
-                set(w, variable, (Value){plain(to) ? new : form("dl_kept(%s)", new), true, to, 0});
+                bool whole = plain(to) || never_shared(values[from].kinds); /* a list or a table is copied for its new name */
+                set(w, variable, (Value){whole ? new : form("dl_kept(%s)", new), true, to, 0});
                 values[from].owned = false;
             } else {
                 bool whole = !strcmp(version->given[word->sets_name - 1], "int");
@@ -802,7 +805,7 @@ static Value emit(Writer *w, Node *node, bool ranges) {
         Value list = fresh(w, kinds, "dl_of_list(dl_list_new())");
         for (int i = 0; i < node->length; i++) {
             Value item = emit(w, node->at[i], false);
-            add(&w->out, "dl_list_add(%s.as.list, dl_kept(%s));\n", list.name, owned(w, item, ANY));
+            add(&w->out, never_shared(item.kinds) ? "dl_list_add(%s.as.list, %s);\n" : "dl_list_add(%s.as.list, dl_kept(%s));\n", list.name, owned(w, item, ANY));
         }
         return list;
     }
