@@ -20,7 +20,7 @@ Line *line_of(const Line *where, const char *text) {
 #define BETWEEN '\035'
 #define USED '\036' /* ends the numbers of the words used */
 
-typedef struct { Program *program; const Line *where; List lines; const char *state; } Running;
+typedef struct { Program *program; const Line *where; List lines; const char *state, *answer; } Running;
 /* the numbers of the words the lines use, what the lines say, and what they tell */
 /* they stopped: SAID is `FILE, line N: WHY` and the line. The line they run for is at fault, so it is told why */
 static _Noreturn void stopped(const Line *where, const char *said) {
@@ -78,23 +78,37 @@ static const char *run_lines(void *given) {
         fputs(wrong, stderr);
         if (!outside) write_once(kept, result, strlen(result));
     }
-    return form("%s%c%s", used.at, USED, result);
+    result = form("%s%c%s", used.at, USED, result);
+    if (!outside) write_once(r->answer, result, strlen(result));
+    return result;
 }
 
-const char *compile_time(Program *program, const Line *where, List lines, const char *state) {
-    List all = {0};
-    wrap(&all, where, ((Line *)lines.at[0])->source, true);
-    for (size_t i = 0; i < lines.length; i++) push(&all, lines.at[i]);
-    static int deep; /* lines run while compiling can need others run: never let them nest without end */
-    remember(&deep, sizeof deep);
-    if (deep == DEEPEST_RUN) fail(where, "this runs def-phrase while compiling, inside itself, without end");
-    /* a program of its own, at a place no other has: what a library's C keeps of a program, it keeps by its place */
-    Program *own_program = malloc(sizeof *own_program);
-    if (!own_program) fail(where, "cannot run this while compiling");
-    *own_program = *program;
-    deep++;
-    char *got = (char *)apart(run_lines, &(Running){own_program, where, all, state});
-    deep--;
+/* The same lines, of the same files, told the same: what they said is known with nothing read or written in C. */
+static void file_hashed(Source *file, List *seen, unsigned long long *hash) {
+    for (size_t i = 0; i < seen->length; i++) if (seen->at[i] == file) return;
+    push(seen, file);
+    if (!file->hash) file->hash = hash_of(contents(file->path), HASH);
+    *hash = hash_of(form("%016llx", file->hash), hash_of(file->path, *hash));
+    for (size_t i = 0; i < file->uses.length; i++) file_hashed(file->uses.at[i], seen, hash);
+}
+static void lines_hashed(const List *lines, List *seen, unsigned long long *hash) {
+    for (size_t i = 0; i < lines->length; i++) {
+        const Line *line = lines->at[i];
+        *hash = hash_of(line->text, *hash);
+        const Source *from[] = {line->source, line->also, line->words_of};
+        for (int n = 0; n < 3; n++) if (from[n]) file_hashed((Source *)from[n], seen, hash);
+        *hash = hash_of("(", *hash), lines_hashed(&line->below, seen, hash), *hash = hash_of(")", *hash);
+    }
+}
+static const char *answer_of(const List *lines, const char *state) {
+    List seen = {0};
+    unsigned long long hash = hooks_hash(hash_of(state, hash_of(kernel_home(), hash_of(BUILD, HASH))));
+    lines_hashed(lines, &seen, &hash);
+    return form("%s/answer-%016llx", cache_folder(), hash);
+}
+
+/* what the lines said, of all that GOT has: the words they use are marked, and what they told is kept */
+static const char *used_here(Program *program, char *got) {
     char *said = strchr(got, USED);
     *said++ = 0;
     for (char *n = got, *end; *n; n = end) {
@@ -106,4 +120,25 @@ const char *compile_time(Program *program, const Line *where, List lines, const 
     program->told = between ? between + 1 : "";
     if (between) *between = 0;
     return said;
+}
+
+const char *compile_time(Program *program, const Line *where, List lines, const char *state) {
+    List all = {0};
+    wrap(&all, where, ((Line *)lines.at[0])->source, true);
+    for (size_t i = 0; i < lines.length; i++) push(&all, lines.at[i]);
+    size_t length;
+    const char *answer = answer_of(&all, state);
+    char *got = (char *)bytes_of(answer, &length);
+    if (got) return used_here(program, got);
+    static int deep; /* lines run while compiling can need others run: never let them nest without end */
+    remember(&deep, sizeof deep);
+    if (deep == DEEPEST_RUN) fail(where, "this runs def-phrase while compiling, inside itself, without end");
+    /* a program of its own, at a place no other has: what a library's C keeps of a program, it keeps by its place */
+    Program *own_program = malloc(sizeof *own_program);
+    if (!own_program) fail(where, "cannot run this while compiling");
+    *own_program = *program;
+    deep++;
+    got = (char *)apart(run_lines, &(Running){own_program, where, all, state, answer});
+    deep--;
+    return used_here(program, got);
 }

@@ -25,7 +25,7 @@ bool worked_out(const char *sign, double a, double b, double *out) {
 }
 /* the one line a word is, when that line is its value */
 const Node *one_line(const Word *word) {
-    if (word->does != TREE || !word->body || word->body->lines.length != 1 || changed_places(word)) return NULL;
+    if (word->does != TREE || !body_of((Word *)word) || word->body->lines.length != 1 || changed_places(word)) return NULL;
     const Statement *s = word->body->lines.at[0];
     return s->question || s->block.length || !s->node || (s->node->what == CALL && s->node->naming) ? NULL : s->node;
 }
@@ -52,7 +52,7 @@ static bool node_same_each_time(const Node *node, int depth) {
 }
 static bool same_each_time(const Word *word, int depth) {
     if (word->does == CCODE) return !word->outside;
-    if (depth > 6 || !word->body || word->outside) return false;
+    if (depth > 6 || !body_of((Word *)word) || word->outside) return false;
     for (size_t n = 0; n < word->body->scope.names.length; n++)
         if (global_of(&word->body->scope, n)) return false;
     static const Word *inside[8]; /* a word that calls itself does as its other lines do */
@@ -83,7 +83,7 @@ static bool learned;     /* one of them changes more than was known */
 static unsigned changes_of_lines(const List *lines, const Body *in);
 static unsigned changes_of(Word *word) { /* a bit for each place whose list the word changes */
     if (word->does == CCODE) return places_named(word, &word->changed);
-    if (!word->body) return SOMETHING;
+    if (!body_of((Word *)word)) return SOMETHING;
     if (word->changes_known) return word->changes;
     for (size_t i = 0; i < looked_into.length; i++) if (looked_into.at[i] == word) return word->changes; /* so far */
     push(&looked_into, word);

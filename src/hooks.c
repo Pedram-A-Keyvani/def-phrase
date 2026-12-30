@@ -36,6 +36,10 @@ static unsigned long long included(const char *c, const char *folder, unsigned l
 /* ---- the hooks this compiler has: written for each one made (`table`); none in the one `make` makes */
 extern const BuiltIn built_in[];
 static List used; /* of char: the hashes of those this run asked for */
+unsigned long long hooks_hash(unsigned long long hash) {
+    for (size_t i = 0; i < used.length; i++) hash = hash_of(used.at[i], hash);
+    return hash;
+}
 void hooks_remember(void) { remember(&used, sizeof used); }
 static const BuiltIn *has(const char *hash) {
     for (const BuiltIn *b = built_in; b->hash; b++)

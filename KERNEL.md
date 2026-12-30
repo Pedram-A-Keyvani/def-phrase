@@ -901,6 +901,7 @@ These are set in a `hook line LINE` of a statement.
 | [`LINE["title of"]`](#linetitle-of) | `"proofs"`, or a name of your own | the line is a title in a word's body |
 | [`LINE["links with"]`](#linelinks-with) | the name of a library of C | the app is linked with it |
 | [`LINE["instead"]`](#a-hook-that-writes-lines) | lines, added | what is read in the place of the line |
+| [`LINE["is not mine"]`](#lineis-not-mine) | `true` | the line only looks like the statement |
 | [any other `LINE["FACT"]`](#any-other-linefact) | anything | for the language that reads the program's lines |
 
 #### `LINE["shared c"]`
@@ -924,6 +925,39 @@ compiler shows (see [The parts of a word](#the-parts-of-a-word)). Any other name
 
 The name of a library of C, as the linker has it: `"sqlite3"` for `-lsqlite3`. Every app that uses the file is linked with it. `m` and
 threads are always there.
+
+#### `LINE["is not mine"]`
+
+`true`: the line is written like the statement and means something else, so it is read as if the statement were not there.
+
+```
+statement COUNT cups of WHAT
+    hook line LINE
+        Fits is (the number "COUNT" holds) is not nothing.
+        LINE["is not mine"] is not fits.
+        Fits? Add "say COUNT * 240" to LINE["instead"].
+
+def my cups of WHAT
+    Say WHAT " in my cups".
+
+2 cups of flour.
+My cups of "tea".
+
+resources
+    lib/grammar
+    lib/kernel
+    lib/console
+    lib/forms
+    lib/joined
+    lib/kinds
+    lib/lists
+    lib/logic
+    lib/math
+    lib/numbers
+    lib/tables
+```
+
+Output: `480`, then `tea in my cups`
 
 #### `LINE["runs first"]` and `LINE["runs last"]`
 
@@ -1252,7 +1286,7 @@ A file with the resource `lib/kernel as self` can read the language as a table w
 
 | Key | Holds |
 |---|---|
-| `self["words"]` | every word, by its phrase, with its facts, the `language` it is written in, and whether this file sees it (`is seen`) |
+| `self["words"]` | every word, by its phrase, with its facts, the `language` it is written in, whether this file sees it (`is seen`), and whether it is this file's own (`is here`) |
 | `self["languages"]`, `["statements"]`, `["flags"]` | the entries, by name; `flags` are the statements about a word |
 | `self["last word"]` | the word made before this one |
 | `self["definition"]` | the word being made (`WORD` in a hook) |

@@ -31,7 +31,7 @@ static const List *asked_of(Word *word, const List *lines, List *all) {
             const char *text = tokens.at[t].text;
             if (tokens.at[t].kind != WORD) continue;
             if (text[strspn(text, "ABCDEFGHIJKLMNOPQRSTUVWXYZ")] == 0) { if (text[1]) one_more_place(asked, text, 0); continue; }
-            for (size_t n = word->takes; word->does == TREE && word->body && n < word->body->scope.names.length; n++)
+            for (size_t n = word->takes; word->does == TREE && body_of(word) && n < word->body->scope.names.length; n++)
                 if (!strcmp(word->body->scope.names.at[n], text) && !global_of(&word->body->scope, n)) one_more_place(asked, text, n + 1);
         }
         push(all, asked);
@@ -316,7 +316,7 @@ static const Node *sets_to(const Node *node, Way *way, int *name) {
     const Word *word = node->word;
     const Node *line = node, *value = NULL;
     if (!node->naming) {
-        const Statement *s = word->does == TREE && word->body && word->body->lines.length == 1 && word->body->scope.names.length == (size_t)word->takes ? word->body->lines.at[0] : NULL;
+        const Statement *s = word->does == TREE && body_of((Word *)word) && word->body->lines.length == 1 && word->body->scope.names.length == (size_t)word->takes ? word->body->lines.at[0] : NULL;
         if (!s || s->question || s->block.length || !s->node || s->node->what != CALL || !s->node->naming) return NULL;
         line = s->node;
     }
@@ -583,9 +583,6 @@ static bool prove(Word *word) {
 }
 
 /* ---- the whole program */
-static bool in_app(const Program *program, const Word *word) {
-    return program->top && word->line->source && package_of(word->line->source->path) == package_of(program->top->path);
-}
 static Proving *of_program(Program *program) {
     if (!program->proving) program->proving = take(sizeof *program->proving);
     return program->proving;

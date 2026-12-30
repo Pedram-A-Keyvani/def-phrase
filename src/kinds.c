@@ -345,6 +345,15 @@ Instance *instance_for(Types *types, Word *word, const Kinds *given) {
     return instance;
 }
 
+static Program *reading; /* the program whose bodies are read */
+bool in_app(const Program *program, const Word *word) {
+    return program->top && word->line->source && package_of(word->line->source->path) == package_of(program->top->path);
+}
+/* the lines of a word: a library's are read when they are first asked for. While compiling, only what was called has any */
+Body *body_of(Word *word) {
+    if (word->does == TREE && !word->body && reading && !reading->reached_only && !is_template(word)) read_one(reading, word, word->body = take(sizeof(Body)));
+    return word->body;
+}
 Word *promise_read(Program *program, Word *asked) {
     if (!asked->body) read_one(program, asked, asked->body = take(sizeof(Body)));
     return asked;
@@ -597,13 +606,16 @@ static bool speaks_of_the_kernel(const List *lines, const char *name) {
 bool is_template(const Word *word) { return word->written && speaks_of_the_kernel(&word->line->below, word->line->source->kernel); }
 
 Body *read_all(Program *program) {
+    remember(&reading, sizeof reading);
+    reading = program;
     Body *main = take(sizeof(Body));
     /* every body is read first: the words', the program's, then those made while reading */
     for (size_t i = 0; i <= program->words.length + program->made.length; i++) {
         Word *word = i < program->words.length ? program->words.at[i] : i > program->words.length ? program->made.at[i - program->words.length - 1] : NULL;
         if (word && word->does != TREE) continue;
         if (word && i < program->words.length && is_template(word)) continue; /* only what is made of it is read */
-        if (word && program->reached_only) continue; /* read when first called */
+        if (word && (program->reached_only || !in_app(program, word))) continue; /* read when first called */
+        if (word && word->body) continue;
         read_one(program, word, word ? (word->body = take(sizeof(Body))) : main);
         for (size_t p = 0; word && p < promises(word)->length; p++) promise_read(program, word->promises.at[p]); /* what is wrong with one is said, used or not */
         for (size_t p = 0; word && p < needs_asked(word)->length; p++) promise_read(program, word->needed.at[p]);

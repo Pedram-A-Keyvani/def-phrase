@@ -142,9 +142,36 @@ void dl_replace(dl_value list, size_t n, dl_value item); /* where `list` is a li
 
 /* ---- tables keep the order names were put in */
 dl_table dl_table_new(void);
-const dl_value *dl_table_find(dl_table t, dl_text name);
-dl_text dl_table_name(dl_table t, dl_text of, size_t from, size_t length); /* borrowed */
-void dl_table_set(dl_table t, dl_text name, dl_value value); /* takes the value over */
+const dl_value *dl_table_look(dl_table t, dl_text name);
+void dl_table_put(dl_table t, dl_text name, dl_value value);
+/* the name found last is mostly asked for again, or set next */
+static inline const dl_value *dl_table_find(dl_table t, dl_text name) { return t->keys[t->last] == name ? &t->values[t->last] : dl_table_look(t, name); }
+/* The last step of a hash: H, made of the length and what came before, and the last up to 8 bytes as one number, the first in its
+ * lowest bits. It is never 0: a text with 0 has none yet. Each step can be undone, in the 63 bits that are kept, so two texts of one
+ * length up to 7 bytes never have the same. */
+#define DL_MUCH UINT64_C(0x9E3779B97F4A7C15)
+static inline uint64_t dl_mixed(uint64_t h, uint64_t last) { return h = (h ^ last) * DL_MUCH << 1 >> 1, (h ^ h >> 32) | UINT64_C(1) << 63; }
+/* The name of a table that has these bytes of a text, put there with nothing when it has none: so equal parts are one text. It is the
+ * table's: keep it. A short one is read at once, and its hash alone says whether it is there. */
+dl_text dl_table_name_look(dl_table t, dl_text of, size_t from, size_t length);
+static inline dl_text dl_table_name(dl_table t, dl_text of, size_t from, size_t length) {
+    if (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__ && length < 8 && from + 8 <= of->length && t->slot_count) {
+        uint64_t v;
+        memcpy(&v, of->at + from, 8);
+        uint64_t h = dl_mixed(length * DL_MUCH, v & ((UINT64_C(1) << 8 * length) - 1));
+        for (size_t i = h & (t->slot_count - 1); t->slots[i]; i = (i + 1) & (t->slot_count - 1)) {
+            dl_text key = t->keys[t->slots[i] - 1];
+            if (key->hash == h && key->length == length) return key;
+        }
+    }
+    return dl_table_name_look(t, of, from, length);
+}
+static inline void dl_table_set(dl_table t, dl_text name, dl_value value) { /* takes the value over */
+    if (t->keys[t->last] != name) { dl_table_put(t, name, value); return; }
+    dl_value old = t->values[t->last];
+    t->values[t->last] = value;
+    dl_drop(old);
+}
 
 /* ---- what compiled lines use */
 dl_value dl_copied(dl_value v); /* takes v over */

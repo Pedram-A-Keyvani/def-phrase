@@ -1005,7 +1005,7 @@ static void facts(Text *out, int depth, const Source *source, const Word *origin
     add(out, "%d\thas its name\ts\t%s\n%d\tlanguage\ts\t%s\n", depth, word->naming ? escaped(word->names[word->naming - 1]) : word->has_its_name ? escaped(word->has_its_name) : "", depth, word->language);
     if (!made) { /* one of the words there are */
         Line here = {.source = (Source *)source};
-        add(out, "%d\tis seen\tb\t%d\n", depth, sees(&here, original));
+        add(out, "%d\tis seen\tb\t%d\n%d\tis here\tb\t%d\n", depth, sees(&here, original), depth, original->line && original->line->source == source);
         for (size_t i = 0; i < original->facts.length; i++) { /* what flags of a library say of it, for that library */
             const FactKept *kept = original->facts.at[i];
             if (fact_in(&original->facts, kept->name) == kept->value) add(out, "%d\t%s\ts\t%s\n", depth, escaped(kept->name), escaped(kept->value));
@@ -1080,6 +1080,7 @@ static bool set_fact(Word *word, const char *field, const char *value) {
     else if (!strcmp(field, "literal")) word->literal = (List){0}; /* its items follow */
     else if (!strcmp(field, "lines")) word->said = (List){0};      /* and here */
     else if (!strcmp(field, "instead")) word->instead = (List){0}; /* and here */
+    else if (!strcmp(field, "is not mine")) word->declined = !strcmp(value, "1"); /* a statement's: the line is not one of it */
     else return false;
     return true;
 }
@@ -1130,8 +1131,9 @@ static List spelled(const Program *program) {
     }
     return all;
 }
-/* takes back what was told: the kernel's sections change the language, the rest is kept */
-static void take_back(Loading *loading, const Line *where, const char *given, Word *definition) {
+/* takes back what was told: the kernel's sections change the language, the rest is kept. What is as in STATE, which was
+ * given, says nothing new of the words there are */
+static void take_back(Loading *loading, const Line *where, const char *state, const char *given, Word *definition) {
     Program *program = loading->program;
     Text data = {0};
     add(&data, "%s", "");
@@ -1140,6 +1142,14 @@ static void take_back(Loading *loading, const Line *where, const char *given, Wo
     for (const char *at = program->told; *at;) {
         const char *end = strchr(at, '\n');
         if (!end) break;
+        const char *was = state ? strchr(state, '\n') : NULL;
+        bool same = was && was - state == end - at && !memcmp(state, at, end - at);
+        state = same ? was + 1 : NULL; /* from the first that differs on, each is looked at */
+        if (same && *at != '0' && !strcmp(section, "words")) {
+            if (*at == '1') name = copy(at + 2, strcspn(at + 2, "\t"));
+            at = end + 1;
+            continue;
+        }
         char *record = copy(at, end - at);
         at = end + 1;
         char *key = strchr(record, '\t'), *kind = key ? strchr(key + 1, '\t') : NULL, *value = kind ? strchr(kind + 1, '\t') : NULL;
@@ -1165,7 +1175,7 @@ static void take_back(Loading *loading, const Line *where, const char *given, Wo
                 const Spelled *one = phrases.at[i];
                 if (strcmp(one->said, name)) continue;
                 const char *kept = fact_in(&one->word->facts, key);
-                if (strcmp(key, "has its name") && strcmp(key, "language") && strcmp(key, "is seen") && (!kept || strcmp(escaped(kept), value)))
+                if (strcmp(key, "has its name") && strcmp(key, "language") && strcmp(key, "is seen") && strcmp(key, "is here") && (!kept || strcmp(escaped(kept), value)))
                     fail(where, "of a word there is, only `has its name` can be changed, not `%s`", key);
                 if (!strcmp(key, "has its name") && *value && !place_called(one->word, value)) fail(where, "`%s` has no place %s", name, value);
                 change(program, where->source, one->word, key, value), found = true;
@@ -1243,9 +1253,9 @@ static void run_self(Loading *loading, const Line *where, List lines, Word *defi
     const Source *home = lines.length ? ((Line *)lines.at[0])->source : NULL;
     const char *given = self_view(loading->program, where, &lines, where->source, home);
     wrap(&lines, where, home, false);
-    const char *said = compile_time(loading->program, where, lines, form("%s%s", state_of(loading, where->source, definition), given));
+    const char *state = state_of(loading, where->source, definition), *said = compile_time(loading->program, where, lines, form("%s%s", state, given));
     fputs(said, stderr); /* what the lines said, while compiling */
-    take_back(loading, where, given, definition);
+    take_back(loading, where, state, given, definition);
 }
 
 /* `NAME["FACT"] is VALUE`, or `add VALUE to NAME["FACT"]`, with VALUE a number, a text, true or
@@ -1327,6 +1337,7 @@ static void set_said(Hook *hook, const Line *line, const char *fact, const char 
                 if (!isalnum((unsigned char)*at) && !strchr("+-_.", *at)) fail(line, "a library of C is said by its name alone, as `sqlite3`: not `%s`", value);
             push(&hook->program->links, (void *)value);
         }
+        else if (!strcmp(fact, "is not mine") && !adding) hook->declined = yes;
         else if (!strcmp(fact, "title of") && !adding) fail(hook->line, "`%s` is a title: it goes over lines of a word's body", hook->line->text);
         else { /* a fact for the language that reads the line: the line is kept in its place for it */
             if (!hook->in_program) fail(line, "a library holds words only: write this in a program, or in a word");
@@ -1363,8 +1374,8 @@ static void each_line(List *lines, Source *source, int number, Source *words_of)
         each_line(&line->below, source, number, words_of);
     }
 }
-/* LINE of a hook with NAME written as VALUE, what it took. A text that a text of the hook cannot hold, as it has quotes in it,
- * is asked of TABLE there: `"NAME"` is TABLE["took"]["NAME"] */
+/* LINE of a hook with NAME written as VALUE, what it took. The text `"NAME"` alone is asked of TABLE, as TABLE["took"]["NAME"]:
+ * the lines are then the same for each line they run for, so they are built once, and what was taken may have quotes in it. */
 static Line *with_taken(const Line *line, const char *name, const char *value, const char *table) {
     Line *made = take(sizeof *made);
     *made = *line, made->below = (List){0};
@@ -1376,8 +1387,11 @@ static Line *with_taken(const Line *line, const char *name, const char *value, c
         end = s + 1 + strcspn(s + 1, "\"");
         if (quoted && *end) end++;
         const char *part = copy(s, end - s), *filled = replaced(part, name, value);
-        if (!quoted || !strchr(value, '"') || !strcmp(part, filled)) { add(&text, "%s", filled); continue; }
-        if (strcmp(part, form("\"%s\"", name))) fail(line, "what `%s` took has a text in it, `%s`, so it is a text of its own here: `\"%s\"`, joined to the rest", name, value, name);
+        if (!quoted || strcmp(part, form("\"%s\"", name))) {
+            if (quoted && strchr(value, '"') && strcmp(part, filled)) fail(line, "what `%s` took has a text in it, `%s`, so it is a text of its own here: `\"%s\"`, joined to the rest", name, value, name);
+            add(&text, "%s", filled);
+            continue;
+        }
         add(&text, "%s", asked);
     }
     made->text = text.at;
@@ -1428,6 +1442,7 @@ static void run_def_hook(Loading *loading, Slot *slot, Hook *hook) {
     loading->hook = hook, loading->took = slot->arguments;
     run_self(loading, hook->line, body, word);
     loading->hook = NULL, word->line = before;
+    if (!hook->word && word->declined) { hook->declined = true; return; }
     for (size_t i = 0; i < word->instead.length; i++) push(&hook->instead, word->instead.at[i]);
     if (hook->instead.length) in_its_place(loading, slot, hook);
     else if (!hook->word) fail(hook->line, "the hook of `%s` wrote no lines: it adds them to `%s[\"instead\"]`", hook->line->text, slot->name);
@@ -1443,6 +1458,7 @@ static void written_out(Loading *loading, List *lines, const Line *header) {
         Entry *statement = written_by(loading, line, "statement", line, &hook);
         if (!statement || !statement->writes) { written_out(loading, &line->below, line); continue; }
         run(loading, statement->line, &hook);
+        if (hook.declined) { written_out(loading, &line->below, line); continue; }
         *lines = spliced(*lines, i--, hook.replace);
     }
 }
@@ -1706,7 +1722,7 @@ static Source *load_file(Loading *loading, const char *path, bool is_program) {
             Line *own = take(sizeof *own); /* the lines of the body alone */
             *own = *(Line *)lines.at[under], own->below = parts.body, own->about = 0;
             word->within = own->within, loading->written = 0;
-            written_out(loading, &own->below, own);
+            if (word->reads == BODY_WORDS && !language->body) written_out(loading, &own->below, own); /* C, and what the language makes of a body, are no sentences */
             List nested = nested_out(word, &own->below), last = {0};
             if (nested.length && !own->below.length) fail(own, "`%s` has only words in its body, and no sentence that says what it does", own->text);
             if (nested.length || word->within) {
@@ -1786,6 +1802,10 @@ void list_words(Program *program, bool tabbed) {
 Program *load_all(void) {
     Loading loading = {.program = take(sizeof(Program)), .app = "", .app_folder = ""};
     loading.program->state = loading.program->told = "";
+    static bool going_on; /* a hook that is wrong is wrong in these files too: that is said as it is, with none looked through again */
+    if (going_on) return loading.program;
+    remember(&going_on, sizeof going_on);
+    going_on = true;
     List packages = package_list();
     for (size_t p = 1; p < packages.length; p++) {
         const char *folder = ((Package *)packages.at[p])->folder;
@@ -1798,6 +1818,7 @@ Program *load_all(void) {
             for (size_t f = 0; f < files.length; f++) load_file(&loading, files.at[f], false);
         }
     }
+    going_on = false;
     return loading.program;
 }
 

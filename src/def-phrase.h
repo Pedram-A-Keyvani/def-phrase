@@ -67,6 +67,7 @@ typedef struct Source {
     List runs_first, runs_last; /* of Wrap: lines around those that run while compiling (`runs first`, `runs last`) */
     const Line *using; /* while its resources are read: the line being read; a file that uses it back sees none of its words yet */
     bool read;         /* all its lines are read */
+    unsigned long long hash; /* of its text, once asked */
     bool sentences; /* it is told in sentences: a value that a later sentence of the same block takes the place of is an error */
     const struct Package *package; /* the package it is in, once asked */
 } Source;
@@ -127,6 +128,7 @@ typedef struct Word {
     const char *reader;   /* `reads`: the language whose `hook read` reads its body */
     List said;            /* of char: the lines a `hook body WORD` wrote for its body, `WORD["lines"]` */
     List instead;         /* of char: the lines a hook wrote to be read in the place of the word (`WORD["instead"]`) */
+    bool declined;        /* of a statement's line, while its hook runs: it is not one of it (`LINE["is not mine"]`) */
     bool translated;      /* it wrote some: they are the body */
     const char *names[8]; /* what the arguments are called: A0, A1, ... or words in capitals */
     List literal;  /* of char: words in capitals that are part of the phrase, not arguments */
@@ -320,7 +322,9 @@ typedef struct { Word *word; Body *body; Kinds *given, *variables, *nodes, resul
                  bool careful, written; /* one to run under a TRY is wanted, and is written */ } Instance;
 typedef struct { Program *program; List instances; /* the program's own lines first */ bool changed; } Types;
 Types *work_out(Program *program);
-Body *read_all(Program *program); /* reads every body; gives the program's own */
+Body *read_all(Program *program); /* reads every body of the program's own package; gives that of its own lines */
+Body *body_of(Word *word); /* the lines of a word, read now when they were not */
+bool in_app(const Program *program, const Word *word); /* whether the word is of the program's own package */
 void count_uses(const Program *program, const struct Body *main, int *uses); /* how often each word is used, by its number */
 bool is_template(const Word *word); /* takes words as written and speaks of self: read for each use */
 Kinds kinds_of(const Instance *instance, const Node *node);
@@ -394,6 +398,7 @@ bool build_c(const char *c, const char *out, const char *flags); /* main.c */
 const char *kept_program(const char *kind, size_t most, const char *c, const char *flags, const Line *where, const char *wrong); /* main.c */
 #define HASH 14695981039346656037ull
 unsigned long long hash_of(const char *text, unsigned long long hash); /* hooks.c */
+unsigned long long hooks_hash(unsigned long long hash); /* hooks.c: of the hooks this run asked for so far */
 const char *cache_folder(void);
 char *contents(const char *path);
 List comment_over(const char *path, int number); /* source.c: the lines of the comment over a line of a file */

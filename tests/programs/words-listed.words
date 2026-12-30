@@ -1,13 +1,13 @@
 the result                                   result.def:6
 it ends                                      result.def:14
 area of SIDE                                 shapes.def:4
-say VALUE                                    console.def:35
-give NAME                                    console.def:42
-ask for NAME                                 console.def:43
-the environment NAME                         console.def:64
-the environment NAME or else ELSE            console.def:75
-wait until enter is pressed COUNT times      console.def:83
-wait COUNT times                             console.def:84
-wait COUNT                                   console.def:85
+say VALUE                                    console.def:8
+give NAME                                    console.def:15
+ask for NAME                                 console.def:16
+the environment NAME                         console.def:59
+the environment NAME or else ELSE            console.def:70
+wait until enter is pressed COUNT times      console.def:78
+wait COUNT times                             console.def:79
+wait COUNT                                   console.def:80
 LOUD shouted                                 words-listed.def:4
 LOUD yelled                                  words-listed.def:5

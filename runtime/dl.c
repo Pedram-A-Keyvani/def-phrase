@@ -122,16 +122,21 @@ static dl_text part_new(void) { return dl_allocate(NULL, sizeof(struct dl_text_o
 static void part_free(dl_text t) { free(t); }
 #else
 static dl_text spare; /* chained through `owner` */
-static dl_text part_new(void) {
-    if (!spare) {
+static struct dl_text_object *fresh, *fresh_end; /* those of the last page that were never used: a program touches what it needs */
+__attribute__((noinline)) static dl_text part_fresh(void) {
+    if (fresh == fresh_end) {
         enum { DL_PARTS = 2 << 20, DL_MANY = DL_PARTS / sizeof(struct dl_text_object) }; /* one huge page, where there are some: they make the splitting faster */
         char *room = dl_allocate(NULL, 2, DL_PARTS); /* what is before and after the page is never touched */
-        struct dl_text_object *block = (void *)(room + (DL_PARTS - (uintptr_t)room % DL_PARTS) % DL_PARTS);
+        fresh = (void *)(room + (DL_PARTS - (uintptr_t)room % DL_PARTS) % DL_PARTS);
 #ifdef MADV_HUGEPAGE
-        madvise(block, DL_PARTS, MADV_HUGEPAGE);
+        madvise(fresh, DL_PARTS, MADV_HUGEPAGE);
 #endif
-        for (int i = 0; i < DL_MANY; i++) block[i].owner = spare, spare = &block[i];
+        fresh_end = fresh + DL_MANY;
     }
+    return fresh++;
+}
+static dl_text part_new(void) {
+    if (__builtin_expect(!spare, 0)) return part_fresh();
     dl_text t = spare;
     spare = t->owner;
     return t;
@@ -153,19 +158,20 @@ dl_value dl_fixed(const char *data, size_t length) { /* the program holds it to 
 /* Tables, and the small blocks of their names, are a few sizes and can come in great numbers, as
  * the rows of a list: they have their own spares, cut from blocks. (Lists and ranges are few: in a pool, the loops that fill them ran
  * slower.) Under memory checkers each is its own allocation. */
-typedef struct { size_t size; void *spare; /* chained through each one's first bytes */ } dl_pool;
+typedef struct { size_t size; void *spare; /* chained through each one's first bytes */ char *fresh; size_t left; /* never used */ } dl_pool;
 #ifdef __SANITIZE_ADDRESS__
 static void *pool_take(dl_pool *pool) { return dl_allocate(NULL, 1, pool->size); }
 static void pool_give(dl_pool *pool, void *object) { (void)pool; free(object); }
 #else
-__attribute__((noinline)) static void pool_grow(dl_pool *pool) {
+__attribute__((noinline)) static void *pool_fresh(dl_pool *pool) {
     enum { DL_BLOCK = 256 << 10 };
-    size_t many = DL_BLOCK / pool->size;
-    char *block = dl_allocate(NULL, many, pool->size);
-    for (size_t i = many; i-- > 0;) *(void **)(block + i * pool->size) = pool->spare, pool->spare = block + i * pool->size;
+    if (!pool->left) pool->left = DL_BLOCK / pool->size, pool->fresh = dl_allocate(NULL, pool->left, pool->size);
+    void *object = pool->fresh;
+    pool->fresh += pool->size, pool->left--;
+    return object;
 }
 static void *pool_take(dl_pool *pool) {
-    if (__builtin_expect(!pool->spare, 0)) pool_grow(pool);
+    if (__builtin_expect(!pool->spare, 0)) return pool_fresh(pool);
     void *object = pool->spare;
     pool->spare = *(void **)object;
     return object;
@@ -267,26 +273,19 @@ void dl_replace(dl_value list, size_t n, dl_value item) {
 }
 
 /* ---- tables */
-/* The hash of some bytes, 8 at a time; the last up to 8 are read as two halves that may lie over each other. It is never 0: a text
- * with 0 has none yet. Its low bits say where a table looks first. */
+/* The hash of some bytes, 8 at a time (see dl_mixed). Its low bits say where a table looks first. */
 static inline uint64_t hash_of(const char *s, size_t length) {
-    const uint64_t much = UINT64_C(0x9E3779B97F4A7C15);
-    uint64_t h = length * much, v = 0;
-    for (; length > 8; s += 8, length -= 8) memcpy(&v, s, 8), h = (h ^ v) * much, h ^= h >> 29;
+    uint64_t h = length * DL_MUCH, v = 0;
+    for (; length > 8; s += 8, length -= 8) memcpy(&v, s, 8), h = (h ^ v) * DL_MUCH, h ^= h >> 29;
     if (length >= 4) {
-        uint32_t a, b;
+        uint32_t a, b; /* the first four and the last four, without those that are in both */
         memcpy(&a, s, 4), memcpy(&b, s + length - 4, 4);
-        v = a | (uint64_t)b << 32;
-    } else v = length ? (unsigned char)s[0] | (uint64_t)(unsigned char)s[length / 2] << 8 | (uint64_t)(unsigned char)s[length - 1] << 16 : 0;
-    h = (h ^ v) * much;
-    return (h ^ h >> 32) | UINT64_C(1) << 63;
+        v = a | (uint64_t)b >> 8 * (8 - length) << 32;
+    } else if (length) v = (unsigned char)s[0] | (uint64_t)(unsigned char)s[length / 2] << 8 * (length / 2) | (uint64_t)(unsigned char)s[length - 1] << 8 * (length - 1);
+    return dl_mixed(h, v);
 }
-static inline bool same_bytes(const char *a, const char *b, size_t length) { /* up to 8 without a call */
-    if (length > 8 || length < 4) return length > 8 ? !memcmp(a, b, length) : !length || (a[0] == b[0] && a[length / 2] == b[length / 2] && a[length - 1] == b[length - 1]);
-    uint32_t v, w, x, y;
-    memcpy(&v, a, 4), memcpy(&w, b, 4), memcpy(&x, a + length - 4, 4), memcpy(&y, b + length - 4, 4);
-    return !((v ^ w) | (x ^ y));
-}
+/* whether two names with the same hash and length are the same: up to 7 bytes, the hash says it (see dl_mixed) */
+static inline bool same_bytes(const char *a, const char *b, size_t length) { return (length < 8 && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__) || !memcmp(a, b, length); }
 __attribute__((noinline)) static uint64_t hash_made(dl_text t) { return t->hash = hash_of(t->at, t->length); }
 static inline uint64_t hash(dl_text t) { return t->hash ? t->hash : hash_made(t); } /* kept in the text: a word met again is not read again */
 /* A table has room for 1 name in itself, as each row of a list often needs; then its names, and
@@ -336,7 +335,6 @@ static inline size_t slot(dl_table t, dl_text name) {
 /* A name is often looked at and then set (`has`, `at`, `put`): the one found last needs no search.
  * A table never loses a name, so `last` is always one of its places, or 0 in an empty table, whose
  * first key is NULL. */
-static bool again(dl_table t, dl_text name) { return t->keys[t->last] == name; }
 /* A table of a few names has no slots: it reads them all. Its finding and setting are out of the
  * way of a table with slots, whose are inlined where they are used. */
 static size_t read_all(dl_table t, dl_text name) { /* where `name` is, or the length */
@@ -367,45 +365,32 @@ __attribute__((noinline)) static bool set_inside(dl_table t, dl_text name, dl_va
     t->values[t->length++] = value;
     return true;
 }
-const dl_value *dl_table_find(dl_table t, dl_text name) {
-    if (again(t, name)) return &t->values[t->last];
+const dl_value *dl_table_look(dl_table t, dl_text name) {
     if (!t->slot_count) return find_inside(t, name);
     uint32_t n = t->slots[slot(t, name)];
     if (!n) return NULL;
     t->last = n - 1;
     return &t->values[t->last];
 }
-/* the name of the table that has these bytes of a text, put there with nothing when it has none: so equal parts are one text */
-dl_text dl_table_name(dl_table t, dl_text of, size_t from, size_t length) {
-    const char *at = of->at + from;
-    if (t->slot_count) {
-        uint64_t h = hash_of(at, length);
-        for (size_t i = h & (t->slot_count - 1); t->slots[i]; i = (i + 1) & (t->slot_count - 1)) {
-            dl_text key = t->keys[t->slots[i] - 1];
-            if (key->hash == h && key->length == length && same_bytes(key->at, at, length)) return key;
-        }
-    }
+__attribute__((noinline)) static dl_text name_added(dl_table t, dl_text of, size_t from, size_t length) {
     dl_text part = dl_text_part(of, from, length);
-    if (!t->slot_count && t->length) {
-        size_t i = read_all(t, part);
-        if (i < t->length) return dl_drop(dl_of_text(part)), t->keys[i];
-    }
+    size_t i = t->slot_count ? t->length : read_all(t, part);
+    if (i < t->length) return dl_drop(dl_of_text(part)), t->keys[i];
     dl_table_set(t, part, dl_nothing());
     dl_drop(dl_of_text(part)); /* the table has it */
     return part;
 }
-__attribute__((noinline)) static void set_other(dl_table t, dl_text name, dl_value value);
-void dl_table_set(dl_table t, dl_text name, dl_value value) {
-    if (again(t, name)) {
-        dl_value old = t->values[t->last];
-        t->values[t->last] = value;
-        dl_drop(old);
-        return;
+dl_text dl_table_name_look(dl_table t, dl_text of, size_t from, size_t length) {
+    const char *at = of->at + from;
+    uint64_t h = hash_of(at, length);
+    for (size_t i = h & (t->slot_count - 1); t->slot_count && t->slots[i]; i = (i + 1) & (t->slot_count - 1)) {
+        dl_text key = t->keys[t->slots[i] - 1];
+        if (key->hash == h && key->length == length && same_bytes(key->at, at, length)) return key;
     }
-    set_other(t, name, value);
+    return name_added(t, of, from, length);
 }
 /* setting a name other than the one found last */
-static void set_other(dl_table t, dl_text name, dl_value value) {
+void dl_table_put(dl_table t, dl_text name, dl_value value) {
     if (!t->slot_count && set_inside(t, name, value)) return;
     if (t->length + 1 >= t->slot_count / 4) { /* a quarter full at most: a name is mostly in the first slot it could take */
         if (t->length >= UINT32_MAX / 4) dl_error(NULL, "out of memory");
