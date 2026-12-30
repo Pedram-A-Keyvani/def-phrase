@@ -57,7 +57,7 @@ ask for people.
 until it is at least 1:
     say "Somebody has to come.".
 say 100 ÷ people.
-say the name of (the first of [a way with name "a" and words "A", a way with name "b" and words "B"] without ["a"]).
+say the name of the first of [a way with name "a" and words "A", a way with name "b" and words "B"] without ["a"].
 say a part of 100 from 0.
 say a piece of 100 from 0.
 say a lost part of 100 from 0.

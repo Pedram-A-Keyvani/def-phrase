@@ -10,7 +10,7 @@ def start over
     "done".
 
 say word " / " start over " / " word.
-say items joined with (start over).
+say items joined with start over.
 for each item in items:
     say item " " start over.
 

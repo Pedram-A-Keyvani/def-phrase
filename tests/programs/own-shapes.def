@@ -16,7 +16,7 @@ def BASE to the TIMES
 
 say 10 minus 2 plus 3.
 say twice 1 plus 2.
-say (twice 1) plus 2.
+say two plus 2, where two is twice 1.
 say 2 * 3 to the 2.
 say 2 to the 3, plus 1.
 level is 5.

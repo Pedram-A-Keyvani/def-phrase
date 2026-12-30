@@ -30,7 +30,7 @@ put parts in t at "x".
 say t at "x".
 w is "one two  three" split by " ".
 say w.
-say ((item 1 of ("x" split by ",")) split by "x").
+say item 1 of "x" split by ",", split by "x".
 
 resources
     lib/grammar

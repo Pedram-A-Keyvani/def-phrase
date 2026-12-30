@@ -19,7 +19,7 @@ language stable
             both self["words"][phrase]["language"] = "horse" and self["words"][phrase]["is seen"]?
                 said is [said, " ", phrase] put together.
         give up because "a stable needs a horse" when said = WORD["text"].
-        add ([quote, said, quote] put together) to WORD["lines"].
+        add [quote, said, quote] put together to WORD["lines"].
 
 resources
     lib/grammar

@@ -98,7 +98,7 @@ def forever N
 forever 1.
 it did not work?
     say the reason.
-say ("[1, 2" read as json).
+say "[1, 2" read as json.
 it did not work?
     say the reason.
 

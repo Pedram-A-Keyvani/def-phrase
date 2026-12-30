@@ -72,7 +72,7 @@ def compared(phrase, says):
     for i, place in enumerate(places):
         lines.append('    ' * i + f'For each place{i} in numbers from 1 to {len(place)}:')
         lines.append('    ' * (i + 1) + f'v{i} is item place{i} of all{i}.')
-    lines.append('    ' * len(places) + f'Got is ({small.format(*names)}).')
+    lines.append('    ' * len(places) + 'Got is ' + ('' if says in SIGNS and says[0] not in '<>' else 'whether ') + small.format(*names) + '.')
     lines.append('    ' * len(places) + 'Say got.')
     return '\n'.join(lines), expected
 
@@ -80,7 +80,13 @@ def compared(phrase, says):
 def asked(phrase, needs, line, number):
     """the lines that ask LINE of every odd value, and what is said when it does not hold"""
     claim, _, when = line.partition(' when ')
-    claim, when = (part.replace('the result', f'({phrase})') for part in (claim, when))
+    def told(text):
+        """TEXT with a name for each `the result` in it, and what they are"""
+        ways = [f'result{n}' for n in range(text.count('the result'))]
+        for way in ways:
+            text = text.replace('the result', way, 1)
+        return text + ''.join(f', {"and" if n else "where"} {way} is {phrase}' for n, way in enumerate(ways))
+    claim, when = told(claim), told(when)
     ends = when == 'it ends' # of what its places are once it is done
     names = sorted(set(re.findall(r'\b[A-Z]+\b', ' '.join([claim, phrase if ends else when] + needs))))
     out, depth = [], 0
@@ -91,7 +97,7 @@ def asked(phrase, needs, line, number):
         depth += 1
     small = lambda text: re.sub(r'\b[A-Z]+\b', lambda m: m[0].lower(), text)
     for question in needs + ([when] if when and not ends else []):
-        add(f'so is ({small(question)})')
+        add(f'so is whether {small(question)}')
         add('it did not work?') # the word gives nothing here, so nothing is said of what it gives
         out.append('    ' * (depth + 1) + 'so is 0 > 1.')
         add('so?')
@@ -106,7 +112,7 @@ def asked(phrase, needs, line, number):
         out.append('    ' * (depth + 1) + 'ran is 0 > 1.')
         add('ran?')
         depth += 1
-    add(f'held is ({small(claim)})')
+    add(f'held is whether {small(claim)}')
     add('it did not work?') # it gave nothing, and said why: that breaks no promise
     out.append('    ' * (depth + 1) + 'held is 1 > 0.')
     add('not held?')

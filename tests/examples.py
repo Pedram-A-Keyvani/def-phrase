@@ -94,7 +94,7 @@ def run(lines, own=False):
 
 
 def shown(example):
-    return 'say (%s) as json' % example[2]
+    return 'say shown as json, where shown is %s' % example[2]
 
 
 failed = 0

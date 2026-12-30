@@ -24,7 +24,7 @@ the program's own question
 x < 300?
     x is not at least 100?
         say 1 pounds x.
-say (3 pounds x) if x < 100 otherwise 0.
+say 3 pounds x if x < 100 otherwise 0.
 
 what another def needs, and a rule above the line
 -------------------------------------------------

@@ -6,7 +6,7 @@ def the first of ITEMS
         give up because "there is no first of nothing".
     item 1 of ITEMS.
 
-self["first"] is the first of (an empty list).
+self["first"] is the first of an empty list.
 say "never said".
 
 resources

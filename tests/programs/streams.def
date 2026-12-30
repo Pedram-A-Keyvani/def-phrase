@@ -18,8 +18,8 @@ say [the pieces of "p q", 1].
 table is a new table.
 put the pieces of "k l" in table at "w".
 say table.
-say (the pieces of "p q") is a list.
-say (the pieces of "say back\slash") as json.
+say all is a list, where all is the pieces of "p q".
+say the pieces of "say back\slash", as json.
 
 Setting the word changes nothing outside the loop, as there is no list.
 -----------------------------------------------------------------------

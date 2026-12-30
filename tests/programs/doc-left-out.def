@@ -9,7 +9,7 @@ def AMOUNT pence
     AMOUNT.
 
 say 2 pounds.
-say 2 pounds (3 pence).
+say 2 pounds rest, where rest is 3 pence.
 
 def hello NAME
         NAME is "NAME!" when left out.

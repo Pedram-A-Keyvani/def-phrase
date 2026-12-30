@@ -23,7 +23,7 @@ def wins A
 def loses A
     A > 5.
     Proofs:
-    not (loses A).
+    not loses A.
 
 def tried A
     total is 1.

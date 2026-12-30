@@ -3,7 +3,7 @@ KERNEL.md: a line that only looks like a statement
 
 statement COUNT cups of WHAT
     hook line LINE
-        Fits is (the number "COUNT" holds) is not nothing.
+        Fits is the number "COUNT" holds is not nothing.
         LINE["is not mine"] is not fits.
         Fits? Add "say COUNT * 240" to LINE["instead"].
 

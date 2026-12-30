@@ -15,7 +15,7 @@ line 38: the larger of A and B
     with `A is at least B`, `A is more than B`
 line 45: the largest of A and B and C
     line 48: `the result is at least C` is proven
-    line 49: `the result is at least A when (the larger of A and B) is at least A` is proven
+    line 49: `the result is at least A when the larger of A and B is at least A` is proven
     with `the larger of A and B`, `A is at least B`
 line 53: A less B
     line 56: `the result is at least 0` is not proven: it can give `A - B`, and nothing proven shows `(A - B) is at least 0`
@@ -25,7 +25,7 @@ line 64: the top of A and B
     line 68: `B does not top the result` is not proven: it uses `A tops B`, which is not proven
     line 69: `the result is at least B` is not proven: it can give `A`, and nothing proven shows `A is at least B`
 line 73: N is odd
-    line 76: `N is odd when not (N is even)` is not proven: it uses `N is even`, which is not proven
+    line 76: `N is odd when not N is even` is not proven: it uses `N is even`, which is not proven
 line 78: N is even
-    line 81: `N is even when not (N is odd)` is not proven: it uses `N is odd`, which is not proven
+    line 81: `N is even when not N is odd` is not proven: it uses `N is odd`, which is not proven
 not proven: 5

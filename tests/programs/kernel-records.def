@@ -7,9 +7,10 @@ line is the letter with code 10.
 texts is ["plain", slash, slash "t", ["a", tab, "b"] joined with "", ["a", line, "b"] joined with "", [slash, slash, "n", tab] joined with "", ""].
 for each text in texts:
     record is text for a record.
-    say either (record contains tab) or (record contains line).
+    say either record contains tab or record contains line.
     say (record from a record) = text.
-say ([slash, "t", slash, slash, "n", slash, "x"] joined with "") from a record = ([tab, slash, "n", "x"] joined with "").
+say (written from a record) = ([tab, slash, "n", "x"] joined with ""),
+where written is [slash, "t", slash, slash, "n", slash, "x"] joined with "".
 
 resources
     lib/grammar

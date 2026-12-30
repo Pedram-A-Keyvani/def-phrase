@@ -165,7 +165,7 @@ sed 's|^def half.*|&\n        M > 0|' finder/open.def | sed 's|    lib/math|&\n 
 check build-shut "2" sh -c '"$0" build finder/shut.def finder/shut && finder/shut' "$compiler"
 # `def-phrase describe LINE`: a draft of the comment over a def, a line for each of its lines; a sign is
 # said as its comment says it, the lines under one indented under it, and the last says what it gives
-printf 'def twice N\n    N * 2.\n\ndef the size of N\n    if N > 9:\n        say "big".\n    otherwise:\n        say "small".\n    N - 1.\n\nsay twice (the size of 3).\n\nresources\n    lib/grammar\n    lib/forms\n    lib/console\n    lib/math\n    lib/comparison\n' > finder/described.def
+printf 'def twice N\n    N * 2.\n\ndef the size of N\n    if N > 9:\n        say "big".\n    otherwise:\n        say "small".\n    N - 1.\n\nsay twice the size of 3.\n\nresources\n    lib/grammar\n    lib/forms\n    lib/console\n    lib/math\n    lib/comparison\n' > finder/described.def
 check describe-sign "gives N times 2
 ---------------" "$compiler" describe 1 finder/described.def
 check describe-blocks "if N is more than 9

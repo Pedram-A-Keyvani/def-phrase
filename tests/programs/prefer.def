@@ -16,7 +16,7 @@ from choose-from/calm:
     say "d" shouted.
     repeat 1 times:
         say "e" shouted.
-say ("f" shouted from choose-from/calm) " and " ("g" shouted).
+say ("f" shouted from choose-from/calm) " and " loud, where loud is "g" shouted.
 say ((2 + 5 from lib/math) + 1 from prefer).
 
 resources

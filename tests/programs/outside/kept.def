@@ -8,7 +8,7 @@ language held
         WORD["reads"] is "def".
     hook body WORD
         quote is a quotation mark.
-        add ([quote, the text of file WORD["text"], quote] put together) to WORD["lines"].
+        add [quote, the text of file WORD["text"], quote] put together to WORD["lines"].
 
 held what is noted
     note.txt

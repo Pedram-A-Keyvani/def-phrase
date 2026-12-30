@@ -1,7 +1,7 @@
 What the lines of a word in C are, taken as true, and what follows from the kinds a word answers to, which no line has to say
 =============================================================================================================================
 
-Say twice 4. Say (a number like 4). Say (a number like "x").
+Say twice 4. Say a number like 4. Say a number like "x".
 
 NUMBER two times.
 -----------------
@@ -31,8 +31,8 @@ def VALUE is whole
     Proofs:
     VALUE is a number when the result.
     The result when VALUE is a number.
-    not (the result) when VALUE is not a number.
-    VALUE is a text when not (the result).
+    not the result, when VALUE is not a number.
+    VALUE is a text when not the result.
 
 resources
     lib/grammar

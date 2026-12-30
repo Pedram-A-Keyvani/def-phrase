@@ -43,10 +43,10 @@ def the larger of A and B
     the result is at least B.
 
 def the largest of A and B and C
-    the larger of (the larger of A and B) and C.
+    the larger of the larger of A and B and C.
     Proofs:
     the result is at least C.
-    the result is at least A when (the larger of A and B) is at least A.
+    the result is at least A when the larger of A and B is at least A.
 
 not so for some numbers
 -----------------------
@@ -71,14 +71,14 @@ def the top of A and B
 each would prove only the other
 -------------------------------
 def N is odd
-    not (N is even).
+    not N is even.
     Proofs:
-    N is odd when not (N is even).
+    N is odd when not N is even.
 
 def N is even
-    not (N is odd).
+    not N is odd.
     Proofs:
-    N is even when not (N is odd).
+    N is even when not N is odd.
 
 a call with what the def needs, and one without
 -----------------------------------------------

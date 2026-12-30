@@ -17,7 +17,7 @@ say 2 pounds 50.
 one known only when the program runs is read with brackets
 ----------------------------------------------------------
 x is 7.
-say 2 pounds (x pence).
+say 2 pounds rest, where rest is x pence.
 
 resources
     lib/grammar
