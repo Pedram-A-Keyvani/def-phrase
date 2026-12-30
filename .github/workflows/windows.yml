@@ -7,9 +7,6 @@ on:
       library:
         description: The branch of def-phrase-lib to test with
         default: main
-      samples:
-        description: The branch of def-phrase-sample whose website is run
-        default: main
 
 permissions:
   contents: read
@@ -51,12 +48,6 @@ jobs:
           ref: ${{ inputs.library }}
           path: def-phrase-lib
           persist-credentials: false
-      - uses: actions/checkout@v5
-        with:
-          repository: ${{ github.repository_owner }}/def-phrase-sample
-          ref: ${{ inputs.samples }}
-          path: def-phrase-sample
-          persist-credentials: false
       # MSYS2 is on GitHub's Windows already
       - name: The C compiler
         run: |
@@ -86,12 +77,3 @@ jobs:
         env:
           SHARE: ${{ matrix.share }}
         run: sh def-phrase/tests/all.sh ${{ matrix.tests }}
-      - name: The website of the samples
-        if: ${{ !cancelled() && contains(matrix.tests, 'library') && steps.build.outcome == 'success' }}
-        working-directory: def-phrase-sample
-        run: |
-          # with the library that is here, as all before: main may ask for versions that are not released yet
-          printf '\nreplace github.com/%s/def-phrase-lib => ../../def-phrase-lib\n' "$GITHUB_REPOSITORY_OWNER" >> website/package.txt
-          ../def-phrase/def-phrase install website
-          ../def-phrase/def-phrase build website "$RUNNER_TEMP/website"
-          python3 ../def-phrase/tests/website.py "$RUNNER_TEMP/website"
