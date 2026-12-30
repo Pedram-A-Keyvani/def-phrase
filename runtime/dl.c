@@ -267,11 +267,27 @@ void dl_replace(dl_value list, size_t n, dl_value item) {
 }
 
 /* ---- tables */
-__attribute__((noinline)) static uint64_t hash_made(dl_text t) {
-    uint64_t h = 14695981039346656037u;
-    for (size_t i = 0; i < t->length; i++) h = (h ^ (unsigned char)t->at[i]) * 1099511628211u;
-    return t->hash = h | 1;
+/* The hash of some bytes, 8 at a time; the last up to 8 are read as two halves that may lie over each other. It is never 0: a text
+ * with 0 has none yet. Its low bits say where a table looks first. */
+static inline uint64_t hash_of(const char *s, size_t length) {
+    const uint64_t much = UINT64_C(0x9E3779B97F4A7C15);
+    uint64_t h = length * much, v = 0;
+    for (; length > 8; s += 8, length -= 8) memcpy(&v, s, 8), h = (h ^ v) * much, h ^= h >> 29;
+    if (length >= 4) {
+        uint32_t a, b;
+        memcpy(&a, s, 4), memcpy(&b, s + length - 4, 4);
+        v = a | (uint64_t)b << 32;
+    } else v = length ? (unsigned char)s[0] | (uint64_t)(unsigned char)s[length / 2] << 8 | (uint64_t)(unsigned char)s[length - 1] << 16 : 0;
+    h = (h ^ v) * much;
+    return (h ^ h >> 32) | UINT64_C(1) << 63;
 }
+static inline bool same_bytes(const char *a, const char *b, size_t length) { /* up to 8 without a call */
+    if (length > 8 || length < 4) return length > 8 ? !memcmp(a, b, length) : !length || (a[0] == b[0] && a[length / 2] == b[length / 2] && a[length - 1] == b[length - 1]);
+    uint32_t v, w, x, y;
+    memcpy(&v, a, 4), memcpy(&w, b, 4), memcpy(&x, a + length - 4, 4), memcpy(&y, b + length - 4, 4);
+    return !((v ^ w) | (x ^ y));
+}
+__attribute__((noinline)) static uint64_t hash_made(dl_text t) { return t->hash = hash_of(t->at, t->length); }
 static inline uint64_t hash(dl_text t) { return t->hash ? t->hash : hash_made(t); } /* kept in the text: a word met again is not read again */
 /* A table has room for 1 name in itself, as each row of a list often needs; then its names, and
  * then their values, are one block, of room for 4, then twice as many each time. So the room
@@ -304,7 +320,7 @@ __attribute__((noinline)) static size_t search(dl_table t, dl_text name, uint64_
         uint32_t n = t->slots[i];
         if (!n) return i;
         dl_text key = t->keys[n - 1]; /* a key in a table has its hash kept, so another key is mostly told apart by it */
-        if (key == name || (key->hash == h && key->length == name->length && !memcmp(key->at, name->at, name->length))) return i;
+        if (key == name || (key->hash == h && key->length == name->length && same_bytes(key->at, name->at, name->length))) return i;
         i = (i + 1) & (t->slot_count - 1);
     }
 }
@@ -326,7 +342,7 @@ static bool again(dl_table t, dl_text name) { return t->keys[t->last] == name; }
 static size_t read_all(dl_table t, dl_text name) { /* where `name` is, or the length */
     for (size_t i = 0; i < t->length; i++) {
         dl_text key = t->keys[i];
-        if (key == name || (key->length == name->length && hash(key) == hash(name) && !memcmp(key->at, name->at, name->length))) return i;
+        if (key == name || (key->length == name->length && hash(key) == hash(name) && same_bytes(key->at, name->at, name->length))) return i;
     }
     return t->length;
 }
