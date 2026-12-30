@@ -28,7 +28,7 @@ static unsigned long long included(const char *c, const char *folder, unsigned l
         if (!end) break;
         const char *path = form("%s/%.*s", folder, (int)(end - name), name), *text = contents(path);
         if (!*text) continue; /* def-phrase.h, found beside the kernel */
-        hash = included(text, folder, hash_of(text, hash_of(path, hash)), depth + 1);
+        hash = included(text, folder, hash_of(text, hash_of(copy(name, end - name), hash)), depth + 1);
     }
     return hash;
 }
@@ -156,11 +156,21 @@ static bool with_hash(const List *set, const char *line) {
         if (!strncmp(set->at[i], line, length) && strcspn(set->at[i], " ") == length) return true;
     return false;
 }
+/* C without the lines that say where it was written: it is the same C in another folder, or further down in its file */
+static const char *placeless(const char *source) {
+    Text out = {0};
+    add(&out, "%s", "");
+    for (const char *line = source, *end; *line; line = end) {
+        end = line + strcspn(line, "\n"), end += *end == '\n';
+        if (strncmp(line, "#line ", 6)) add(&out, "%.*s", (int)(end - line), line);
+    }
+    return out.at;
+}
 /* The hooks of one file, whose C is SOURCE, with `HOOK(NUMBER)` for the name of each of NUMBERS (` 12 40`);
  * `#include "..."` finds files in the folder INCLUDE. Gives what `hook_function` finds them by. When this
  * compiler has not got them, one is made that has, and does it all from the start. */
 const char *hooks_of(const char *source, const char *include, const char *numbers) {
-    const char *hash = form("%016llx", included(source, include, hash_of(numbers, hash_of(source, HASH)), 0));
+    const char *hash = form("%016llx", included(source, include, hash_of(numbers, hash_of(placeless(source), HASH)), 0));
     const char *mine = form("%s%s", hash, numbers);
     if (has(hash)) {
         if (!with_hash(&used, mine)) push(&used, (void *)mine);

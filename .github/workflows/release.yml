@@ -24,9 +24,9 @@ permissions:
 concurrency: release
 
 jobs:
-  test:
+  new:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
       - name: The version is new, and the branch is main
         if: ${{ !inputs.only_try }}
@@ -38,6 +38,17 @@ jobs:
           [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::write a version like v0.45.0"; exit 1; }
           found=$(git ls-remote --tags "$REPOSITORY" "refs/tags/$VERSION")
           [ -z "$found" ] || { echo "::error::$VERSION is tagged already"; exit 1; }
+
+  # tested while it is made: what fails here is never released
+  test:
+    needs: new
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [programs, library packages examples trusted]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
       - uses: actions/checkout@v5
         with:
           path: def-phrase
@@ -50,10 +61,14 @@ jobs:
           persist-credentials: false
       # a checkout writes files in any order, and an index older than a .def file is refused
       - run: touch def-phrase-lib/*/find.index
-      - run: make -C def-phrase check
+      - run: make -C def-phrase
+      - run: sh def-phrase/tests/all.sh ${{ matrix.tests }}
+      - name: The compiler as it is given, and the pages
+        if: ${{ !cancelled() && matrix.tests != 'programs' }}
+        run: make -C def-phrase check-given
 
   make:
-    needs: test
+    needs: new
     strategy:
       matrix:
         include:
@@ -81,7 +96,7 @@ jobs:
           if-no-files-found: error
 
   make-windows:
-    needs: test
+    needs: new
     runs-on: windows-latest
     timeout-minutes: 20
     env:
@@ -132,7 +147,7 @@ jobs:
         shell: pwsh
         working-directory: pack
         run: |
-          7z a -tzip -mx=9 ../def-phrase-windows-x64.zip def-phrase
+          7z a -tzip -mx=7 ../def-phrase-windows-x64.zip def-phrase
           (Get-Item ../def-phrase-windows-x64.zip).Length
       - uses: actions/upload-artifact@v4
         with:
@@ -261,7 +276,7 @@ jobs:
           %TEMP%\always || exit /b 1
 
   release:
-    needs: [try, try-windows]
+    needs: [test, try, try-windows]
     if: ${{ !inputs.only_try }}
     runs-on: ubuntu-latest
     permissions:

@@ -1201,6 +1201,10 @@ static Entry *reader_of(Loading *loading, const Source *file) {
 }
 static void lines_reader(Loading *loading, const Source *file) {
     Entry *found = reader_of(loading, file);
+    const List *lines = &loading->program->main; /* a library's `shared NAME is 0` is among them: with no language here, its own reads it */
+    bool own = false;
+    for (size_t i = 0; i < lines->length; i++) own |= ((const Line *)lines->at[i])->source == file;
+    if (!found && lines->length && !own) found = reader_of(loading, ((const Line *)lines->at[0])->source);
     loading->program->read_lines = found ? function_of(loading, found->lines) : NULL;
     loading->program->done_lines = found ? function_of(loading, found->done) : NULL;
     loading->program->language = found ? found->name : NULL;

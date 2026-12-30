@@ -399,6 +399,8 @@ sed 's|in \.packages|in ../.shared|' own/app/package.txt > own/other/package.txt
 check own-beside "packages" "$compiler" install own/other
 check own-beside-there "$t/own/other/../.shared" sh -c '[ -d own/.shared/github.com ] && echo "$1/own/other/../.shared"' sh "$t"
 check own-beside-runs "own" "$compiler" run own/other
+# the same library in another folder is the same hooks: no C compiler is asked for
+check own-moved "read" sh -c 'cp -r own/.shared own/.moved && sed "s/shared/moved/" own/other/package.txt > own/moved.txt && mv own/moved.txt own/other/package.txt && CC=no-compiler "$0" problems own/other/app.def && echo read' "$compiler"
 for folder in packages /tmp/.packages .packages/more .. ../.. C:/.packages; do
     printf 'start app.def\npackages in %s\n' "$folder" > own/other/package.txt
     check "own-wrong $folder" "line 2: $folder is no folder for packages" "$compiler" run own/other

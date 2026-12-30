@@ -55,10 +55,12 @@ uninstall:
 
 check: def-phrase
 	sh tests/all.sh
+	$(MAKE) check-given
+check-given: def-phrase
 	sh tests/ready.sh def-phrase
 	python3 tests/pages.py ../def-phrase-lib/MAKING.md
 
-.PHONY: package install uninstall check clean FORCE
+.PHONY: package install uninstall check check-given clean FORCE
 
 clean:
 	rm -f def-phrase .version build/*.o build/carried.c build/pack

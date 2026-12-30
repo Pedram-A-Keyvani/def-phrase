@@ -171,6 +171,7 @@ static void read_one(Program *program, Word *word, Body *body) {
     bool own = word && !(word->promise_of && word->promise_of->does == CCODE); /* what a word in C says of itself is read as the program's lines are */
     void (*read)(Hook *) = own ? word->read : program->read_lines, (*done)(Hook *) = own ? word->done : program->done_lines;
     if (!read && own) fail(word->line, "no language reads the body of this word: its language needs `hook read`");
+    for (size_t i = 0; !read && !word && i < hook.lines->length; i++) if (((Line *)hook.lines->at[i])->source == program->top) no_reader(hook.lines->at[i]);
     if (!read && hook.lines->length) no_reader(hook.lines->at[0]);
     if (read) read(&hook), body->lines = hook.read; /* no lines need no reader */
     body->last = node_count();
