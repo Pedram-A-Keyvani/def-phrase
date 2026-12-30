@@ -63,6 +63,8 @@ const char *home_folder(void);
 const char *folder_for_a_while(void);
 bool is_there(const char *path);
 bool is_folder(const char *path);
+const char *part_in(const char *folder, const char *name); /* get.c: the folder NAME there, when it is a part of it */
+bool is_chapter(const char *folder);
 char *bytes_of(const char *path, size_t *length);
 List names_in(const char *folder);
 bool moved(const char *from, const char *to);

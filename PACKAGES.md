@@ -16,7 +16,10 @@ black-jack/
 
 - **A chapter is a folder with all it needs.** Its files name what they use under `resources`, so it can be read, checked and
   used alone.
-- **`cards` under `resources` brings in the whole chapter**, in the story or in another chapter.
+- **`cards` under `resources` brings in the whole chapter**, in the story or in another chapter: every file in it, and in its
+  parts.
+- **A big chapter can have parts**, each a folder with a file of its name: `cards/deck/deck.def`. They name each other as chapters
+  do, as `deck`, and `cards/deck` is one alone.
 - **One `package.txt` is for the whole app.** The app's own chapters are not listed in it.
 - `def-phrase check` says when a file lies beside the story and not in a chapter.
 

@@ -92,8 +92,8 @@ resources
 
 | Line | Brings in |
 |---|---|
-| `lib/math` | the chapter `math` of the book the app calls `lib` (`lib from ADDRESS` in its package.txt): every file in it |
-| `server` | the chapter `server`, a folder at the top of the app, or the file `server.def` beside this one |
+| `lib/math` | the chapter `math` of the book the app calls `lib` (`lib from ADDRESS` in its package.txt): every file in it, and in its [parts](PACKAGES.md#the-shape-of-an-app) |
+| `server` | the chapter `server`, a folder at the top of the app, or the file `server.def` or folder `server` beside this file, or above it in its chapter |
 | `lib/kernel as self` | the kernel, under the name `self` |
 | `total from counter` | the name `total` that `counter` shares; `total as visits from counter` calls it `visits` here |
 

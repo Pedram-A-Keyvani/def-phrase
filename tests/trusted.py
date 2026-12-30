@@ -16,7 +16,7 @@ FEW = '-2, 0, 1, 3'
 # what a place is given, by its name; any other gets odd numbers
 GIVEN = {**dict.fromkeys(['ITEMS', 'LIST'], 'lists'), **dict.fromkeys(['THING', 'TABLE'], 'tables'), **dict.fromkeys(['TEXT', 'PART', 'PIECE', 'OUT'], 'texts'), 'KEY': 'names', 'QUESTION': 'truths'}
 # what is said of a word that is no question: a flag, as the library writes it (`ⁿ is N` has a sign, not a word)
-flags = [re.escape(said).replace('SIGN', r'\W+') for said in re.findall(r'^statement (.*)$', open(os.path.join(library, 'grammar', 'flags.def'), encoding='utf-8').read(), re.M)]
+flags = [re.escape(said).replace('SIGN', r'\W+') for said in re.findall(r'^statement (.*)$', open(os.path.join(library, 'grammar', 'flags', 'flags.def'), encoding='utf-8').read(), re.M)]
 FLAG = re.compile('|'.join(re.sub(r'\b[A-Z]{2,}\b', '.+', said) for said in flags))
 
 
@@ -127,7 +127,7 @@ lines, unasked, wrong, failed, answers, differs = [], 0, set(), [], [], []
 with tempfile.TemporaryDirectory() as home:
     copy = os.path.join(home, 'library')
     shutil.copytree(library, copy, ignore=shutil.ignore_patterns('.git'))
-    chapters = sorted({os.path.relpath(folder, copy).replace(os.sep, '/') for folder, _, files in os.walk(copy) if folder != copy and not folder.startswith(os.path.join(copy, 'tests')) and any(f.endswith('.def') for f in files)})
+    chapters = sorted({os.path.relpath(folder, copy).split(os.sep)[0] for folder, _, files in os.walk(copy) if folder != copy and not folder.startswith(os.path.join(copy, 'tests')) and any(f.endswith('.def') for f in files)})
     # first, so that what the library makes to compile with is there for the rest
     path = os.path.join(copy, 'every.def')
     with open(path, 'w', encoding='utf-8') as f:
@@ -141,8 +141,8 @@ with tempfile.TemporaryDirectory() as home:
         program = [f'odd is [{ODD}]', f'few is [{FEW}]', 'lists is ["", "ab", [], [1, 2]]', 'truths is [1 > 0, 0 > 1]',
                    'one is a new table', 'put 1 in one at "a"', 'tables is [one, a new table]', 'names is ["a", "b"]', 'texts is ["", "a", "a é b", 7]', 'anything is [one, "ab", "", [], [1], 0]']
         before = len(lines)
-        for file in sorted(f for f in os.listdir(os.path.join(copy, chapter)) if f.endswith('.def')):
-            for phrase, needs, proofs in words(os.path.join(copy, chapter, file)):
+        for file in sorted(os.path.join(folder, f) for folder, _, files in os.walk(os.path.join(copy, chapter)) for f in files if f.endswith('.def')):
+            for phrase, needs, proofs in words(file):
                 for line in proofs:
                     if phrase.startswith(('for each', 'repeat', 'STEP until')):
                         unasked += 1

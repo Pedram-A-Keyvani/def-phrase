@@ -54,7 +54,7 @@ for root, folders, names in os.walk(package):
         if not name.endswith('.def'):
             continue
         path = os.path.join(root, name)
-        chapter = slashed(os.path.relpath(root, package))
+        chapter = slashed(os.path.relpath(root, package)).split('/')[0]  # with a folder for each part, or none
         if chapter not in chapters:
             chapters.append(chapter)
         lines = open(path, encoding='utf-8').read().split('\n')

@@ -61,6 +61,7 @@ static const char *libraries_in(const char *folder) {
         const char *name = names.at[i];
         size_t length = strlen(name);
         if (length > 4 && !strcmp(name + length - 4, ".def")) add(&out, "%s%.*s", out.length ? ", " : "", (int)length - 4, name);
+        else if (part_in(folder, name)) add(&out, "%s%s", out.length ? ", " : "", name);
     }
     return out.length ? out.at : "none";
 }
@@ -435,11 +436,11 @@ static const char *use_of(const char *from, const char *path, bool file) {
     const Package *in = package_of(path), *where = package_of(from);
     const char *whole = real_path(path);
     if (!in || !whole) return copy(strrchr(path, '/') + 1, strlen(strrchr(path, '/') + 1) - 4);
+    const char *home = where ? name_for(where, in) : in->path;
+    if (*in->chapter && in != where) return home; /* a chapter's name brings all its files */
     const char *inside = whole + strlen(in->folder) + 1, *slash = file ? NULL : strchr(inside, '/');
     const char *name = slash ? copy(inside, slash - inside) : copy(inside, strlen(inside) - 4);
-    if (in == where) return name;
-    const char *home = where ? name_for(where, in) : in->path;
-    return *in->chapter && !strchr(inside, '/') ? home : form("%s/%s", home, name); /* a chapter's name brings all its files */
+    return in == where ? name : form("%s/%s", home, name);
 }
 const char *use_name(const char *from, const char *path) { return use_of(from, path, false); }
 /* the same for the one file itself, even in a folder: `languages/NAME` */
@@ -650,14 +651,19 @@ static bool held(const List *list, const void *item) {
         if (list->at[i] == item) return true;
     return false;
 }
-/* the .def files of a folder, in order; the file a package starts in is a program, so it is not one of them */
-static List files_in(const char *folder) {
+/* the .def files of a folder, in order, and with WITHIN those of its parts; the file a package starts in is a
+ * program, so it is not one of them */
+static List files_in(const char *folder, bool within) {
     List files = {0}, names = names_in(folder);
     const char *start = start_of(folder);
     for (size_t i = 0; i < names.length; i++) {
         const char *name = names.at[i];
         size_t length = strlen(name);
         if (length > 4 && !strcmp(name + length - 4, ".def") && (!start || strcmp(name, start))) push(&files, (void *)form("%s/%s", folder, name));
+        else if (within && part_in(folder, name)) {
+            List more = files_in(part_in(folder, name), true);
+            for (size_t m = 0; m < more.length; m++) push(&files, more.at[m]);
+        }
     }
     return files;
 }
@@ -674,10 +680,10 @@ const char *app_folder(const char *file) {
     }
     return reading_only && repository ? repository : here;
 }
-/* The files `NAME` means for a line: NAME.def, or every file of the folder NAME, beside the line's
- * file or at the top of its package; or a package that the line's package uses, by its name there, for
- * every file at its top (`lists`, `BOOK/lists`), and NAME/FILE for one of them. Anything else that has a
- * name twice is an error.
+/* The files `NAME` means for a line: NAME.def, or every file of the folder NAME and of its parts, beside the
+ * line's file or in a folder above it, up to the top of its package; or a chapter that the line's package uses, by its
+ * name there, for every file of it (`BOOK/lists`), and NAME/FILE for one of them. A package without chapters is the files
+ * at its top: those in its folders have names of their own. Anything else that has a name twice is an error.
  * A file never means itself. */
 typedef struct { const char *self, *name; const Line *line; const char *file, *folder; List files; } Search;
 static void has_file(Search *search, const char *path) {
@@ -687,8 +693,8 @@ static void has_file(Search *search, const char *path) {
     search->file = path;
     push(&search->files, (void *)path);
 }
-static void has_folder(Search *search, const char *folder) {
-    List found = files_in(folder);
+static void has_folder(Search *search, const char *folder, bool within) {
+    List found = files_in(folder, within);
     for (size_t f = 0; f < found.length; f++) {
         if (!strcmp(real_path(found.at[f]), search->self)) continue;
         if (search->file) fail(search->line, "two libraries are called %s: %s and %s", search->name, search->file, folder);
@@ -700,24 +706,27 @@ static List named(const Line *line, const char *name) {
     const char *slash = strrchr(line->file, '/');
     const char *here = slash ? copy(line->file, slash - line->file) : ".";
     const Package *owner = package_of(line->file);
-    const char *places[] = {here, owner->folder};
-    List seen = {0};
+    List places = {0}, seen = {0};
+    push(&places, (void *)here);
+    const char *top = real_path(owner->folder), *above = real_path(here);
+    while (top && above && after_name(above, top) && *after_name(above, top)) push(&places, (void *)(above = copy(above, strrchr(above, '/') - above)));
+    push(&places, (void *)owner->folder);
     Search search = {real_path(line->file), name, line, NULL, NULL, {0}};
-    for (int i = 0; i < 2; i++) {
-        const char *place = real_path(places[i]);
+    for (size_t i = 0; i < places.length; i++) {
+        const char *place = real_path(places.at[i]);
         bool again = !place;
         for (size_t s = 0; !again && s < seen.length; s++) again = !strcmp(seen.at[s], place);
         if (again) continue;
         push(&seen, (void *)place);
-        has_file(&search, form("%s/%s.def", places[i], name));
-        has_folder(&search, form("%s/%s", places[i], name));
+        has_file(&search, form("%s/%s.def", (char *)places.at[i], name));
+        has_folder(&search, form("%s/%s", (char *)places.at[i], name), true);
     }
     for (size_t i = 0; i < owner->needs.length && !search.files.length; i++) {
         const Package *package = owner->needs.at[i];
         const char *rest = after_name(name, owner->names.at[i]);
         if (!rest) continue;
         if (*rest) has_file(&search, form("%s/%s.def", package->folder, rest));
-        has_folder(&search, *rest ? form("%s/%s", package->folder, rest) : package->folder);
+        has_folder(&search, *rest ? form("%s/%s", package->folder, rest) : package->folder, *rest || *package->chapter);
         if (!search.files.length) fail(line, "%s has no library %s; its libraries are %s", package->path, rest, libraries_in(package->folder));
     }
     const char *why = search.files.length ? NULL : why_not_there(owner, name);
@@ -1777,10 +1786,11 @@ Program *load_all(void) {
     for (size_t p = 1; p < packages.length; p++) {
         const char *folder = ((Package *)packages.at[p])->folder;
         List names = names_in(folder);
-        for (size_t i = 0; i <= names.length; i++) { /* the folder itself, then each folder in it */
+        for (size_t i = 0; i <= names.length; i++) { /* the folder itself, then each folder in it, with its parts */
             const char *name = i ? names.at[i - 1] : NULL;
             if (name && *name == '.') continue;
-            List files = files_in(name ? form("%s/%s", folder, name) : folder);
+            if (name && !is_folder(form("%s/%s", folder, name))) continue;
+            List files = files_in(name ? form("%s/%s", folder, name) : folder, name);
             for (size_t f = 0; f < files.length; f++) load_file(&loading, files.at[f], false);
         }
     }

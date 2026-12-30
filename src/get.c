@@ -439,18 +439,37 @@ static bool is_def(const char *name) {
     return length > 4 && !strcmp(name + length - 4, ".def");
 }
 static void all_names_used(const char *folder, List *names) {
-    List inside = names_in(folder);
+    List inside = names_in(folder), found = {0};
     for (size_t i = 0; i < inside.length; i++) {
         const char *name = inside.at[i], *path = form("%s/%s", folder, name);
         if (*name == '.') continue;
-        if (is_folder(path)) all_names_used(path, names);
-        else if (is_def(name)) names_used(path, names);
+        if (is_folder(path)) all_names_used(path, &found);
+        else if (is_def(name)) names_used(path, &found);
+    }
+    for (size_t i = 0; i < found.length; i++) { /* but what is in the folder itself */
+        const char *name = found.at[i];
+        bool known = is_there(form("%s/%s.def", folder, name)) || is_folder(form("%s/%s", folder, name));
+        for (size_t n = 0; !known && n < names->length; n++) known = !strcmp(names->at[n], name);
+        if (!known) push(names, (void *)name);
     }
 }
 static bool has_defs(const char *folder) {
     List names = names_in(folder);
     for (size_t i = 0; i < names.length; i++)
         if (is_def(names.at[i])) return true;
+    return false;
+}
+/* a part of a chapter: a folder in it with a file of its name, as `machine/machine.def`, and no app of its own */
+const char *part_in(const char *folder, const char *name) {
+    const char *part = form("%s/%s", folder, name);
+    return *name != '.' && is_there(form("%s/%s.def", part, name)) && !is_there(form("%s/package.txt", part)) ? part : NULL;
+}
+/* a chapter: a folder with .def files, or with parts */
+bool is_chapter(const char *folder) {
+    if (has_defs(folder)) return true;
+    List names = names_in(folder);
+    for (size_t i = 0; i < names.length; i++)
+        if (part_in(folder, names.at[i])) return true;
     return false;
 }
 /* what follows a name in NAME, when it is that name or something in it: `random` of `lib/random` after `lib` */
@@ -469,7 +488,6 @@ static List needs_in(const Need *need, const char *where) {
     all_names_used(folder, &names);
     for (size_t i = 0; i < names.length; i++) {
         const char *name = names.at[i], *beside = NULL;
-        if (is_there(form("%s/%s.def", folder, name)) || is_folder(form("%s/%s", folder, name))) continue; /* its own */
         for (const char *part = name; part && !beside; part = strrchr(part, '/') ? copy(part, strrchr(part, '/') - part) : NULL)
             if (is_there(form("%s/%s.def", where, part)) || is_folder(form("%s/%s", where, part))) beside = part;
         if (beside) {
@@ -579,12 +597,12 @@ static void has_package(const char *book, const char *chapter, const char *versi
     *package = (Package){.path = *chapter ? form("%s/%s", book, chapter) : book, .book = book, .chapter = chapter, .version = version, .folder = where, .shelf = shelf};
     push(&built, package);
 }
-/* the chapters of a book, the folders with .def files in it, that are not there yet */
+/* the chapters of a book, the folders in it with words, that are not there yet */
 static void has_chapters(const char *book, const char *folder, bool shelf) {
     List names = names_in(folder);
     for (size_t i = 0; i < names.length; i++) {
         const char *name = names.at[i], *path = form("%s/%s", folder, name);
-        if (*name != '.' && is_folder(path) && has_defs(path)) has_package(book, name, "", path, shelf);
+        if (*name != '.' && is_folder(path) && is_chapter(path)) has_package(book, name, "", path, shelf);
     }
 }
 static void may_use(Package *package, const char *name, const Package *used) {

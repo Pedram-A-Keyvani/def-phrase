@@ -359,6 +359,28 @@ check no-command "there is no command \`def-phrase hello\`: the language def, wh
 check kinds-later "outer (int)  gives bool" "$compiler" kinds "$programs/kinds-later.def"
 # a def that surely finishes on a line gives nothing of the lines below it
 check kinds-finish "whole (int)  gives int" "$compiler" kinds "$programs/kinds-finish.def"
+# a chapter with a folder for each part, however deep: its name brings all of them, and a part finds another by its name
+mkdir -p $book/house/walls $book/house/roof/tiles $book/house/yard
+printf 'def a wall\n    "wall".\n\nresources\n    lib/grammar\n' > $book/house/walls/walls.def
+printf 'def a tile\n    "tile on " a wall.\n\nresources\n    lib/grammar\n    lib/joined\n    walls\n' > $book/house/roof/tiles/tiles.def
+printf 'def a roof\n    "roof of " a tile.\n\nresources\n    lib/grammar\n    lib/joined\n    tiles\n' > $book/house/roof/roof.def
+printf 'def a wall\n    "another".\n\nresources\n    lib/grammar\n' > $book/house/yard/fence.def # no part: it has no yard.def
+publish_chapter $book house v0.1.0
+"$compiler" new parts >/dev/null 2>&1
+printf 'say a roof.\nsay a wall.\n\nresources\n    lib/grammar\n    lib/console\n    book/house\n' > parts/parts.def
+check parts-add "example.test/book/house v0.1.0" "$compiler" add parts example.test/book/house
+check parts-run "roof of tile on wall
+wall" "$compiler" run parts
+printf 'say a roof.\n\nresources\n    lib/grammar\n    lib/console\n    book/house/roof\n' > parts/parts.def
+check parts-one "roof of tile on wall" "$compiler" run parts
+printf 'say a roof.\n\nresources\n    lib/grammar\n    lib/console\n' > parts/parts.def
+check parts-named "without the resource \`book/house\`" "$compiler" run parts
+printf 'say a roof.\n\nresources\n    lib/grammar\n    lib/console\n    book/house/attic\n' > parts/parts.def
+check parts-none "has no library attic; its libraries are roof, walls" "$compiler" run parts
+mkdir parts/house && cp -r $book/house/walls $book/house/roof parts/house
+printf 'say a roof.\n\nresources\n    lib/grammar\n    lib/console\n    house\n' > parts/parts.def
+"$compiler" add parts lib/joined >/dev/null 2>&1
+check parts-own "roof of tile on wall" "$compiler" run parts
 # `packages in FOLDER`: an app that has its packages in its own folder, whatever DEF_PHRASE_PKG says
 mkdir -p own/app own/other
 { printf 'start app.def\npackages in .packages\n'; from_lib grammar console; } > own/app/package.txt
