@@ -375,6 +375,25 @@ const dl_value *dl_table_find(dl_table t, dl_text name) {
     t->last = n - 1;
     return &t->values[t->last];
 }
+/* the name of the table that has these bytes of a text, put there with nothing when it has none: so equal parts are one text */
+dl_text dl_table_name(dl_table t, dl_text of, size_t from, size_t length) {
+    const char *at = of->at + from;
+    if (t->slot_count) {
+        uint64_t h = hash_of(at, length);
+        for (size_t i = h & (t->slot_count - 1); t->slots[i]; i = (i + 1) & (t->slot_count - 1)) {
+            dl_text key = t->keys[t->slots[i] - 1];
+            if (key->hash == h && key->length == length && same_bytes(key->at, at, length)) return key;
+        }
+    }
+    dl_text part = dl_text_part(of, from, length);
+    if (!t->slot_count && t->length) {
+        size_t i = read_all(t, part);
+        if (i < t->length) return dl_drop(dl_of_text(part)), t->keys[i];
+    }
+    dl_table_set(t, part, dl_nothing());
+    dl_drop(dl_of_text(part)); /* the table has it */
+    return part;
+}
 __attribute__((noinline)) static void set_other(dl_table t, dl_text name, dl_value value);
 void dl_table_set(dl_table t, dl_text name, dl_value value) {
     if (again(t, name)) {

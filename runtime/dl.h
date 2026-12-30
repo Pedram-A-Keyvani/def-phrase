@@ -143,6 +143,7 @@ void dl_replace(dl_value list, size_t n, dl_value item); /* where `list` is a li
 /* ---- tables keep the order names were put in */
 dl_table dl_table_new(void);
 const dl_value *dl_table_find(dl_table t, dl_text name);
+dl_text dl_table_name(dl_table t, dl_text of, size_t from, size_t length); /* borrowed */
 void dl_table_set(dl_table t, dl_text name, dl_value value); /* takes the value over */
 
 /* ---- what compiled lines use */

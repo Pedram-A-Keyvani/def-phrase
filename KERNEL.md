@@ -331,19 +331,34 @@ it is when nothing else has it, that is when its count is 1, and then it forgets
 text is let go of, its letters are too.
 
 ```
-machine count of words in STREAM
-    given stream gives int
+shared c
+    static bool dl_byte_next(dl_stream s, dl_value *item) {
+        if (s->at == s->whole->length) return false;
+        *item = dl_of_text(dl_text_part(s->whole, s->at++, 1));
+        return true;
+    }
+    static dl_list dl_byte_rest(dl_stream s) {
+        dl_list all = dl_list_new();
+        for (dl_value byte; dl_byte_next(s, &byte);) dl_list_add(all, byte);
+        return all;
+    }
+
+machine each byte of TEXT
+    given text kept, gives stream
+        return dl_stream_new(TEXT, dl_byte_next, dl_byte_rest, NULL);
+
+machine how many come in STREAM
+    given stream, gives int
         int64_t n = 0;
-        for (dl_value word; STREAM.as.stream->next(STREAM.as.stream, &word); n++) dl_drop(word);
+        for (dl_value one; STREAM.as.stream->next(STREAM.as.stream, &one); n++) dl_drop(one);
         return n;
 
-Say count of words in the words of "a b c".
-Say the words of "a b c".
+Say how many come in each byte of "abc".
+Say each byte of "abc".
 
 resources
     lib/grammar
     lib/console
-    lib/text
 ```
 
 Output: `3`, then `["a", "b", "c"]`: `say` is given a list.

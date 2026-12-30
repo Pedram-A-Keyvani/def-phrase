@@ -1064,7 +1064,8 @@ static void raw(Text *out, List *lines) { /* C as it was written */
 }
 
 static const char *tag(const char *kind) {
-    static const char *tags[][2] = {{"int", "DL_INT"}, {"float", "DL_FLOAT"}, {"text", "DL_TEXT"}, {"list", "DL_LIST"}, {"table", "DL_TABLE"}, {"bool", "DL_BOOL"}};
+    static const char *tags[][2] = {{"int", "DL_INT"}, {"float", "DL_FLOAT"}, {"text", "DL_TEXT"}, {"list", "DL_LIST"}, {"table", "DL_TABLE"}, {"bool", "DL_BOOL"},
+                                    {"range", "DL_RANGE"}, {"stream", "DL_STREAM"}};
     for (size_t i = 0; i < sizeof tags / sizeof *tags; i++)
         if (!strcmp(kind, tags[i][0])) return tags[i][1];
     return NULL;
