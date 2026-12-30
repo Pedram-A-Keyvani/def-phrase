@@ -54,12 +54,8 @@ uninstall:
 	rm -f $(BIN)/def-phrase
 
 check: def-phrase
-	sh tests/run.sh
-	sh tests/run.sh ../def-phrase-lib/tests/programs
-	sh tests/libs.sh
+	sh tests/all.sh
 	sh tests/ready.sh def-phrase
-	python3 tests/examples.py
-	python3 tests/trusted.py
 	python3 tests/pages.py ../def-phrase-lib/MAKING.md
 
 .PHONY: package install uninstall check clean FORCE

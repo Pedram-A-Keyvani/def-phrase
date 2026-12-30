@@ -44,23 +44,6 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: def-phrase/tests/programs
         run: ../../def-phrase run always.def
-      - name: The test programs
+      - name: The tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        working-directory: def-phrase
-        run: sh tests/run.sh
-      - name: The library's own tests
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        working-directory: def-phrase
-        run: sh tests/run.sh ../def-phrase-lib/tests/programs
-      - name: The packages
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        working-directory: def-phrase
-        run: sh tests/libs.sh
-      - name: The library's examples
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        working-directory: def-phrase
-        run: python3 tests/examples.py
-      - name: The lines that proofs take on trust
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        working-directory: def-phrase
-        run: python3 tests/trusted.py
+        run: sh def-phrase/tests/all.sh

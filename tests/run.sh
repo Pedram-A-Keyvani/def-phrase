@@ -5,6 +5,21 @@
 # NAME.c lines that the C written for it must contain (after `not `, must not), NAME.words what `words` lists for it,
 # NAME.read how `read` says its lines are read, NAME.check what `check` finds, NAME.proofs what `proofs` says,
 # NAME.notes what the command `notes` of its library says, NAME.problems what `problems` says (a record for an editor).
+# They run side by side, a part of them on each processor: `PARTS=1` runs them one after another.
+if [ -z "$PART" ]; then
+    parts=${PARTS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu)}
+    said=$(mktemp -d) && trap 'rm -rf "$said"' EXIT || exit 1
+    part=0
+    while [ $part -lt "$parts" ]; do
+        { PART=$part PARTS=$parts sh "$0" "$@" >"$said/$part" 2>&1 || echo "part $part ended with $?" >>"$said/failed"; } &
+        part=$((part + 1))
+    done
+    wait
+    cat "$said"/[0-9]* | grep -v '^[0-9]* programs, [0-9]* failed$'
+    cat "$said"/[0-9]* | awk '/^[0-9]+ programs, [0-9]+ failed$/ { total += $1; failed += $3; ended++ }
+        END { print total " programs, " failed " failed"; exit failed > 0 || ended != '"$parts"' }' && [ ! -f "$said/failed" ]
+    exit
+fi
 compiler=$(cd "$(dirname "$0")/.." && pwd)/def-phrase
 cd "${1:-$(dirname "$0")/programs}" || exit 1
 export DEF_PHRASE_TEST_VALUE="hello from the environment"
@@ -13,9 +28,11 @@ windows=
 case $(uname -s) in *_NT*) windows=yes ;; esac # not in $(...): the shell of a Mac cannot read that
 out=$(mktemp) err=$(mktemp)
 trap 'rm -f "$out" "$err"' EXIT
-total=0 failed=0
+total=0 failed=0 place=0
 for program in *.def; do
     name=${program%.def}
+    place=$((place + 1))
+    [ $((place % PARTS)) = "$PART" ] || continue
     [ "$windows" ] && [ $name = parallel-own ] && continue # there, a part is not a process of its own
     total=$((total + 1))
     input=/dev/null
@@ -76,7 +93,7 @@ for program in *.def; do
     echo "FAILED $name (exit $status)"
     head -20 "$out" "$err"
 done
-[ $# = 0 ] || { echo "$total programs, $failed failed"; exit $((failed > 0)); }
+[ $# = 0 ] && [ "$PART" = 0 ] || { echo "$total programs, $failed failed"; exit $((failed > 0)); }
 # an app in a folder: a file below it uses a library at its top
 total=$((total + 1))
 [ "$(../../def-phrase run app 2>&1)" = top ] && ../../def-phrase read app/parts/part.def >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED app: a file below the app's top does not see it"; }
