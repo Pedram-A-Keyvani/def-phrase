@@ -490,7 +490,7 @@ An entry's name is how it is written: `statement helpers` is written `helpers`, 
 
 | Line | In | Means |
 |---|---|---|
-| `words PATTERN` | statement, mistake | how it is written, when that is not its name: `statement twice` with `words twice WORDS`, below |
+| `words PATTERN` | statement, mistake | how it is written, when that is not its name: `statement twice` with `words twice WORDS`, below. A mistake may have several, one for each way |
 | `write LINE` | mistake | the line as it should be, with the same places |
 | `because TEXT` | mistake | why, said in the error |
 | `hook ...` | language, statement | what it does, below |

@@ -362,6 +362,7 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
     Line named = *line;
     entry->words = tokens_of(&named, name); /* the name is how it is written, unless `words` says */
     if (!strcmp(kind, "statement") || !strcmp(kind, "flag") || !strcmp(kind, "mistake")) names_of(entry, line);
+    List ways = {0}; /* the ways a mistake is written, one on each `words` */
     for (size_t i = 0; i < line->below.length; i++) {
         Line *field = line->below.at[i];
         const char *rest, *name;
@@ -374,6 +375,7 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
             if (!word) fail(field, "only a statement or a mistake is written with `words`");
             entry->words = tokens_of(field, rest);
             names_of(entry, field);
+            if (mistake) push(&ways, memcpy(take(sizeof(Tokens)), &entry->words, sizeof(Tokens)));
         } else if (is_hook(field, "define", &name)) {
             hook_here(entry, &entry->define, slot_of(loading, field, name, entry->arguments));
         } else if (is_hook(field, "body", &name)) {
@@ -393,9 +395,11 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
     }
     if (!strcmp(kind, "mistake")) {
         if (!entry->write || !entry->because) fail(line, "a mistake needs `write`, what the line means, and `because`, why");
-        Mistake *mistake = take(sizeof *mistake);
-        *mistake = (Mistake){entry->words, entry->write, entry->because, entry->home};
-        push(&loading->program->mistakes, mistake);
+        for (size_t i = 0; i == 0 || i < ways.length; i++) {
+            Mistake *mistake = take(sizeof *mistake);
+            *mistake = (Mistake){ways.length ? *(Tokens *)ways.at[i] : entry->words, entry->write, entry->because, entry->home};
+            push(&loading->program->mistakes, mistake);
+        }
     }
     entry->says_sign = !strcmp(kind, "flag") && entry->define && entry->define->code && mentioned(&entry->define->code->below, "\"signs\"");
     List facts = facts_of(entry);
