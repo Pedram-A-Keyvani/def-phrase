@@ -391,8 +391,8 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
             entry->page = slot_of(loading, field, NULL, entry->arguments);
         } else if (starts(field->text, "hook command", &rest)) {
             if (strcmp(kind, "language")) fail(field, "only a language has `hook command`");
-            Tokens said = tokens_of(field, rest);
-            if (said.length < 3 || strcmp(said.at[1].text, "from")) fail(field, "a command is `hook command`, with its C below, or `hook command NAME from FILE`, with what it does below, in the words of FILE");
+            const char *from = strstr(rest, " from ");
+            if (!from || !from[strlen(" from ")] || rest[0] == ' ') fail(field, "a command is `hook command`, with its C below, or `hook command NAME from FILE`, with what it does below, in the words of FILE");
             if (!field->below.length) fail(field, "what the command does goes under it, as `Say 1.`");
             push(&entry->told, field);
         } else if (is_hook(field, "read", &name) || is_hook(field, "lines", &name) || is_hook(field, "done", &name) || is_hook(field, "command", &name)) {
@@ -1242,12 +1242,16 @@ static void lines_reader(Loading *loading, const Source *file) {
 }
 static void commands_told(Program *program, const Entry *entry) {
     each(Line, line, &entry->told) {
-        const Tokens said = tokens_of(line, line->text);
-        const char *from = line->text + said.at[4].at;
+        Command *command = take(sizeof *command);
+        const char *from = strstr(line->text, " from ") + strlen(" from "), *at = line->text + strlen("hook command ");
+        for (size_t length; at < from - strlen("from "); at += length + strspn(at + length, " ")) {
+            const char *word = copy(at, length = strcspn(at, " "));
+            if (!command->name) command->name = word;
+            else push(&command->takes, (void *)word);
+        }
         const List files = named(line, from);
         if (files.length != 1) fail(line, "a command is told in the words of one file: `%s` is %zu", from, files.length);
-        Command *command = take(sizeof *command);
-        *command = (Command){said.at[2].text, files.at[0], line};
+        command->file = files.at[0], command->line = line;
         push(&program->told_commands, command);
     }
 }

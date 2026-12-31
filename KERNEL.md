@@ -509,7 +509,7 @@ An entry's name is how it is written: `statement helpers` is written `helpers`, 
 | `hook read` | language | a word's body is read into a tree | C |
 | `hook lines` | language | a program's own lines are read into a tree | C |
 | `hook done` | language | a tree is made, to check or change it | C |
-| `hook command NAME from FILE` | language | `def-phrase NAME` is asked for | def-phrase, with the words of FILE |
+| `hook command NAME WORDS from FILE` | language | `def-phrase NAME` is asked for | def-phrase, with the words of FILE |
 | `hook command` | language | `def-phrase COMMAND` is one the kernel does not know | C |
 
 With a NAME in capitals (`WORD`, `LINE`), the hook is written in def-phrase and NAME is the table
@@ -1136,8 +1136,8 @@ as the reader below does. The library's `template` does this.
 | `hook page` | lays out a file: makes lines of its sentences |
 | `hook read` | reads a word's lines into a tree |
 | `hook lines` | reads a program's own lines |
-| `hook command` | `def-phrase plan`, `find`, `describe`, `index` and `read` |
-| `hook command check from commands/check` | `def-phrase check`, told in def-phrase |
+| `hook command` | `def-phrase plan`, `find`, `index` and `read` |
+| `hook command check from commands/check` | `def-phrase check` and `describe`, told in def-phrase |
 
 A program's own lines are read by the language with `hook lines` that the program uses.
 
@@ -1207,10 +1207,11 @@ A command is told in def-phrase, with the words of a file:
 
 ```text
 language def
-    hook command check from commands/check
-        Say what is unclean in the program as it is.
+    hook command describe --json LINE from commands/describe
+        Describe what is asked of the program as it is.
 ```
 
+- **After its name is what it is asked**: `--json` may be there or not, and `LINE` must be. The program comes last, as for any command.
 - **The file is read only when the command is asked for**, so it makes no program slower. Keep it where nothing else brings it: in a
   folder of the chapter with no file of the folder's name, as `commands` has no `commands/commands.def`.
 - **It is an app**, built once and kept until one of its files changes. What it says is what the command says, and it exits as the app does.
@@ -1218,20 +1219,27 @@ language def
 
 | Of | Key | Holds |
 |---|---|---|
-| the program | `start` | the path of the file the app starts in; an empty text for a file that is no app |
+| the program | `asked` | what comes after the command's name: `--json` is true or false, `LINE` a text |
+| | `start` | the path of the file the app starts in; an empty text for a file that is no app |
 | | `files` | the files of the program's own package that it uses, the one asked for first |
+| | `glossary` | each word that these define or say, by its number |
 | a file | `path`, `name` | where it is, and what errors call it |
-| | `vocabulary` | the words it defines |
-| | `block`, `calls` | its own sentences, and what they say |
-| a word | `phrases`, `headers` | how it is said, and the line each phrase is on |
-| | `line`, `language`, `places` | where it starts, what it is written in, and the names of its places |
-| | `uses` | how often it is said, by lines that run while compiling too |
+| | `vocabulary` | the numbers of the words it defines |
+| | `block`, `sentences` | its lines as they are written, and what they say |
+| a word | `phrases`, `places`, `holds` | how it is said, the names of its places, and which of those are sentences |
+| | `language`, `body` | what it is written in, and what that is: `"sentences"`, `"C"`, or `"made anew"` for each use |
+| | `gives`, `sets`, `ends` | the kinds its C gives, the place that is a name it sets, and whether it ends the word it is said in |
+| | `line`, `comment` | where it starts, and what is written over it |
+| | `place`, `made` | which it is of the words that its line makes, and how many those are |
+| one it defines | `headers`, `uses` | the line of each phrase, and how often it is said, by lines that run while compiling too |
 | | `origin` | `"written"`, `"inside another"`, or `"made by a line"` |
-| | `comment` | what is written over it |
-| | `block`, `calls` | its sentences, none when its body is C, and what they say |
-| a sentence | `line`, `text`, `block` | where it is, what it says, and the sentences under it |
-| a call | `line`, `text`, `phrases` | where a phrase is said, how it is said there, and the ways it can be |
-| | `given` | what is written in its places, by their names |
+| | `block`, `sentences` | its lines as they are written, none when its body is C, and what they say |
+| a line | `line`, `text`, `block` | where it is, what is written, and the lines under it |
+| a sentence | `line`, `text`, `path` | where it is and what is written; `path` only when that is in another package |
+| | `asks`, `says`, `sentences` | whether it ends with `?`, what it says, and the sentences under it |
+| what it says | | a value or a name is a text, as it is written; a phrase is a table |
+| a phrase | `word`, `given`, `under` | the number of its word, what is in its places, and the sentences in those that hold some |
+| | `written` | what is written, in turns with the name of the place that comes next: `["", "A", " + ", "B", ""]` |
 
 `hook command` alone is C: it has the words after `def-phrase` in `self->args`, and sets `self->declined` when the command is not its
 own. The language that reads the program's lines is asked first, then each other language its file uses. So a language with nothing

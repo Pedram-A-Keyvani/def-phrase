@@ -94,7 +94,8 @@ bool build_c(const char *c, const char *out, const char *flags) {
     const char *source = form("%s.c", out);
     FILE *file = fopen(source, "wb");
     if (!file || fputs(c, file) < 0 || fclose(file)) fail(NULL, "cannot write %s", source);
-    const char *runtime = runtime_object(flags);
+    bool at_once = flags && !strcmp(flags, "-O0"); /* C that is built in a hurry: the runtime, which is kept, need not be */
+    const char *runtime = runtime_object(at_once ? "-O2" : flags);
     List files = {0};
     const char *always[] = {source, runtime ? runtime : form("%s/runtime/dl.c", kernel_home()), "-o", out, "-lm", "-pthread", network_library()};
     for (size_t i = 0; i < sizeof always / sizeof *always && always[i]; i++) push(&files, (void *)always[i]);
@@ -171,9 +172,7 @@ int main(int count, char **arguments) {
         hook.args[0] = arguments[1];
         for (int i = 2, n = 1; i < count - given && n < 8; i++, n++) hook.args[n] = arguments[i];
         each(Command, command, &program->told_commands) {
-            if (!same_text(command->name, arguments[1])) continue;
-            if (hook.args[1]) fail(NULL, "there is no file or folder called %s here", hook.args[1]);
-            return run_command(command, program);
+            if (same_text(command->name, arguments[1])) return run_command(command, program, hook.args);
         }
         hook.declined = true;
         for (size_t i = 0; hook.declined && i < program->commands.length; i++)

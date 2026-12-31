@@ -178,6 +178,14 @@ otherwise
 gives N minus 1
 -------------------" "$compiler" describe 4 finder/described.def
 check describe-json "ok" sh -c '"$0" describe --json 4 finder/described.def | python3 -c "import json, sys; d = json.load(sys.stdin); print(\"ok\" if d[\"phrase\"] == \"the size of N\" and [(s[\"depth\"], s[\"line\"]) for s in d[\"steps\"]] == [(0, 5), (1, 6), (0, 5), (1, 8), (0, 9)] else d)"' "$compiler"
+check describe-asked "write \`def-phrase describe [--json] LINE [PROGRAM]\`" "$compiler" describe --json finder/described.def
+check describe-number "LINE is the number of the def's line" "$compiler" describe twice finder/described.def
+# the sentence that `it did not work?` asks about comes before it
+printf 'def share N\n    12 / N.\n    It did not work? 0.\n\nsay share 3.\n\nresources\n    lib/grammar\n    lib/forms\n    lib/console\n    lib/errors\n    lib/math\n' > finder/tried.def
+check describe-tried "12 divided by N
+it did not work?
+    0
+----------------" "$compiler" describe 1 finder/tried.def
 check describe-none "no word is defined at line 2 of" "$compiler" describe 2 finder/described.def
 check describe-c "is not written in def-phrase: say what it does yourself" "$compiler" describe "$(grep -n '^machine A / B' "$lib/math/math.def" | cut -d: -f1)" "$lib/math/math.def"
 # a def that gives one of a few values says them, in the order its place reaches them, with an example

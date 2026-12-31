@@ -46,9 +46,9 @@ bool has_name(const char *code, const char *name); /* NAME is in CODE, as a whol
 void as_written(Text *out, const List *lines);     /* lines of C, as they are in the file */
 
 /* commands.c: a command told in def-phrase */
-typedef struct { const char *name, *file; Line *line; /* what it does is under it */ } Command;
+typedef struct { const char *name, *file; Line *line; /* what it does is under it */ List takes; /* of char: `--json`, `LINE` */ } Command;
 const char *temporary_folder(void); /* main.c */
-int run_command(const Command *command, Program *program);
+int run_command(const Command *command, Program *program, const char *const *asked);
 void use_other_packages(const char *folder); /* get.c */
 /* words.c */
 Program *load_command(const Command *command); /* its lines as an app, that sees what its file sees */

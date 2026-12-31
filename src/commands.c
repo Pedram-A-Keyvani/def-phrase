@@ -9,10 +9,14 @@
 /* ---- the program as records: how deep, the name, the kind, the value */
 static void is_text(Text *out, int depth, const char *name, const char *value) { add(out, "%d\t%s\ts\t%s\n", depth, name, escaped(value)); }
 static void is_number(Text *out, int depth, const char *name, size_t value) { add(out, "%d\t%s\ti\t%zu\n", depth, name, value); }
+static void is_truth(Text *out, int depth, const char *name, bool value) { add(out, "%d\t%s\tb\t%d\n", depth, name, value); }
 static void is_list(Text *out, int depth, const char *name) { add(out, "%d\t%s\tl\t\n", depth, name); }
 static void is_table(Text *out, int depth, const char *name) { add(out, "%d\t%s\tt\t\n", depth, name); }
 
-static bool own_line(const Line *line) { return line && line->source && !in_package(line->source->path); }
+static void texts_told(Text *out, int depth, const char *name, const List *texts) {
+    is_list(out, depth, name);
+    each(char, text, texts) is_text(out, depth + 1, "", text);
+}
 static void block_told(Text *out, int depth, const List *lines) {
     is_list(out, depth, "block");
     each(Line, line, lines) {
@@ -21,62 +25,105 @@ static void block_told(Text *out, int depth, const List *lines) {
         block_told(out, depth + 2, &line->below);
     }
 }
-static void phrases_told(Text *out, int depth, const Word *word) {
-    is_list(out, depth, "phrases");
-    for (size_t k = 0; k < word->patterns.length; k++) is_text(out, depth + 1, "", phrase_text(word, k));
+
+/* What a sentence says: a number, a text or a name as it is written, or a phrase, with what is in its places. */
+typedef struct { const Line *line; Tokens tokens; int *said; /* 1 for each word that is said, by its number */ } Telling;
+static const char *written_between(const Telling *telling, int from, int to) { /* two letters of the line */
+    return to > from ? copy(telling->line->text + from, to - from) : "";
 }
-static const char *between(const Tokens *tokens, int from, int to) {
-    Text said = {0};
-    add(&said, "%s", "");
-    for (int t = from; t < to && t < tokens->length; t++) add(&said, "%s%s", t > from ? " " : "", tokens->at[t].text);
-    return said.at;
+static int starts_at(const Telling *telling, int token) { return telling->tokens.at[token].at; }
+static int ends_at(const Telling *telling, int token) { return telling->tokens.at[token - 1].at + telling->tokens.at[token - 1].length; }
+static void sentences_told(Text *out, int depth, const char *name, const List *statements, const List *more, int *said);
+/* the place of WORD that stands at token T of what NODE says, or -1 */
+static int place_at(const Node *node, int t) {
+    for (int n = 0; n < node->length && n < node->word->takes; n++) {
+        const Node *value = node->at[n];
+        if (value && value->what != BLOCK && value->from == t && value->to > t && value->to <= node->to) return n;
+    }
+    return -1;
 }
-/* what is said in the lines: each phrase, and what it is given in its places */
-static void calls_told(Text *out, int depth, const List *statements);
-static void node_told(Text *out, int depth, const Line *line, const Tokens *tokens, const Node *node) {
-    if (!node) return;
-    if (node->what == CALL && tokens) {
-        const Word *word = node->word;
-        is_table(out, depth, "");
-        is_number(out, depth + 1, "line", line->number), is_text(out, depth + 1, "text", between(tokens, node->from, node->to));
-        phrases_told(out, depth + 1, word);
-        is_table(out, depth + 1, "given");
-        for (int n = 0; n < node->length && n < word->takes; n++) {
-            const Node *value = node->at[n];
-            bool a_name = n == word->naming - 1 || word->written & 1u << n;
-            if (value && !a_name && value->to > value->from) is_text(out, depth + 2, word->names[n], between(tokens, value->from, value->to));
+static void said_told(Text *out, int depth, const char *name, const Node *node, const Telling *telling) {
+    const int to = node->to < telling->tokens.length ? node->to : telling->tokens.length;
+    if (node->what != CALL) {
+        is_text(out, depth, name, node->from < to ? written_between(telling, starts_at(telling, node->from), ends_at(telling, to)) : "");
+        return;
+    }
+    const Word *word = node->word;
+    if (word->number >= 0) telling->said[word->number] = 1;
+    is_table(out, depth, name), is_text(out, depth + 1, "word", form("%d", word->number));
+    is_list(out, depth + 1, "written"); /* what is written, and the names of the places in it, by turns */
+    int at = node->from < to ? starts_at(telling, node->from) : 0;
+    for (int t = node->from, n; t < to; t++) {
+        if ((n = place_at(node, t)) < 0) continue;
+        is_text(out, depth + 2, "", written_between(telling, at, starts_at(telling, t))), is_text(out, depth + 2, "", word->names[n]);
+        t = node->at[n]->to - 1, at = ends_at(telling, t + 1);
+    }
+    is_text(out, depth + 2, "", node->from < to ? written_between(telling, at, ends_at(telling, to)) : "");
+    is_table(out, depth + 1, "given");
+    for (int t = node->from, n; t < to; t++)
+        if ((n = place_at(node, t)) >= 0) said_told(out, depth + 2, word->names[n], node->at[n], telling), t = node->at[n]->to - 1;
+    is_table(out, depth + 1, "under"); /* the places that are lines */
+    for (int n = 0; n < node->length && n < word->takes; n++)
+        if (node->at[n] && node->at[n]->what == BLOCK) sentences_told(out, depth + 2, word->names[n], &node->at[n]->block, NULL, telling->said);
+}
+static void sentences_told(Text *out, int depth, const char *name, const List *statements, const List *more, int *said) {
+    const List *parts[] = {statements, more};
+    is_list(out, depth, name);
+    for (int p = 0; p < 2 && parts[p]; p++)
+        each(Statement, statement, parts[p]) {
+            if (!statement->node) continue;
+            const Telling telling = {statement->line, tokens_of(statement->line, statement->line->text), said};
+            is_table(out, depth + 1, "");
+            is_number(out, depth + 2, "line", statement->line->number), is_text(out, depth + 2, "text", statement->line->text);
+            if (statement->line->source && in_package(statement->line->source->path)) is_text(out, depth + 2, "path", statement->line->source->path);
+            is_truth(out, depth + 2, "asks", statement->question);
+            said_told(out, depth + 2, "says", statement->node, &telling);
+            sentences_told(out, depth + 2, "sentences", &statement->block, &statement->node->block, said);
         }
-    }
-    for (int n = 0; node->what == CALL && n < node->length; n++) node_told(out, depth, line, tokens, node->at[n]);
-    calls_told(out, depth, &node->block);
 }
-static void calls_told(Text *out, int depth, const List *statements) {
-    each(Statement, statement, statements) {
-        Tokens tokens = tokens_of(statement->line, statement->line->text);
-        node_told(out, depth, statement->line, own_line(statement->line) ? &tokens : NULL, statement->node);
-        calls_told(out, depth, &statement->block);
-    }
-}
-static void word_told(Text *out, int depth, const Word *word, int used) {
-    const Line *line = word->line;
-    is_table(out, depth, "");
-    phrases_told(out, depth + 1, word);
-    is_list(out, depth + 1, "headers");
-    each(Line, header, &word->headers) is_number(out, depth + 2, "", header->number);
-    is_number(out, depth + 1, "line", line->number);
-    is_text(out, depth + 1, "language", word->language);
-    is_list(out, depth + 1, "places");
-    for (int n = 0; n < word->takes; n++) if (!(word->around & 1u << n)) is_text(out, depth + 2, "", word->names[n]);
-    is_number(out, depth + 1, "uses", used);
-    is_text(out, depth + 1, "origin", line->words_of ? "made by a line" : word->within ? "inside another" : "written");
+
+static const char *comment_said(const Line *line) {
+    const List over = comment_over(line->source->path, line->number);
     Text comment = {0};
     add(&comment, "%s", "");
-    const List over = comment_over(line->source->path, line->number);
     for (size_t i = 0; i < over.length; i++) add(&comment, "%s%s", i ? "\n" : "", (const char *)over.at[i]);
-    is_text(out, depth + 1, "comment", comment.at);
-    block_told(out, depth + 1, word->does == TREE ? &line->below : &(List){0}); /* sentences, not C */
-    is_list(out, depth + 1, "calls");
-    if (word->body) calls_told(out, depth + 2, &word->body->lines);
+    return comment.at;
+}
+/* where a word starts: a word of more phrases has a line for each */
+static const Line *first_line(const Word *word) { return word->headers.length ? word->headers.at[0] : word->line; }
+/* a word that somebody says: how it is said and what it is, wherever it comes from */
+static void word_told(Text *out, int depth, const Program *program, const Word *word) {
+    List phrases = {0}, gives = {0}, places = {0}, under = {0};
+    for (size_t k = 0; k < word->patterns.length; k++) push(&phrases, (void *)phrase_text(word, k));
+    for (int n = 0; n < word->takes; n++) {
+        if (!(word->around & 1u << n)) push(&places, (void *)word->names[n]);
+        if (block_places(word) & 1u << n) push(&under, (void *)word->names[n]);
+    }
+    each(Version, version, &word->versions) if (version->gives) push(&gives, (void *)version->gives);
+    is_table(out, depth, form("%d", word->number));
+    texts_told(out, depth + 1, "phrases", &phrases), texts_told(out, depth + 1, "places", &places), texts_told(out, depth + 1, "holds", &under);
+    is_text(out, depth + 1, "language", word->language);
+    is_text(out, depth + 1, "body", word->written ? "made anew" : word->does == TREE ? "sentences" : "C");
+    is_text(out, depth + 1, "sets", word->naming ? word->names[word->naming - 1] : ""), is_truth(out, depth + 1, "ends", word->ends);
+    texts_told(out, depth + 1, "gives", &gives);
+    const Line *first = first_line(word);
+    if (!first) return;
+    is_number(out, depth + 1, "line", first->number), is_text(out, depth + 1, "comment", comment_said(first));
+    int before = 0, all = 0; /* of the words that its line makes, one for each sign as they may be */
+    each(Word, other, &program->words) {
+        const Line *line = first_line(other);
+        if (line && line->number == first->number && line->source == first->source) before += other->number < word->number, all++;
+    }
+    is_number(out, depth + 1, "place", before + 1), is_number(out, depth + 1, "made", all);
+}
+/* and what more there is of one that the program defines */
+static void own_word_told(Text *out, int depth, const Word *word, int uses, int *said) {
+    is_list(out, depth, "headers");
+    each(Line, header, &word->headers) is_number(out, depth + 1, "", header->number);
+    is_number(out, depth, "uses", uses);
+    is_text(out, depth, "origin", word->line->words_of ? "made by a line" : word->within ? "inside another" : "written");
+    block_told(out, depth, word->does == TREE ? &word->line->below : &(List){0}); /* sentences, not C */
+    sentences_told(out, depth, "sentences", word->body ? &word->body->lines : &(List){0}, NULL, said);
 }
 /* the files of the program's own package that it reaches, the one it starts in first */
 static List own_files(Source *top) {
@@ -96,27 +143,61 @@ static const char *name_said(const Program *program, const Source *file) {
     each(Line, line, &program->main) if (line->source == file) return line->file;
     return file->path;
 }
-static const char *program_told(Program *program) {
+/* ---- what a command is asked: `describe --json LINE` may have `--json`, and has one word more */
+static bool is_option(const char *word) { return !strncmp(word, "--", 2); }
+static const char *usage_of(const Command *command) {
+    Text said = {0};
+    add(&said, "write `def-phrase %s", command->name);
+    each(char, word, &command->takes) add(&said, is_option(word) ? " [%s]" : " %s", word);
+    add(&said, " [PROGRAM]`");
+    return said.at;
+}
+static void asked_told(Text *out, const Command *command, const char *const *asked) {
+    is_table(out, 0, "asked");
+    int n = 1;
+    each(char, word, &command->takes) {
+        bool given = asked[n] && (!is_option(word) || same_text(word, asked[n]));
+        if (is_option(word)) is_truth(out, 1, word, given);
+        else if (given && !is_option(asked[n])) is_text(out, 1, word, asked[n]);
+        else fail(NULL, "%s", usage_of(command));
+        n += given;
+    }
+    if (asked[n] && !command->takes.length) fail(NULL, "there is no file or folder called %s here", asked[n]);
+    if (asked[n]) fail(NULL, "%s", usage_of(command));
+}
+static const char *program_told(Program *program, const Command *command, const char *const *asked) {
     Text out = {0};
     Body *main = read_all(program);
-    int *uses = take((program->words.length + 1) * sizeof *uses);
+    int *uses = take((program->words.length + 1) * sizeof *uses), *said = take((program->words.length + 1) * sizeof *said);
     count_uses(program, main, uses);
     const char *top = program->top->path, *slash = strrchr(top, '/'), *start = start_of(app_folder(top));
+    asked_told(&out, command, asked);
     is_text(&out, 0, "start", start && same_text(start, slash ? slash + 1 : top) ? top : ""); /* none of a file that is read by itself */
     is_list(&out, 0, "files");
     const List files = own_files(program->top);
+    Text own = {0}; /* what more there is of each of its words: that is told with the word */
+    const char **more = take((program->words.length + 1) * sizeof *more);
     each(Source, file, &files) {
         is_table(&out, 1, ""), is_text(&out, 2, "path", file->path), is_text(&out, 2, "name", name_said(program, file));
         is_list(&out, 2, "vocabulary");
-        for (size_t i = 0; i < program->words.length; i++) {
-            const Word *word = program->words.at[i];
-            if (word->line && word->line->source == file) word_told(&out, 3, word, uses[i] + word->used_while_compiling);
+        each(Word, word, &program->words) {
+            if (!word->line || word->line->source != file) continue;
+            own = (Text){0};
+            own_word_told(&own, 2, word, uses[word->number] + word->used_while_compiling, said);
+            said[word->number] = 1, more[word->number] = own.at;
+            is_text(&out, 3, "", form("%d", word->number));
         }
-        List lines = {0};
+        List lines = {0}, statements = {0};
         each(Line, line, &program->main) if (line->source == file) push(&lines, line);
+        each(Statement, statement, &main->lines) if (statement->line->source == file) push(&statements, statement);
         block_told(&out, 2, &lines);
-        is_list(&out, 2, "calls");
-        if (file == program->top) calls_told(&out, 3, &main->lines);
+        sentences_told(&out, 2, "sentences", &statements, NULL, said);
+    }
+    is_table(&out, 0, "glossary"); /* those above, by the number they are named by there */
+    each(Word, word, &program->words) {
+        if (!said[word->number]) continue;
+        word_told(&out, 1, program, word);
+        if (more[word->number]) add(&out, "%s", more[word->number]);
     }
     return out.at;
 }
@@ -169,8 +250,8 @@ static const char *made_app(void *given) {
     write_whole(making->kept, out.at, out.length);
     return app;
 }
-int run_command(const Command *command, Program *program) {
-    const char *told = program_told(program);
+int run_command(const Command *command, Program *program, const char *const *asked) {
+    const char *told = program_told(program, command, asked);
     unsigned long long hash = hooks_hash(hash_of(command->file, hash_of(kernel_home(), hash_of(BUILD, HASH))));
     const char *kept = form("%s/command-%016llx.files", cache_folder(), hash_of(lines_text(&command->line->below), hash));
     const char *app = kept_app(kept);
