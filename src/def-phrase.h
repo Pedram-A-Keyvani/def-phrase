@@ -18,10 +18,13 @@
 void *take(size_t size); /* zeroed */
 typedef struct { void **at; size_t length, room; } List;
 void push(List *list, void *item);
+/* `each(Line, line, &lines) ...`: the lines after it for each item of a list, which may not grow while they run */
+#define each(Type, one, list) for (Type **one##_at = (Type **)(list)->at, *one; one##_at < (Type **)(list)->at + (list)->length && (one = *one##_at, true); one##_at++)
 typedef struct { char *at; size_t length, room; } Text;
 void add(Text *text, const char *format, ...) __attribute__((format(printf, 2, 3)));
 char *copy(const char *from, size_t length);
 char *form(const char *format, ...) __attribute__((format(printf, 1, 2)));
+bool same_text(const char *a, const char *b);
 /* What WORK gives, a text, or NULL when it gives none or an error stops it: the error is not said.
  * Nothing it did is left: all the compiler keeps is as it was. A variable outside `take` that
  * reading lines can change is one to `remember` before, so that it is put back too. */
@@ -106,7 +109,11 @@ typedef enum { ASKS_NOTHING, ASKS_KIND, ASKS_AND, ASKS_OR, ASKS_NOT } Answers;
  * block's line follows SET(NAME, ...) at the same indent, the name is surely set in its lines. */
 typedef struct { const char *given[8]; const char *gives; List among; Line *line; unsigned gives_places;
                  int adds; /* 1 + the later place whose values its C puts in the list it gives, with ADD(PLACE), or 0 */
-                 unsigned set_before; /* the block places whose line in the C comes right after SET(NAME, ...) */ } Version;
+                 unsigned set_before; /* the block places whose line in the C comes right after SET(NAME, ...) */
+                 List cuts; /* of Cut: its C, when it is written where the word is used */ } Version;
+/* A part of such C: as it is, or what the compiler puts there. cuts.c has the verbs, and says what each does. */
+typedef enum { AS_IT_IS, A_SITE, A_PLACE, GIVES, ADDS, TRIES, ENDS, SETS_NAME, IS_SET } CutKind;
+typedef struct { CutKind kind; int place; /* or -1 */ const char *text; /* the C as it is; for SET, the value */ int from; /* SET(NAME, PLACE): that place, or -1 */ } Cut;
 typedef struct { const char *name, *value; const Line *line; /* where a hook says it */ } FactKept;
 /* the value of a fact kept under NAME, the last said, or NULL; and how one is kept */
 const char *fact_in(const List *facts, const char *name);

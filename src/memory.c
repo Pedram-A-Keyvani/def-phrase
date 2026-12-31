@@ -136,6 +136,7 @@ char *form(const char *format, ...) {
     va_list rest; va_start(rest, format); add_list(&text, format, rest); va_end(rest);
     return text.at;
 }
+bool same_text(const char *a, const char *b) { return !strcmp(a, b); }
 char *copy(const char *from, size_t length) {
     char *new = take(length + 1);
     memcpy(new, from, length);

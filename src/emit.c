@@ -131,7 +131,6 @@ static Kinds variable_kinds(Writer *w, int n) {
 }
 static Value emit(Writer *w, Node *node, bool ranges);
 static void block(Writer *w, List *statements, Kinds result);
-static void raw(Text *out, List *lines);
 
 static void set(Writer *w, int n, Value value) { /* takes `value` over */
     Kinds kinds = variable_kinds(w, n);
@@ -517,30 +516,6 @@ static const char *ending(Writer *w, Node *node) {
     leaving(w);
     return restoring(w, saved);
 }
-/* where NAME is first written in CODE as a whole word, or NULL */
-static bool name_char(char c);
-static const char *written(const char *code, const char *name) {
-    size_t length = strlen(name);
-    for (const char *at = strstr(code, name); at; at = strstr(at + 1, name))
-        if ((at == code || !name_char(at[-1])) && !name_char(at[length])) return at;
-    return NULL;
-}
-/* the `)` that closes the `(` at OPEN, past C texts and letters, or NULL */
-static const char *closing(const char *open) {
-    int depth = 0;
-    for (const char *at = open; *at; at++) {
-        if (*at == '"' || *at == '\'') {
-            char quote = *at;
-            for (at++; *at && *at != quote; at++) if (*at == '\\' && at[1]) at++;
-            if (!*at) return NULL;
-            continue;
-        }
-        if (*at == '(') depth++;
-        else if (*at == ')' && !--depth) return at;
-    }
-    return NULL;
-}
-static bool name_char(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'; }
 static void block(Writer *w, List *statements, Kinds result);
 /* BODY, which runs under a TRY, with the frame for what it holds */
 static const char *framed(Writer *w, const char *body) {
@@ -613,173 +588,168 @@ static const char *tried_apart(Writer *w, Node *node) {
 }
 /* whether a value of these kinds is no list and no table, which can change: another name may have the same one */
 static bool never_shared(Kinds kinds) { return kinds && !(kinds & ~(INT | FLOAT | TEXT | BOOL | NOTHING)); }
+
+/* ---- a word whose C is written where it is used: each cut of it (cuts.c), with what this use puts there */
+
+typedef struct {
+    Writer *w;
+    Node *node;
+    Word *word;
+    const Version *version;
+    Value *values;        /* of the places that are worked out first */
+    Kinds result;
+    Value out;            /* what the word gives */
+    const char *where;    /* made when the C names it */
+    unsigned later, blocks, skipped;
+    Text code;
+} InPlace;
+static bool is_block(const InPlace *use, int place) { return use->blocks & 1u << place; }
+static bool is_later(const InPlace *use, int place) { return use->later & 1u << place; }
+static bool is_skipped(const InPlace *use, int place) { return use->skipped & 1u << place; }
+static bool is_named(const InPlace *use, int place) { return place == use->word->sets_name - 1; }
+static int name_of(const InPlace *use) { return use->word->sets_name ? use->node->at[use->word->sets_name - 1]->variable : -1; }
+
+static const Version *version_here(const InPlace *use) {
+    Word *word = use->word;
+    Instance *instance = use->w->instance;
+    Kinds given[8];
+    for (int n = 0; n < word->takes; n++)
+        given[n] = !is_later(use, n) ? use->values[n].kinds : is_block(use, n) || is_skipped(use, n) ? NOTHING : kinds_of(instance, use->node->at[n]);
+    int k = sure_version(word, given);
+    if (k >= 0) return word->versions.at[k];
+    for (int n = 0; n < word->takes; n++) { /* a step's place, and the word there gives a value: there is no use for it */
+        bool steps = is_later(use, n) && !is_block(use, n) && given[n] != NOTHING;
+        each(Version, version, &word->versions) steps &= same_text(version->given[n], "nothing");
+        if (steps) fail(use->w->line, "`%s` gives a value here, and nothing takes it: only something that is done goes there", use->node->at[n]->word ? phrase_text(use->node->at[n]->word, 0) : "this");
+    }
+    fail(use->w->line, "the compiler cannot tell which C of `%s` fits here: give it one for any `value`", phrase_text(word, 0));
+}
+/* where the word's value is kept, for a word that gives one */
+static Value value_given(const InPlace *use) {
+    if (use->version->adds) return fresh(use->w, use->result, "dl_of_list(dl_list_new())");
+    bool gives = use->version->gives_places;
+    each(Cut, cut, &use->version->cuts) gives |= cut->kind == GIVES;
+    if (gives) return fresh(use->w, use->result, empty(use->result));
+    return (Value){"dl_nothing()", false, NOTHING, 0};
+}
+/* a value the C uses after a block is kept: the block may set the name it came from */
+static void keep_past_blocks(InPlace *use) {
+    bool block_before = false;
+    each(Cut, cut, &use->version->cuts) {
+        int n = cut->kind == SETS_NAME ? cut->from : cut->kind == A_PLACE ? cut->place : -1;
+        if (n < 0) continue;
+        if (is_block(use, n)) { block_before = true; continue; }
+        Value *value = &use->values[n];
+        if (!block_before || is_later(use, n) || is_named(use, n) || plain(value->kinds) || value->owned) continue;
+        *value = (Value){owned(use->w, *value, value->kinds), true, value->kinds, 0};
+        holds(use->w, value->name);
+    }
+}
+
+static void write_as_it_is(InPlace *use, const Cut *cut) { add(&use->code, "%s", cut->text); }
+static void write_site(InPlace *use, const Cut *cut) {
+    (void)cut;
+    if (!use->where) use->where = site(use->w);
+    add(&use->code, "%s", use->where);
+}
+static void write_gives(InPlace *use, const Cut *cut) {
+    if (cut->place < 0) { add(&use->code, "%s = ", use->out.name); return; } /* the C after it works the value out */
+    if (is_skipped(use, cut->place)) { add(&use->code, "(void)0"); return; }
+    const char *value = later_value(use->w, use->node->at[cut->place], false, use->result);
+    const char *now = plain(use->result) ? "" : holding(use->w, use->out.name);
+    add(&use->code, *now ? "({ %s = %s; %s})" : "%s = %s", use->out.name, value, now);
+}
+static void write_adds(InPlace *use, const Cut *cut) {
+    add(&use->code, "dl_list_add(%s.as.list, dl_kept(%s))", use->out.name, later_value(use->w, use->node->at[cut->place], false, ANY));
+}
+static void write_tries(InPlace *use, const Cut *cut) { add(&use->code, "%s", tried_apart(use->w, use->node->at[cut->place])); }
+static void write_ends(InPlace *use, const Cut *cut) {
+    if (cut->place >= 0 && is_skipped(use, cut->place)) add(&use->code, "(void)0");
+    else add(&use->code, "{\n%s}", ending(use->w, cut->place < 0 ? NULL : use->node->at[cut->place]));
+}
+static void sure_of_its_name(const InPlace *use, const Cut *cut) {
+    const Node *node = use->node;
+    if (node->naming == use->word->sets_name) return;
+    const char *verb = cut->kind == SETS_NAME ? "SET" : "SETS";
+    fail(use->version->line, "%s takes the place that has its name: %s(%s)", verb, verb, node->naming ? use->word->names[node->naming - 1] : "NAME");
+}
+static void write_sets_name(InPlace *use, const Cut *cut) {
+    sure_of_its_name(use, cut);
+    Writer *w = use->w;
+    int name = name_of(use);
+    Saved saved = saving(w);
+    if (cut->from >= 0) { /* a place's value, which the name takes over */
+        Value *from = &use->values[cut->from];
+        Kinds to = variable_kinds(w, name);
+        const char *new = owned(w, *from, to);
+        bool whole = plain(to) || never_shared(from->kinds); /* a list or a table is copied for its new name */
+        set(w, name, (Value){whole ? new : form("dl_kept(%s)", new), true, to, 0});
+        from->owned = false;
+    } else {
+        bool whole = same_text(use->version->given[cut->place], "int");
+        set(w, name, (Value){cut->text, !whole, whole ? INT : ANY, 0});
+    }
+    add(&use->code, "{\n%s}", restoring(w, saved));
+}
+static void write_is_set(InPlace *use, const Cut *cut) {
+    sure_of_its_name(use, cut);
+    bool by_a_block = false;
+    for (int n = 0; n < use->word->takes; n++)
+        if (is_block(use, n) && !is_skipped(use, n)) by_a_block |= sets(&use->node->at[n]->block, name_of(use));
+    add(&use->code, "%d", by_a_block);
+}
+/* the name the word sets, as it is now */
+static const char *name_now(const InPlace *use, int place) {
+    int name = name_of(use);
+    Kinds kinds = variable_kinds(use->w, name);
+    const char *held_in = form("v%d", name);
+    return same_text(use->version->given[place], "int") ? as((Value){held_in, false, kinds, 0}, INT) : box(held_in, kinds);
+}
+static const char *block_at(const InPlace *use, int place) {
+    Writer *w = use->w;
+    Saved saved = saving(w);
+    size_t held = w->open.length; /* an END inside drops what the word holds */
+    for (int n = 0; n < use->word->takes; n++)
+        if (!is_later(use, n) && use->values[n].owned && !plain(use->values[n].kinds)) push(&w->open, (void *)use->values[n].name);
+    int name = name_of(use);
+    bool was = name >= 0 && w->sure[name];
+    if (use->version->set_before & 1u << place && name >= 0) w->sure[name] = true;
+    block(w, &use->node->at[place]->block, 0);
+    if (name >= 0) w->sure[name] = was;
+    w->open.length = held;
+    return form("{\n%s}", restoring(w, saved));
+}
+static const char *step_at(const InPlace *use, int place) {
+    Saved saved = saving(use->w);
+    release(use->w, emit(use->w, use->node->at[place], false));
+    return form("{\n%s}", restoring(use->w, saved));
+}
+static void write_place(InPlace *use, const Cut *cut) {
+    int n = cut->place;
+    const char *given = use->version->given[n]; /* of a block: NULL */
+    const char *code;
+    if (is_named(use, n)) code = name_now(use, n);
+    else if (is_skipped(use, n)) code = is_block(use, n) ? "{}" : same_text(given, "bool") ? "false" : "(void)0"; /* never reached */
+    else if (is_block(use, n)) code = block_at(use, n);
+    else if (!is_later(use, n)) code = argument(use->values[n], given);
+    else if (same_text(given, "nothing")) code = step_at(use, n);
+    else code = later_value(use->w, use->node->at[n], true, BOOL);
+    add(&use->code, "%s", code);
+}
+static void (*const write_cut[])(InPlace *use, const Cut *cut) = {
+    [AS_IT_IS] = write_as_it_is, [A_SITE] = write_site, [A_PLACE] = write_place, [GIVES] = write_gives, [ADDS] = write_adds,
+    [TRIES] = write_tries, [ENDS] = write_ends, [SETS_NAME] = write_sets_name, [IS_SET] = write_is_set,
+};
 static Value in_place(Writer *w, Node *node, Value *values, Kinds result) {
     Word *word = node->word;
-    unsigned later = later_places(word), blocks = block_places(word), skipped = unchosen_places(w->instance, node);
-    Kinds given[8];
-    for (int n = 0; n < word->takes; n++) given[n] = !(later & 1u << n) ? values[n].kinds : blocks & 1u << n || skipped & 1u << n ? NOTHING : kinds_of(w->instance, node->at[n]);
-    int k = sure_version(word, given);
-    for (int n = 0; k < 0 && n < word->takes; n++) { /* a step's place, and the word there gives a value: there is no use for it */
-        bool steps = later & ~blocks & 1u << n && given[n] != NOTHING;
-        for (size_t v = 0; steps && v < word->versions.length; v++) steps = !strcmp(((Version *)word->versions.at[v])->given[n], "nothing");
-        if (steps) fail(w->line, "`%s` gives a value here, and nothing takes it: only something that is done goes there", node->at[n]->word ? phrase_text(node->at[n]->word, 0) : "this");
-    }
-    if (k < 0) fail(w->line, "the compiler cannot tell which C of `%s` fits here: give it one for any `value`", phrase_text(word, 0));
-    Version *version = word->versions.at[k];
-    const char *where = NULL; /* made when the C names it */
-    Text code = {0}, done = {0};
-    raw(&code, &version->line->below);
-    bool given_so = !version->gives_places && version->gives && code.at && written(code.at, "GIVE");
-    Value out = version->adds ? fresh(w, result, "dl_of_list(dl_list_new())") : version->gives_places || given_so ? fresh(w, result, empty(result)) : (Value){"dl_nothing()", false, NOTHING, 0};
-    /* a value the C uses after a block is kept: the block may set the name it came from */
-    const char *after = NULL;
-    for (int n = 0; n < word->takes && code.at; n++)
-        if (blocks & 1u << n) {
-            const char *at = written(code.at, word->names[n]);
-            if (at && (!after || at < after)) after = at;
-        }
-    for (int n = 0; after && n < word->takes; n++)
-        if (!(later & 1u << n) && n != word->sets_name - 1 && !plain(values[n].kinds) && !values[n].owned && written(after, word->names[n])) {
-            values[n] = (Value){owned(w, values[n], values[n].kinds), true, values[n].kinds, 0};
-            holds(w, values[n].name);
-        }
-    for (const char *at = code.at ? code.at : ""; *at;) {
-        if (*at == '"' || *at == '\'') { /* a C text or letter, as it is */
-            const char *end = at + 1;
-            while (*end && *end != *at) end += *end == '\\' && end[1] ? 2 : 1;
-            if (*end) end++;
-            add(&done, "%.*s", (int)(end - at), at);
-            at = end;
-            continue;
-        }
-        if (!name_char(*at) || (at > code.at && name_char(at[-1]))) { add(&done, "%c", *at++); continue; }
-        const char *end = at;
-        while (name_char(*end)) end++;
-        const char *said = copy(at, end - at);
-        at = end;
-        if (!strcmp(said, "where")) { add(&done, "%s", where ? where : (where = site(w))); continue; }
-        if (given_so && !strcmp(said, "GIVE")) { /* GIVE(x): the C works x out */
-            add(&done, "%s = ", out.name);
-            continue;
-        }
-        if (!strcmp(said, "GIVE")) { /* GIVE(PLACE): the place's value is what the word gives */
-            const char *open = at, *close;
-            while (*open == ' ') open++;
-            if (*open != '(' || !(close = strchr(open, ')'))) fail(version->line, "write GIVE(PLACE)");
-            const char *inner = copy(open + 1, close - open - 1);
-            at = close + 1;
-            int n = -1;
-            for (int p = 0; p < word->takes; p++)
-                if (!strcmp(inner, word->names[p]) && version->gives_places & 1u << p) n = p;
-            if (n < 0) fail(version->line, "GIVE takes a place that this C is said to give: GIVE(%s)", inner);
-            if (skipped & 1u << n) add(&done, "(void)0");
-            else {
-                const char *value = later_value(w, node->at[n], false, result), *now = plain(result) ? "" : holding(w, out.name);
-                add(&done, *now ? "({ %s = %s; %s})" : "%s = %s", out.name, value, now);
-            }
-            continue;
-        }
-        if (!strcmp(said, "ADD") && version->adds) { /* ADD(PLACE): the place's value goes in the list the word gives */
-            const char *close = strchr(at, ')');
-            if (*at != '(' || !close || strcmp(copy(at + 1, close - at - 1), word->names[version->adds - 1])) fail(version->line, "write ADD(%s): one place's values go in the list", word->names[version->adds - 1]);
-            at = close + 1;
-            add(&done, "dl_list_add(%s.as.list, dl_kept(%s))", out.name, later_value(w, node->at[version->adds - 1], false, ANY));
-            continue;
-        }
-        if (!strcmp(said, "TRY")) { /* TRY(PLACE): works the place out, and is true; or that went wrong, and it is false */
-            const char *open = at, *close;
-            while (*open == ' ') open++;
-            if (*open != '(' || !(close = strchr(open, ')'))) fail(version->line, "write TRY(PLACE)");
-            const char *inner = copy(open + 1, close - open - 1);
-            at = close + 1;
-            int n = -1;
-            for (int p = 0; p < word->takes; p++)
-                if (!strcmp(inner, word->names[p]) && later & ~blocks & 1u << p) n = p;
-            if (n < 0) fail(version->line, "TRY takes a later place: TRY(%s)", inner);
-            add(&done, "%s", tried_apart(w, node->at[n]));
-            continue;
-        }
-        if (!strcmp(said, "SET") || !strcmp(said, "SETS")) { /* SET(NAME, x): the name gets x; SETS(NAME): whether a block sets it */
-            const char *open = at, *close;
-            while (*open == ' ') open++;
-            if (*open != '(' || !(close = closing(open))) fail(version->line, "write %s(NAME%s)", said, said[3] ? "" : ", VALUE");
-            const char *inner = copy(open + 1, close - open - 1), *comma = said[3] ? NULL : strchr(inner, ',');
-            at = close + 1;
-            const char *name = comma ? copy(inner, comma - inner) : inner;
-            while (*name == ' ') name++;
-            if (!word->sets_name || node->naming != word->sets_name || strcmp(name, word->names[word->sets_name - 1]))
-                fail(version->line, "%s takes the place that has its name: %s(%s)", said, said, node->naming ? word->names[node->naming - 1] : "NAME");
-            int variable = node->at[node->naming - 1]->variable;
-            if (said[3]) {
-                bool set_there = false;
-                for (int p = 0; p < word->takes; p++)
-                    if (blocks & 1u << p && !(skipped & 1u << p)) set_there |= sets(&node->at[p]->block, variable);
-                add(&done, "%d", set_there);
-                continue;
-            }
-            if (!comma) fail(version->line, "write SET(NAME, VALUE)");
-            Saved saved = saving(w);
-            int from = word->set_from;
-            if (from >= 0 && !strcmp(comma + 1 + strspn(comma + 1, " "), word->names[from])) { /* a place's value, which the name takes over */
-                Kinds to = variable_kinds(w, variable);
-                const char *new = owned(w, values[from], to);
-                bool whole = plain(to) || never_shared(values[from].kinds); /* a list or a table is copied for its new name */
-                set(w, variable, (Value){whole ? new : form("dl_kept(%s)", new), true, to, 0});
-                values[from].owned = false;
-            } else {
-                bool whole = !strcmp(version->given[word->sets_name - 1], "int");
-                set(w, variable, (Value){copy(comma + 1, strlen(comma + 1)), !whole, whole ? INT : ANY, 0});
-            }
-            add(&done, "{\n%s}", restoring(w, saved));
-            continue;
-        }
-        if (!strcmp(said, "END")) { /* END(PLACE): the place's value is what the word this is in gives, and that word ends */
-            const char *open = at, *close;
-            while (*open == ' ') open++;
-            if (*open != '(' || !(close = strchr(open, ')'))) fail(version->line, "write END(PLACE)");
-            const char *inner = copy(open + 1, close - open - 1);
-            at = close + 1;
-            int n = -1;
-            for (int p = 0; p < word->takes; p++)
-                if (!strcmp(inner, word->names[p]) && later & ~blocks & 1u << p) n = p;
-            if ((n < 0 && *inner) || !word->ends) fail(version->line, "END takes a later place of a word that ends, or nothing: END(%s)", inner);
-            if (n >= 0 && skipped & 1u << n) { add(&done, "(void)0"); continue; }
-            add(&done, "{\n%s}", ending(w, n < 0 ? NULL : node->at[n]));
-            continue;
-        }
-        int n = -1;
-        for (int p = 0; p < word->takes; p++)
-            if (!strcmp(said, word->names[p])) n = p;
-        if (n < 0) { add(&done, "%s", said); continue; }
-        if (n == word->sets_name - 1) { /* the name it sets, as it is now */
-            int variable = node->at[n]->variable;
-            add(&done, "%s", !strcmp(version->given[n], "int") ? as((Value){form("v%d", variable), false, variable_kinds(w, variable), 0}, INT) : box(form("v%d", variable), variable_kinds(w, variable)));
-            continue;
-        }
-        if (skipped & 1u << n) add(&done, blocks & 1u << n ? "{}" : strcmp(version->given[n], "bool") ? "(void)0" : "false"); /* never reached */
-        else if (blocks & 1u << n) {
-            Saved saved = saving(w);
-            size_t held = w->open.length; /* an END inside drops what the word holds */
-            for (int p = 0; p < word->takes; p++)
-                if (!(later & 1u << p) && values[p].owned && !plain(values[p].kinds)) push(&w->open, (void *)values[p].name);
-            int named = word->sets_name ? node->at[word->sets_name - 1]->variable : -1;
-            bool was = named >= 0 && w->sure[named];
-            if (version->set_before & 1u << n && named >= 0) w->sure[named] = true;
-            block(w, &node->at[n]->block, 0);
-            if (named >= 0) w->sure[named] = was;
-            w->open.length = held;
-            add(&done, "{\n%s}", restoring(w, saved));
-        } else if (later & 1u << n && !strcmp(version->given[n], "nothing")) { /* a step */
-            Saved saved = saving(w);
-            release(w, emit(w, node->at[n], false));
-            add(&done, "{\n%s}", restoring(w, saved));
-        } else if (later & 1u << n) {
-            if (strcmp(version->given[n], "bool")) fail(version->line, "a later place outside GIVE and END is a question, a `bool`, or a step, `nothing`: %s", said);
-            add(&done, "%s", later_value(w, node->at[n], true, BOOL));
-        } else add(&done, "%s", argument(values[n], version->given[n]));
-    }
-    add(&w->out, "%s\n", done.at ? done.at : "");
-    return out;
+    InPlace use = {.w = w, .node = node, .word = word, .values = values, .result = result,
+                   .later = later_places(word), .blocks = block_places(word), .skipped = unchosen_places(w->instance, node)};
+    use.version = version_here(&use);
+    use.out = value_given(&use);
+    keep_past_blocks(&use);
+    each(Cut, cut, &use.version->cuts) write_cut[cut->kind](&use, cut);
+    add(&w->out, "%s\n", use.code.at ? use.code.at : "");
+    return use.out;
 }
 
 /* whether a version of a word in C gives a range or stream: which one is chosen may be known only when it runs */
@@ -1055,14 +1025,6 @@ static void raw_named(Text *out, List *lines, const Word *word) {
         raw_named(out, &line->below, word);
     }
 }
-static void raw(Text *out, List *lines) { /* C as it was written */
-    for (size_t i = 0; i < lines->length; i++) {
-        Line *line = lines->at[i];
-        add(out, "%*s%s\n", line->indent, "", line->text);
-        raw(out, &line->below);
-    }
-}
-
 static const char *tag(const char *kind) {
     static const char *tags[][2] = {{"int", "DL_INT"}, {"float", "DL_FLOAT"}, {"text", "DL_TEXT"}, {"list", "DL_LIST"}, {"table", "DL_TABLE"}, {"bool", "DL_BOOL"},
                                     {"range", "DL_RANGE"}, {"stream", "DL_STREAM"}};
@@ -1174,7 +1136,7 @@ char *translate(Program *program) {
     }
     add(&head, "%s#include \"dl.h\"\n", program->links.length ? "*/\n" : "");
     for (size_t i = 0; i < program->words.length; i++) c_named(&head, program->words.at[i]);
-    for (size_t i = 0; i < program->shared.length; i++) raw(&head, &((Line *)program->shared.at[i])->below);
+    for (size_t i = 0; i < program->shared.length; i++) as_written(&head, &((Line *)program->shared.at[i])->below);
     for (size_t i = 0; i < program->words.length; i++)
         if (((Word *)program->words.at[i])->does == CCODE && !in_place_word(program->words.at[i])) native(&w, program->words.at[i]);
     Text natives = w.out;

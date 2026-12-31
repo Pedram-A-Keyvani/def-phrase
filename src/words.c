@@ -1467,14 +1467,6 @@ static void written_out(Loading *loading, List *lines, const Line *header) {
     }
 }
 
-/* the text of LINES and the lines below them, one after another */
-static void written_lines(Text *out, const List *lines) {
-    for (size_t i = 0; i < lines->length; i++) {
-        const Line *line = lines->at[i];
-        add(out, "%s\n", line->text);
-        written_lines(out, &line->below);
-    }
-}
 const char *kind_named(const char *name) {
     static const char *kinds[] = {"value", "int", "float", "text", "list", "table", "range", "stream", "bool", "nothing", "list of int", "list of float", "list of text", "list of bool"};
     for (size_t k = 0; k < sizeof kinds / sizeof *kinds; k++) if (!strcmp(name, kinds[k])) return kinds[k];
@@ -1486,7 +1478,7 @@ Version *version_added(Word *word, Line *line) {
     push(&word->versions, version);
     return version;
 }
-/* What the C of each version of a word says of it, once its language has read them: the names it sets, and the list it fills. */
+/* What the C of each version of a word says of it, once its language has read them. */
 static void versions_known(Word *word) {
     word->adds = word->as_c && strchr("+-", *word->as_c) ? *word->as_c : 0;
     if (!word->versions.length) fail(word->line, "the language `%s` read no C in this body", word->reader ? word->reader : word->language);
@@ -1497,55 +1489,7 @@ static void versions_known(Word *word) {
         if (!kinds || kinds & ~(number ? INT | FLOAT : BOOL))
             fail(word->answered, "what the word answers is %s, and its C at line %d gives %s", number ? "a number" : "a yes or a no, a `bool`", version->line->number, version->gives ? version->gives : "nothing");
     }
-    for (size_t v = 0; v < word->versions.length; v++) { /* ADD(PLACE) */
-        Version *version = word->versions.at[v];
-        Text code = {0};
-        body_text(&code, &version->line->below, 0);
-        for (int n = 0; code.at && n < word->takes; n++)
-            if (later_places(word) & ~block_places(word) & 1u << n && strstr(code.at, form("ADD(%s)", word->names[n]))) version->adds = n + 1;
-        if (version->adds && (!version->gives || strcmp(version->gives, "list"))) fail(version->line, "ADD(PLACE) puts a value in the list the word gives, and this C gives none");
-    }
-    word->set_from = -1;
-    word->sets_first = true;
-    for (size_t v = 0; v < word->versions.length; v++) {
-        Text code = {0};
-        written_lines(&code, &((Version *)word->versions.at[v])->line->below);
-        const char *first = code.at ? code.at + strspn(code.at, " \t\n") : "";
-        word->sets_first &= !strncmp(first, "SET(", 4);
-        Version *version = word->versions.at[v];
-        for (const char *line = code.at, *before = NULL; line && *line; before = line, line = strchr(line, '\n') ? strchr(line, '\n') + 1 : NULL) {
-            size_t indent = strspn(line, " "), length = strcspn(line + indent, " \n");
-            if (!before || strspn(before, " ") != indent || strncmp(before + indent, "SET(", 4)) continue;
-            for (int p = 0; p < word->takes; p++) /* a block place's line, the block alone on it */
-                if (block_places(word) & 1u << p && strlen(word->names[p]) == length && !strncmp(line + indent, word->names[p], length) && line[indent + length] != ' ')
-                    version->set_before |= 1u << p;
-        }
-        for (const char *at = code.at ? strstr(code.at, "SET(") : NULL; at; at = strstr(at + 1, "SET(")) {
-            if (at > code.at && (isalnum((unsigned char)at[-1]) || at[-1] == '_')) continue;
-            const char *comma = strchr(at, ','), *close = comma ? strchr(comma, ')') : NULL;
-            if (!close) continue;
-            const char *name = at + 4;
-            while (*name == ' ') name++;
-            size_t long_as = strcspn(name, " ,");
-            for (int p = 0; p < word->takes; p++) /* SET(NAME, ...): the place that has its name */
-                if (strlen(word->names[p]) == long_as && !strncmp(name, word->names[p], long_as)) word->sets_name = p + 1;
-            const char *from = comma + 1;
-            while (*from == ' ') from++;
-            for (int p = 0; p < word->takes; p++) /* SET(NAME, PLACE): the name gets what the place has */
-                if (p != word->sets_name - 1 && strlen(word->names[p]) == (size_t)(close - from) && !strncmp(from, word->names[p], close - from)) word->set_from = p;
-        }
-        if (!word->sets_name) continue;
-        /* the name, written as a whole word but not as SET(NAME or SETS(NAME */
-        const char *named = word->names[word->sets_name - 1];
-        size_t length = strlen(named);
-        for (const char *at = code.at ? strstr(code.at, named) : NULL; at; at = strstr(at + 1, named)) {
-            if ((at > code.at && (isalnum((unsigned char)at[-1]) || at[-1] == '_')) || isalnum((unsigned char)at[length]) || at[length] == '_') continue;
-            const char *before = at;
-            while (before > code.at && before[-1] == ' ') before--;
-            bool in_set = before > code.at && before[-1] == '(' && ((before - 1 - code.at >= 3 && !strncmp(before - 4, "SET", 3)) || (before - 1 - code.at >= 4 && !strncmp(before - 5, "SETS", 4)));
-            if (!in_set) word->reads_name = true;
-        }
-    }
+    cut_apart(word);
 }
 
 /* The lines a language's `hook body WORD` wrote are the word's body. */
@@ -1584,6 +1528,13 @@ static void no_use(const Line *line, bool is_program) {
     if (!starts(line->text, "use", &name) || (is_program && !strchr(copy(name, strcspn(name, " ")), '/') && !strstr(name, " from "))) return;
     fail(line, "what a file uses is under `resources`, at its end: a line `resources`, and `%s` indented under it", name);
 }
+/* `def [flags] PHRASE`, as it was written before what is said of a word had lines of its own */
+static _Noreturn void said_in_brackets(const Line *line, const char *text, const char *rest) {
+    size_t length = strcspn(rest, "]"), first = strcspn(rest, ",]");
+    const char *phrase = rest + length + (rest[length] != 0);
+    while (*phrase == ' ') phrase++;
+    fail(line, "what is said of a word goes right under it, further in than its body: `%.*s %s`, and `%.*s` on the next line", (int)(rest - text), text, phrase, first ? (int)first - 1 : 0, rest + 1);
+}
 typedef struct { Word *word; Entry *language; Word *before; } Unwritten;
 /* what is left of a word once its phrases are known: its body, and who reads it */
 static void finish(Loading *loading, Word *word, Entry *language, Hook *hook, bool body) {
@@ -1617,170 +1568,231 @@ static void finish(Loading *loading, Word *word, Entry *language, Hook *hook, bo
     if (word->reads == BODY_VERSIONS) versions_known(word);
     word->unwritten = false;
 }
-static Source *load_file(Loading *loading, const char *path, bool is_program) {
-    const char *whole = real_path(path); /* one file, however it is reached */
-    for (size_t i = 0; i < loading->loaded.length; i++)
-        if (!strcmp(((Source *)loading->loaded.at[i])->path, whole ? whole : path)) return loading->loaded.at[i];
-    Source *source = take(sizeof *source);
-    source->path = whole ? whole : path;
-    push(&loading->loaded, source);
-    List lines = read_file(path);
-    set_source(&lines, source);
-    List resources = resources_of(&lines);
-    for (size_t i = 0; i < resources.length; i++) {
-        const Line *line = source->using = resources.at[i];
-        use(loading, resources.at[i], line->text);
+
+/* ---- reading a file, a line of it after another: a hook, an entry, a sentence, or a word */
+
+typedef struct {
+    Loading *loading;
+    Source *source;
+    bool is_program;
+    List lines;
+    size_t at, next;          /* the line being read, and the one after it: the same one again when others took its place */
+    List waiting;             /* `self[...]` lines one after another run together */
+    Word *open;               /* phrases waiting for the body they share */
+    const Entry *open_language;
+    List unwritten;           /* of Unwritten: words whose bodies def-phrase writes */
+} Page;
+/* a word's first line: `LANGUAGE PHRASE`, with the words that stand before the language */
+typedef struct { Entry *language; const char *text, *phrase; List modifiers; } Header;
+
+static void in_place_of(Page *page, List lines, Source *home) { /* they are read instead of the line being read */
+    each(Line, line, &lines) line->also = home;
+    page->lines = spliced(page->lines, page->at, lines), page->next = page->at;
+}
+static void run_waiting(Page *page) {
+    if (page->waiting.length) run_self(page->loading, page->waiting.at[0], page->waiting, NULL);
+    page->waiting = (List){0};
+}
+static void none_open(Page *page) {
+    if (page->open) no_body(page->open);
+    page->open = NULL;
+}
+static Header header_of(Page *page, Line *line) {
+    Loading *loading = page->loading;
+    Header header = {.text = line->text};
+    const char *rest, *after;
+    for (Word *spoken; (spoken = modifier_word(loading->program, line, header.text, &rest)) && entry_of(loading, line, "language", rest, &after); header.text = rest)
+        push(&header.modifiers, spoken);
+    header.language = entry_of(loading, line, "language", header.text, &header.phrase);
+    if (header.language) return header;
+    Entry *other = entry_of(loading, NULL, "language", line->text, &after); /* one that this file does not use */
+    if (other && !reaches(other, line)) unused(line, other);
+    return header;
+}
+
+/* a statement of a library, or a line of the program */
+static void read_sentence(Page *page, Line *line) {
+    Loading *loading = page->loading;
+    Hook hook = {.program = loading->program, .line = line, .before = loading->last, .in_program = page->is_program};
+    Entry *statement = written_by(loading, line, "statement", line, &hook);
+    if (!statement && !page->is_program) {
+        Entry *hidden = written_by(loading, NULL, "statement", line, &hook);
+        if (hidden) unused(line, hidden);
     }
-    source->using = NULL;
-    for (size_t i = 0; lines.length && i < loading->entries.length; i++) { /* a language the file uses may lay out its lines first */
-        Entry *entry = loading->entries.at[i];
-        if (!entry->page || !uses(source, entry->home)) continue;
-        Hook hook = {.program = loading->program, .line = lines.at[0], .lines = &lines, .in_program = is_program};
-        run(loading, entry->page, &hook);
+    if (statement) run(loading, statement->line, &hook), run(loading, statement->does, &hook);
+    if (statement && !hook.declined) {
+        if (hook.replace.length) in_place_of(page, hook.replace, statement->home);
+        return;
     }
-    Word *open = NULL; /* phrases waiting for the body they share */
-    Entry *open_language = NULL;
+    no_use(line, page->is_program);
+    if (page->is_program) written_out(loading, &line->below, line), push(&loading->program->main, line);
+    else if (!strncmp(line->text, "self[", 5) || !strncmp(line->text, "kernel[", 7)) fail(line, "to reach the kernel, write `kernel as NAME` under `resources`");
+    else fail(line, "a library holds words only");
+}
+
+/* the line that the body of the word being read is under: words in a row share it */
+static size_t body_line(const Page *page, const Word *word) {
+    size_t under = page->at;
+    if (word->reads == BODY_NONE) return under;
+    while (!((Line *)page->lines.at[under])->below.length && under + 1 < page->lines.length && begins_word(page->loading, page->lines.at[under + 1])) under++;
+    return under;
+}
+/* what is said of the word, a flag after another; true when one put other lines in the place of its line */
+static bool flags_replace(Page *page, Hook *hook, const List *flags, size_t under) {
+    Loading *loading = page->loading;
+    Line *line = page->lines.at[page->at];
+    each(Line, written, flags) {
+        Entry *flag = written_by(loading, written, "flag", written, hook);
+        hook->line = page->at == under ? without_flag(line, written) : line; /* a flag may repeat or change the rest of it */
+        run(loading, flag->define, hook), run(loading, flag->does, hook);
+        hook->line = line;
+        memset(hook->args, 0, sizeof hook->args);
+        if (!hook->replace.length) continue;
+        if (page->at != under) fail(written, "`%s` makes other words of this one, so the body goes right under `%s`, and no other word shares it", written->text, line->text);
+        in_place_of(page, hook->replace, flag->home);
+        return true;
+    }
+    return false;
+}
+/* the line of the body with only the body's lines under it, and the words written among them after it, as words of their own */
+static void own_body(Page *page, Word *word, const Parts *parts, const Entry *language, size_t under) {
+    Loading *loading = page->loading;
+    Line *own = take(sizeof *own);
+    *own = *(Line *)page->lines.at[under], own->below = parts->body, own->about = 0;
+    word->within = own->within, loading->written = 0;
+    if (word->reads == BODY_WORDS && !language->body) written_out(loading, &own->below, own); /* C, and what the language makes of a body, are no sentences */
+    List nested = nested_out(word, &own->below), lines = {0};
+    if (nested.length && !own->below.length) fail(own, "`%s` has only words in its body, and no sentence that says what it does", own->text);
+    if (nested.length || word->within) {
+        each(Titled, titled, &parts->titled) set_within(&titled->lines, word);
+        set_within(&word->needs, word), set_within(&own->below, word), set_within(&nested, word);
+    }
+    push(&lines, own);
+    each(Line, line, &nested) push(&lines, line);
+    page->lines = spliced(page->lines, under, lines);
+}
+static void run_modifiers(Page *page, const Header *header, Word *word) {
+    each(Word, modifier, &header->modifiers) {
+        List body = {0};
+        const char *table = form("%s[\"definition\"]", modifier->line->source->kernel);
+        each(Line, line, &modifier->line->below) push(&body, hook_substitute(line, 0, modifier->names[0], table));
+        run_self(page->loading, page->lines.at[page->at], body, word);
+    }
+}
+/* The word whose first phrase the line has; NULL when there is none to go on with: other lines took its place, or its body is still to write. */
+static Word *new_word(Page *page, const Header *header, Hook *hook) {
+    Loading *loading = page->loading;
+    const Entry *language = header->language;
+    Word *word = hook->word = take(sizeof *word);
+    hook->phrase = header->phrase;
+    run(loading, language->define, hook), run(loading, language->does, hook);
+    if (word->in_c && word->reads == BODY_WORDS) word->does = CCODE, word->reads = BODY_VERSIONS;
+    size_t under = body_line(page, word);
+    const Line *last = page->lines.at[under];
+    Parts parts = parts_of(loading, last, word->reads != BODY_NONE, hook);
+    if (word->reads != BODY_NONE && last->below.length && !parts.body.length) { /* only a comment is under what is said of it */
+        if (!bodies_to_write) fail(last, "the body of `%s` is only a comment: its lines are still to write, under the comment that says what they do", last->text);
+        page->next = under + 1;
+        return NULL;
+    }
+    if (flags_replace(page, hook, &parts.flags, under)) return NULL;
+    word->flags = parts.flags, word->needs = parts.needs, word->titled = parts.titled, word->language = language->name;
+    const List *proofs = titled(word, PROOFS);
+    if (proofs) word->proofs = *proofs;
+    own_body(page, word, &parts, language, under);
+    run_modifiers(page, header, word);
+    return word;
+}
+static void read_word(Page *page, const Header *header) {
+    Loading *loading = page->loading;
     Program *program = loading->program;
-    List waiting = {0}; /* `self[...]` lines one after another run together */
-    List unwritten = {0}; /* words whose bodies def-phrase writes */
-    for (size_t i = 0; i < lines.length; i++) {
-        Line *line = lines.at[i];
-        const char *text = line->text, *rest;
-        if (reaching(text, line->source->kernel) == text) { push(&waiting, line); continue; }
-        if (waiting.length) run_self(loading, waiting.at[0], waiting, NULL), waiting = (List){0};
-        if (line->about && line->about < line->below.length && !begins_word(loading, line)) fail(line->below.at[line->about], "this indentation matches no line above");
-        if (declared(loading, line)) { if (open) no_body(open), open = NULL; continue; }
-        List in_words = {0};
-        for (;;) {
-            const char *after;
-            Word *spoken = modifier_word(loading->program, line, text, &rest);
-            if (!spoken || !entry_of(loading, line, "language", rest, &after)) break;
-            push(&in_words, spoken);
-            text = rest;
-        }
-        Entry *language = entry_of(loading, line, "language", text, &rest);
-        if (!language) { /* a definition of a file that does not use what it is written with */
-            const char *after;
-            Entry *other = entry_of(loading, NULL, "language", line->text, &after);
-            if (other && !reaches(other, line)) unused(line, other);
-        }
-        Hook hook = {.program = program, .line = line, .before = loading->last, .in_program = is_program};
-        if (!language) {
-            if (open) no_body(open), open = NULL;
-            if (in_words.length) fail(line, "a word was expected here");
-            Entry *statement = written_by(loading, line, "statement", line, &hook);
-            if (!statement && !is_program) {
-                Entry *hidden = written_by(loading, NULL, "statement", line, &hook);
-                if (hidden) unused(line, hidden);
-            }
-            if (statement) run(loading, statement->line, &hook), run(loading, statement->does, &hook);
-            if (statement && !hook.declined) {
-                for (size_t made = 0; made < hook.replace.length; made++) ((Line *)hook.replace.at[made])->also = statement->home;
-                if (hook.replace.length) { lines = spliced(lines, i, hook.replace), i--; }
-            } else if (no_use(line, is_program), is_program) written_out(loading, &line->below, line), push(&program->main, line);
-            else if (!strncmp(text, "self[", 5) || !strncmp(text, "kernel[", 7)) fail(line, "to reach the kernel, write `kernel as NAME` under `resources`");
-            else fail(line, "a library holds words only");
-            continue;
-        }
-        if (*rest == '[') {
-            size_t length = strcspn(rest, "]"), first = strcspn(rest, ",]");
-            const char *phrase = rest + length + (rest[length] != 0);
-            while (*phrase == ' ') phrase++;
-            fail(line, "what is said of a word goes right under it, further in than its body: `%.*s %s`, and `%.*s` on the next line", (int)(rest - text), text, phrase, first ? (int)first - 1 : 0, rest + 1);
-        }
-        if (open && comment_under(open->line->file, open->line->number)) no_body(open), open = NULL; /* a comment under it is its body, still to write */
-        Word *word = open;
-        if (open) {
-            if (open_language != language) fail(line, "these phrases cannot share a body");
-        } else {
-            word = take(sizeof *word);
-            hook.word = word, hook.phrase = rest;
-            run(loading, language->define, &hook), run(loading, language->does, &hook);
-            if (word->in_c && word->reads == BODY_WORDS) word->does = CCODE, word->reads = BODY_VERSIONS;
-            size_t under = i; /* the line the body is under: words in a row share it */
-            bool has_body = word->reads != BODY_NONE;
-            while (has_body && !((Line *)lines.at[under])->below.length && under + 1 < lines.length && begins_word(loading, lines.at[under + 1])) under++;
-            Parts parts = parts_of(loading, lines.at[under], has_body, &hook);
-            if (has_body && ((Line *)lines.at[under])->below.length && !parts.body.length) { /* only a comment is under what is said of it */
-                if (!bodies_to_write) fail(lines.at[under], "the body of `%s` is only a comment: its lines are still to write, under the comment that says what they do", ((Line *)lines.at[under])->text);
-                i = under;
-                continue;
-            }
-            bool replaced_line = false;
-            for (size_t f = 0; f < parts.flags.length && !replaced_line; f++) {
-                Line *written = parts.flags.at[f];
-                Entry *flag = written_by(loading, written, "flag", written, &hook);
-                hook.line = i == under ? without_flag(line, written) : line; /* a flag may repeat or change the rest of it */
-                run(loading, flag->define, &hook), run(loading, flag->does, &hook);
-                hook.line = line;
-                memset(hook.args, 0, sizeof hook.args);
-                for (size_t made = 0; made < hook.replace.length; made++) ((Line *)hook.replace.at[made])->also = flag->home;
-                if (!hook.replace.length) continue;
-                if (i != under) fail(written, "`%s` makes other words of this one, so the body goes right under `%s`, and no other word shares it", written->text, line->text);
-                lines = spliced(lines, i, hook.replace), i--, replaced_line = true;
-            }
-            if (replaced_line) continue;
-            word->flags = parts.flags, word->needs = parts.needs, word->titled = parts.titled;
-            const List *proofs = titled(word, PROOFS);
-            if (proofs) word->proofs = *proofs;
-            Line *own = take(sizeof *own); /* the lines of the body alone */
-            *own = *(Line *)lines.at[under], own->below = parts.body, own->about = 0;
-            word->within = own->within, loading->written = 0;
-            if (word->reads == BODY_WORDS && !language->body) written_out(loading, &own->below, own); /* C, and what the language makes of a body, are no sentences */
-            List nested = nested_out(word, &own->below), last = {0};
-            if (nested.length && !own->below.length) fail(own, "`%s` has only words in its body, and no sentence that says what it does", own->text);
-            if (nested.length || word->within) {
-                for (size_t t = 0; t < parts.titled.length; t++) set_within(&((Titled *)parts.titled.at[t])->lines, word);
-                set_within(&parts.needs, word), set_within(&own->below, word), set_within(&nested, word);
-            }
-            push(&last, own);
-            for (size_t n = 0; n < nested.length; n++) push(&last, nested.at[n]);
-            lines = spliced(lines, under, last);
-            if (i == under) line = hook.line = own;
-            word->language = language->name;
-            for (size_t m = 0; m < in_words.length; m++) {
-                Word *modifier = in_words.at[m];
-                List body = {0};
-                const char *table = form("%s[\"definition\"]", modifier->line->source->kernel);
-                for (size_t k = 0; k < modifier->line->below.length; k++) push(&body, hook_substitute(modifier->line->below.at[k], 0, modifier->names[0], table));
-                run_self(loading, line, body, word);
-            }
-            rest = hook.phrase;
-            open_language = language;
-        }
-        add_pattern(word, line, rest);
-        marks_right(word, line);
-        push(&word->headers, line);
-        word->line = line;
-        bool body = word->reads != BODY_NONE;
-        if (body && !line->below.length) { open = word; continue; }
-        if (!body && line->below.length) fail(line, "a word of the kernel has no body");
-        open = NULL;
-        add_around(loading, word, language);
-        hook.word = word, hook.line = line;
-        hook.before = loading->last;
-        /* what def-phrase writes a body may ask for every word of the file: it runs when they are all known */
-        word->unwritten = body && language->body && language->body->name;
-        if (word->unwritten) {
-            Unwritten *later = take(sizeof *later);
-            *later = (Unwritten){word, language, loading->last};
-            push(&unwritten, later);
-        } else finish(loading, word, language, &hook, body);
-        word->number = program->words.length;
-        push(&program->words, word);
-        program->version++;
-        loading->last = word;
+    Entry *language = header->language;
+    Line *line = page->lines.at[page->at];
+    const char *phrase = header->phrase;
+    if (*phrase == '[') said_in_brackets(line, header->text, phrase);
+    if (page->open && comment_under(page->open->line->file, page->open->line->number)) none_open(page); /* a comment under it is its body, still to write */
+    if (page->open && page->open_language != language) fail(line, "these phrases cannot share a body");
+    Hook hook = {.program = program, .line = line, .before = loading->last, .in_program = page->is_program};
+    Word *word = page->open;
+    if (!word) {
+        if (!(word = new_word(page, header, &hook))) return;
+        line = page->lines.at[page->at], phrase = hook.phrase, page->open_language = language;
     }
-    if (waiting.length) run_self(loading, waiting.at[0], waiting, NULL);
-    if (open) no_body(open);
+    add_pattern(word, line, phrase);
+    marks_right(word, line);
+    push(&word->headers, line);
+    word->line = line;
+    bool body = word->reads != BODY_NONE;
+    page->open = body && !line->below.length ? word : NULL;
+    if (page->open) return;
+    if (!body && line->below.length) fail(line, "a word of the kernel has no body");
+    add_around(loading, word, language);
+    hook.word = word, hook.line = line, hook.before = loading->last;
+    /* what def-phrase writes a body may ask for every word of the file: it runs when they are all known */
+    word->unwritten = body && language->body && language->body->name;
+    if (word->unwritten) {
+        Unwritten *later = take(sizeof *later);
+        *later = (Unwritten){word, language, loading->last};
+        push(&page->unwritten, later);
+    } else finish(loading, word, language, &hook, body);
+    word->number = program->words.length;
+    push(&program->words, word);
+    program->version++;
+    loading->last = word;
+}
+static void read_line(Page *page) {
+    Line *line = page->lines.at[page->at];
+    if (reaching(line->text, line->source->kernel) == line->text) { push(&page->waiting, line); return; }
+    run_waiting(page);
+    if (line->about && line->about < line->below.length && !begins_word(page->loading, line)) fail(line->below.at[line->about], "this indentation matches no line above");
+    if (declared(page->loading, line)) { none_open(page); return; }
+    Header header = header_of(page, line);
+    if (header.language) { read_word(page, &header); return; }
+    none_open(page);
+    if (header.modifiers.length) fail(line, "a word was expected here");
+    read_sentence(page, line);
+}
+/* the words whose bodies def-phrase writes, each with the words before it as they were */
+static void finish_unwritten(Page *page) {
+    Loading *loading = page->loading;
     Word *last = loading->last;
-    for (size_t i = 0; i < unwritten.length; i++) {
-        const Unwritten *one = unwritten.at[i];
-        Hook hook = {.program = program, .line = one->word->line, .word = one->word, .before = one->before, .in_program = is_program};
+    each(Unwritten, one, &page->unwritten) {
+        Hook hook = {.program = loading->program, .line = one->word->line, .word = one->word, .before = one->before, .in_program = page->is_program};
         loading->last = one->before;
         finish(loading, one->word, one->language, &hook, true);
     }
     loading->last = last;
+}
+static void use_resources(Page *page) {
+    List resources = resources_of(&page->lines);
+    each(Line, line, &resources) page->source->using = line, use(page->loading, line, line->text);
+    page->source->using = NULL;
+}
+/* a language the file uses may lay out its lines first */
+static void lay_out(Page *page) {
+    const Loading *loading = page->loading;
+    for (size_t e = 0; page->lines.length && e < loading->entries.length; e++) { /* what runs may declare more */
+        const Entry *entry = loading->entries.at[e];
+        if (!entry->page || !uses(page->source, entry->home)) continue;
+        Hook hook = {.program = loading->program, .line = page->lines.at[0], .lines = &page->lines, .in_program = page->is_program};
+        run(page->loading, entry->page, &hook);
+    }
+}
+static Source *load_file(Loading *loading, const char *path, bool is_program) {
+    const char *whole = real_path(path); /* one file, however it is reached */
+    if (!whole) whole = path;
+    each(Source, loaded, &loading->loaded) if (same_text(loaded->path, whole)) return loaded;
+    Source *source = take(sizeof *source);
+    source->path = whole;
+    push(&loading->loaded, source);
+    Page page = {.loading = loading, .source = source, .is_program = is_program, .lines = read_file(path)};
+    set_source(&page.lines, source);
+    use_resources(&page);
+    lay_out(&page);
+    for (; page.at < page.lines.length; page.at = page.next) page.next = page.at + 1, read_line(&page);
+    run_waiting(&page);
+    none_open(&page);
+    finish_unwritten(&page);
     source->read = true;
     return source;
 }

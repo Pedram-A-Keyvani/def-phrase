@@ -37,6 +37,11 @@ char *report_proofs(Program *program, size_t *left);
 /* how the first line of an app's C starts, when its libraries need some of C's: then their names, `sqlite3 z`, and the end of the comment */
 #define LINKS_WITH "/* links with: "
 
+/* cuts.c: the C of machines, as the compiler fills it in */
+void cut_apart(Word *word);
+bool has_name(const char *code, const char *name); /* NAME is in CODE, as a whole word */
+void as_written(Text *out, const List *lines);     /* lines of C, as they are in the file */
+
 /* memory.c */
 /* What WORK gives, with nothing of what it did left, as `tried`, but an error there is an error: said, and the end of it all. */
 const char *apart(const char *(*work)(void *), void *given);

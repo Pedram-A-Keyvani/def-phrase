@@ -23,7 +23,8 @@ do without it. Change the kernel only when nothing there can, and then so that t
 | [WORKING.md](WORKING.md) | how a program becomes an app, the guidelines, the tests |
 | [PACKAGES.md](PACKAGES.md) | `package.txt`, chapters and versions |
 | `src/words.c` | `resources`, entries, hooks, facts: `word_facts` has a row for each |
-| `src/kinds.c`, `follows.c`, `proofs.c`, `emit.c` | kinds, what follows from what, proofs, the C it writes |
+| `src/kinds.c`, `follows.c`, `proofs.c` | kinds, what follows from what, proofs |
+| `src/cuts.c`, `emit.c` | the C of machines, cut where the compiler fills it in; the C it writes |
 | `src/get.c` | packages |
 | `runtime/` | what every app carries |
 
