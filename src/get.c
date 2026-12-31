@@ -443,12 +443,14 @@ static void all_names_used(const char *folder, List *names) {
     for (size_t i = 0; i < inside.length; i++) {
         const char *name = inside.at[i], *path = form("%s/%s", folder, name);
         if (*name == '.') continue;
-        if (is_folder(path)) all_names_used(path, &found);
+        if (part_in(folder, name)) all_names_used(path, &found); /* any other folder there is read only when a file names it */
         else if (is_def(name)) names_used(path, &found);
     }
     for (size_t i = 0; i < found.length; i++) { /* but what is in the folder itself */
         const char *name = found.at[i];
-        bool known = is_there(form("%s/%s.def", folder, name)) || is_folder(form("%s/%s", folder, name));
+        const char *file = form("%s/%s.def", folder, name);
+        bool known = is_there(file) || is_folder(form("%s/%s", folder, name));
+        if (is_there(file)) names_used(file, &found);
         for (size_t n = 0; !known && n < names->length; n++) known = !strcmp(names->at[n], name);
         if (!known) push(names, (void *)name);
     }
@@ -682,6 +684,8 @@ void use_packages(const char *folder) {
         }
     }
 }
+/* the same for another folder than the app's, as if it were the first */
+void use_other_packages(const char *folder) { built_for = NULL, built = (List){0}, use_packages(folder); }
 /* What a file of package WHERE writes for package IN: its name there; and for a chapter not listed yet, the name it
  * would have */
 const char *name_for(const Package *where, const Package *in) {

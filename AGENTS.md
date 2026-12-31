@@ -25,6 +25,7 @@ do without it. Change the kernel only when nothing there can, and then so that t
 | `src/words.c` | `resources`, entries, hooks, facts: `word_facts` has a row for each |
 | `src/kinds.c`, `follows.c`, `proofs.c` | kinds, what follows from what, proofs |
 | `src/cuts.c`, `emit.c` | the C of machines, cut where the compiler fills it in; the C it writes |
+| `src/commands.c` | a command told in def-phrase: the program as a table, and the app that is kept |
 | `src/get.c` | packages |
 | `runtime/` | what every app carries |
 

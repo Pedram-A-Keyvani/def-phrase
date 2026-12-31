@@ -32,7 +32,7 @@ const char *c_compiler(void) {
 /* gcc before 10 builds the parts of an app at once with `make`, and stops when there is none; later ones do it alone */
 static const char *needs_make(void) { return found_program("make") ? "" : ": a gcc older than 10 needs `make` too, so install it, or a newer gcc"; }
 /* a folder for what is built and run once */
-static const char *temporary_folder(void) {
+const char *temporary_folder(void) {
     const char *in = folder_for_a_while(), *folder = new_folder(form("%s/def-phrase-", in));
     if (!folder) fail(NULL, "cannot make a temporary folder in %s: set TMPDIR to a folder you can write to", in);
     return folder;
@@ -170,6 +170,11 @@ int main(int count, char **arguments) {
         Hook hook = {.program = program};
         hook.args[0] = arguments[1];
         for (int i = 2, n = 1; i < count - given && n < 8; i++, n++) hook.args[n] = arguments[i];
+        each(Command, command, &program->told_commands) {
+            if (!same_text(command->name, arguments[1])) continue;
+            if (hook.args[1]) fail(NULL, "there is no file or folder called %s here", hook.args[1]);
+            return run_command(command, program);
+        }
         hook.declined = true;
         for (size_t i = 0; hook.declined && i < program->commands.length; i++)
             hook.declined = false, ((HookFunction)program->commands.at[i])(&hook);

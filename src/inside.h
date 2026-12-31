@@ -45,6 +45,16 @@ void cut_apart(Word *word);
 bool has_name(const char *code, const char *name); /* NAME is in CODE, as a whole word */
 void as_written(Text *out, const List *lines);     /* lines of C, as they are in the file */
 
+/* commands.c: a command told in def-phrase */
+typedef struct { const char *name, *file; Line *line; /* what it does is under it */ } Command;
+const char *temporary_folder(void); /* main.c */
+int run_command(const Command *command, Program *program);
+void use_other_packages(const char *folder); /* get.c */
+/* words.c */
+Program *load_command(const Command *command); /* its lines as an app, that sees what its file sees */
+const char *escaped(const char *text);         /* as a record has it */
+const char *lines_text(const List *lines);     /* as written, indented as they are under the first */
+
 /* memory.c */
 /* What WORK gives, with nothing of what it did left, as `tried`, but an error there is an error: said, and the end of it all. */
 const char *apart(const char *(*work)(void *), void *given);

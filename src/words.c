@@ -22,6 +22,7 @@ typedef struct {
     Slot *read, *lines, *done; /* a language: its reader, of a word's body and of a program's lines, and what runs after */
     Slot *page;                /* a language: what it makes of the lines of a file that uses it, before any is read */
     Slot *command;             /* a language: the commands of `def-phrase` it knows, for a program it reads */
+    List told;                 /* of Line: `hook command NAME from FILE`, with what it does under it */
     const char *write, *because; /* a mistake: what is meant, and why */
     const char *title;       /* a statement that is a title in a word's body: of what, `proofs` for what always holds */
     bool writes;             /* a statement whose hook in def-phrase writes lines in its place, in a word's body too */
@@ -388,6 +389,12 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
         } else if (is_hook(field, "page", &name)) {
             if (strcmp(kind, "language")) fail(field, "only a language has `hook page`");
             entry->page = slot_of(loading, field, NULL, entry->arguments);
+        } else if (starts(field->text, "hook command", &rest)) {
+            if (strcmp(kind, "language")) fail(field, "only a language has `hook command`");
+            Tokens said = tokens_of(field, rest);
+            if (said.length < 3 || strcmp(said.at[1].text, "from")) fail(field, "a command is `hook command`, with its C below, or `hook command NAME from FILE`, with what it does below, in the words of FILE");
+            if (!field->below.length) fail(field, "what the command does goes under it, as `Say 1.`");
+            push(&entry->told, field);
         } else if (is_hook(field, "read", &name) || is_hook(field, "lines", &name) || is_hook(field, "done", &name) || is_hook(field, "command", &name)) {
             if (strcmp(kind, "language")) fail(field, "only a language has `%s`", field->text);
             Slot **slot = !strcmp(field->text, "hook read") ? &entry->read : !strcmp(field->text, "hook lines") ? &entry->lines : !strcmp(field->text, "hook done") ? &entry->done : &entry->command;
@@ -966,7 +973,7 @@ static Word *modifier_word(Program *program, const Line *line, const char *text,
 }
 
 /* ---- `self`: the language as the kernel has it, written as records, and taken back */
-static const char *escaped(const char *text) {
+const char *escaped(const char *text) {
     size_t plain = strcspn(text, "\\\t\n");
     if (!text[plain]) return text;
     Text out = {0};
@@ -1012,6 +1019,15 @@ static void body_text(Text *out, const List *lines, int margin) {
         body_text(out, &line->below, margin);
     }
 }
+const char *lines_text(const List *lines) {
+    Text text = {0};
+    int margin = INT_MAX;
+    each(Line, line, lines) if (line->indent < margin) margin = line->indent;
+    add(&text, "%s", "");
+    body_text(&text, lines, margin);
+    if (text.length) text.at[--text.length] = 0;
+    return text.at;
+}
 /* how a word's body is read, as a hook in def-phrase names it */
 static void facts(Text *out, int depth, const Source *source, const Word *original, bool made) {
     const char *clash;
@@ -1031,16 +1047,7 @@ static void facts(Text *out, int depth, const Source *source, const Word *origin
     for (size_t i = 0; i < word->literal.length; i++) add(out, "%d\t\ts\t%s\n", depth + 1, escaped(word->literal.at[i]));
     if (!word->line) return;
     /* for a hook that writes lines: what is under the word or the statement as written, the names of the places, and the lines */
-    Text text = {0};
-    add(&text, "%s", "");
-    int margin = INT_MAX;
-    for (size_t i = 0; i < word->line->below.length; i++) {
-        const Line *line = word->line->below.at[i];
-        if (line->indent < margin) margin = line->indent;
-    }
-    body_text(&text, &word->line->below, margin);
-    if (text.length) text.at[--text.length] = 0;
-    add(out, "%d\ttext\ts\t%s\n%d\tplaces\tl\t\n", depth, escaped(text.at), depth);
+    add(out, "%d\ttext\ts\t%s\n%d\tplaces\tl\t\n", depth, escaped(lines_text(&word->line->below)), depth);
     for (int n = 0; n < word->takes; n++) add(out, "%d\t\ts\t%s\n", depth + 1, escaped(word->names[n]));
     add(out, "%d\tlines\tl\t\n%d\tinstead\tl\t\n", depth, depth);
 }
@@ -1233,15 +1240,29 @@ static void lines_reader(Loading *loading, const Source *file) {
     loading->program->done_lines = found ? function_of(loading, found->done) : NULL;
     loading->program->language = found ? found->name : NULL;
 }
+static void commands_told(Program *program, const Entry *entry) {
+    each(Line, line, &entry->told) {
+        const Tokens said = tokens_of(line, line->text);
+        const char *from = line->text + said.at[4].at;
+        const List files = named(line, from);
+        if (files.length != 1) fail(line, "a command is told in the words of one file: `%s` is %zu", from, files.length);
+        Command *command = take(sizeof *command);
+        *command = (Command){said.at[2].text, files.at[0], line};
+        push(&program->told_commands, command);
+    }
+}
 /* the commands of the languages the program uses, that of its own lines first */
 static void commands_of(Loading *loading) {
     Program *program = loading->program;
     const Entry *mine = reader_of(loading, program->top);
     const Line at = {.source = program->top};
+    if (mine) commands_told(program, mine);
     if (mine && mine->command) push(&program->commands, (void *)function_of(loading, mine->command));
     for (size_t i = 0; i < loading->entries.length; i++) {
         const Entry *entry = loading->entries.at[i];
-        if (entry != mine && entry->command && reaches(entry, &at)) push(&program->commands, (void *)function_of(loading, entry->command));
+        if (entry == mine || !reaches(entry, &at)) continue;
+        commands_told(program, entry);
+        if (entry->command) push(&program->commands, (void *)function_of(loading, entry->command));
     }
 }
 /* The lines that the files HOME uses put around what runs while compiling, with HOME's name for the
@@ -1835,12 +1856,13 @@ Program *load_all(void) {
     going_on = true;
     List packages = package_list();
     for (size_t p = 1; p < packages.length; p++) {
-        const char *folder = ((Package *)packages.at[p])->folder;
+        const Package *package = packages.at[p];
+        const char *folder = package->folder;
         List names = names_in(folder);
         for (size_t i = 0; i <= names.length; i++) { /* the folder itself, then each folder in it, with its parts */
             const char *name = i ? names.at[i - 1] : NULL;
             if (name && *name == '.') continue;
-            if (name && !is_folder(form("%s/%s", folder, name))) continue;
+            if (name && !(*package->chapter ? part_in(folder, name) != NULL : is_folder(form("%s/%s", folder, name)))) continue; /* what is no part of a chapter is read by its name alone */
             List files = files_in(name ? form("%s/%s", folder, name) : folder, name);
             for (size_t f = 0; f < files.length; f++) load_file(&loading, files.at[f], false);
         }
@@ -1860,6 +1882,21 @@ _Noreturn void no_reader(const Line *line) {
     fail(line, "no language reads these lines: no library has one with `hook lines`");
 }
 
+Program *load_command(const Command *command) {
+    use_other_packages(app_folder(command->file));
+    Loading loading = {.program = take(sizeof(Program)), .app = "", .app_folder = app_folder(command->file)};
+    loading.program->app = loading.program->state = loading.program->told = "";
+    Source *file = loading.program->top = load_file(&loading, command->file, false);
+    one_meaning(loading.program);
+    Page page = {.loading = &loading, .source = file, .is_program = true};
+    each(Line, line, &command->line->below) push(&page.lines, line);
+    set_source(&page.lines, file);
+    lay_out(&page);
+    each(Line, line, &page.lines) push(&loading.program->main, line); /* after what the files share */
+    lines_reader(&loading, file);
+    loading.program->state = state_of(&loading, file, NULL);
+    return loading.program;
+}
 Program *load(const char *file, const char *app) {
     if (!is_there(file)) fail(NULL, "there is no file or folder called %s here", file);
     use_packages(app_folder(file));

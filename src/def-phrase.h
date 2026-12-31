@@ -219,6 +219,7 @@ typedef struct Program {
     void (*read_lines)(struct Hook *); /* `hook lines` of the language that reads the program's own lines */
     void (*done_lines)(struct Hook *); /* and its `hook done` */
     List commands; /* of a function of a Hook: `hook command` of each language the program uses, that one's first */
+    List told_commands;                /* of Command: those told in def-phrase (commands.c) */
     const char *language;              /* its name */
     /* set by a reader: how a line it read is grouped, said with an error in the app; NULL: not said */
     const char *(*shown)(const struct Program *program, const Line *line, const struct Node *node);

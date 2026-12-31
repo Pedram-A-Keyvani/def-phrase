@@ -35,7 +35,7 @@ What the language can do is said in libraries. A new behavior is a new entry in 
 | a title in a word's body | a `statement` that sets `LINE["title of"]` | [`LINE["title of"]`](#linetitle-of) |
 | a line that is often written wrong | a `mistake` | [mistake](#mistake) |
 | a way to write a body | a `language` | [A new language](#a-new-language) |
-| a command, `def-phrase COMMAND` | a `language` with `hook command` | [`hook command`](#a-command) |
+| a command, `def-phrase COMMAND` | a `language` with `hook command NAME from FILE`, told in def-phrase | [`hook command`](#a-command) |
 | a library of C, like `sqlite3` | a `statement` that sets `LINE["links with"]` | [`LINE["links with"]`](#linelinks-with) |
 | a fact of your own | any name the kernel does not have | [Any other `WORD["FACT"]`](#any-other-wordfact) |
 
@@ -509,6 +509,7 @@ An entry's name is how it is written: `statement helpers` is written `helpers`, 
 | `hook read` | language | a word's body is read into a tree | C |
 | `hook lines` | language | a program's own lines are read into a tree | C |
 | `hook done` | language | a tree is made, to check or change it | C |
+| `hook command NAME from FILE` | language | `def-phrase NAME` is asked for | def-phrase, with the words of FILE |
 | `hook command` | language | `def-phrase COMMAND` is one the kernel does not know | C |
 
 With a NAME in capitals (`WORD`, `LINE`), the hook is written in def-phrase and NAME is the table
@@ -1135,7 +1136,8 @@ as the reader below does. The library's `template` does this.
 | `hook page` | lays out a file: makes lines of its sentences |
 | `hook read` | reads a word's lines into a tree |
 | `hook lines` | reads a program's own lines |
-| `hook command` | `def-phrase plan`, `find`, `describe`, `index`, `read` and `check` |
+| `hook command` | `def-phrase plan`, `find`, `describe`, `index` and `read` |
+| `hook command check from commands/check` | `def-phrase check`, told in def-phrase |
 
 A program's own lines are read by the language with `hook lines` that the program uses.
 
@@ -1201,9 +1203,39 @@ What the reader sets, of a `Version` and of the word:
 
 #### A command
 
-`hook command` has the words after `def-phrase` in `self->args`, and sets `self->declined` when the command is not its own. The
-language that reads the program's lines is asked first, then each other language its file uses. So a language with nothing but a
-`hook command` is how a library adds a command.
+A command is told in def-phrase, with the words of a file:
+
+```text
+language def
+    hook command check from commands/check
+        Say what is unclean in the program as it is.
+```
+
+- **The file is read only when the command is asked for**, so it makes no program slower. Keep it where nothing else brings it: in a
+  folder of the chapter with no file of the folder's name, as `commands` has no `commands/commands.def`.
+- **It is an app**, built once and kept until one of its files changes. What it says is what the command says, and it exits as the app does.
+- **`the program as it is`**, of `lib/kernel`, is the program it was asked about, as a table:
+
+| Of | Key | Holds |
+|---|---|---|
+| the program | `start` | the path of the file the app starts in; an empty text for a file that is no app |
+| | `files` | the files of the program's own package that it uses, the one asked for first |
+| a file | `path`, `name` | where it is, and what errors call it |
+| | `vocabulary` | the words it defines |
+| | `block`, `calls` | its own sentences, and what they say |
+| a word | `phrases`, `headers` | how it is said, and the line each phrase is on |
+| | `line`, `language`, `places` | where it starts, what it is written in, and the names of its places |
+| | `uses` | how often it is said, by lines that run while compiling too |
+| | `origin` | `"written"`, `"inside another"`, or `"made by a line"` |
+| | `comment` | what is written over it |
+| | `block`, `calls` | its sentences, none when its body is C, and what they say |
+| a sentence | `line`, `text`, `block` | where it is, what it says, and the sentences under it |
+| a call | `line`, `text`, `phrases` | where a phrase is said, how it is said there, and the ways it can be |
+| | `given` | what is written in its places, by their names |
+
+`hook command` alone is C: it has the words after `def-phrase` in `self->args`, and sets `self->declined` when the command is not its
+own. The language that reads the program's lines is asked first, then each other language its file uses. So a language with nothing
+but a command is how a library adds one.
 
 `hook page` gets every line of a file in `self->lines`, each with what is indented under it, and changes them in place. It runs once
 a file, before any word is known, so it can go only by how the file is written. A line it makes says in `line->pieces` where
