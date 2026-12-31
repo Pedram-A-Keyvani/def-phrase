@@ -93,6 +93,9 @@ check plan-under "    Say count * 2" "$compiler" plan "for each count in 1 to 10
 check plan-otherwise "If bmi > 25" "$compiler" plan "ask for bmi. if the bmi is more than 25, say too heavy. otherwise say fine" finder
 # what a program's language can do, and where to start
 check help-plan "plan [--json] \"PLAN\" [PROGRAM]" "$compiler" help finder
+# a program that is not there is said so, and nothing is found or read in its place
+check missing-problems "there is no file or folder called /nowhere/none.def" "$compiler" problems /nowhere/none.def
+check missing-check "there is no file or folder called none.def" sh -c 'cd finder && "$0" check none.def' "$compiler"
 # for a model: the kernel's page, how the language reads, then every phrase with the kinds it takes
 check index-kernel "# The kernel" "$compiler" index --kernel finder
 check index-no-kernel "0" sh -c '"$0" index --models finder | grep -c "^# The kernel"; :' "$compiler"

@@ -1834,6 +1834,7 @@ _Noreturn void no_reader(const Line *line) {
 }
 
 Program *load(const char *file, const char *app) {
+    if (!is_there(file)) fail(NULL, "there is no file or folder called %s here", file);
     use_packages(app_folder(file));
     Loading loading = {.program = take(sizeof(Program)), .app = app, .app_folder = app_folder(file)};
     loading.program->app = app;

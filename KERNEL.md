@@ -546,10 +546,10 @@ In a flag, `WORD["instead"]` are lines to read in the place of the whole word. T
 ```
 statement also said OTHER
     hook define WORD
-        Add ("def " WORD["phrase"]) to WORD["instead"].
+        Add "def {phrase}" to WORD["instead"], where phrase is WORD["phrase"].
         Add "def OTHER" to WORD["instead"].
-        For each line in (WORD["text"] split exactly by a line break):
-            Add ("    " line) to WORD["instead"].
+        For each line in WORD["text"] split exactly by a line break:
+            Add "    {line}" to WORD["instead"].
 
 def double NUMBER
         Also said NUMBER doubled.
@@ -933,7 +933,7 @@ threads are always there.
 ```
 statement COUNT cups of WHAT
     hook line LINE
-        Fits is (the number "COUNT" holds) is not nothing.
+        Fits is whether the number "COUNT" holds is not nothing.
         LINE["is not mine"] is not fits.
         Fits? Add "say COUNT * 240" to LINE["instead"].
 
@@ -1098,8 +1098,8 @@ language list
         WORD["reads"] is "def".
     hook body WORD
         Add "all is an empty list" to WORD["lines"].
-        For each line in (WORD["text"] split exactly by a line break):
-            Add ("add " line " to all") to WORD["lines"].
+        For each line in WORD["text"] split exactly by a line break:
+            Add "add {line} to all" to WORD["lines"].
         Add "all" to WORD["lines"].
 
 list small primes
