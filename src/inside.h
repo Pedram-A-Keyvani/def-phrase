@@ -37,6 +37,9 @@ char *report_proofs(Program *program, size_t *left);
 /* how the first line of an app's C starts, when its libraries need some of C's: then their names, `sqlite3 z`, and the end of the comment */
 #define LINKS_WITH "/* links with: "
 
+/* kinds.c */
+void kinds_known(Word *word); /* what each version of a word in C takes, once they are read */
+
 /* cuts.c: the C of machines, as the compiler fills it in */
 void cut_apart(Word *word);
 bool has_name(const char *code, const char *name); /* NAME is in CODE, as a whole word */

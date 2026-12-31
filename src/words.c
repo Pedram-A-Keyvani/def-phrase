@@ -77,6 +77,7 @@ static void no_body(const Word *word) {
 }
 unsigned places_named(const Word *word, const List *names) {
     unsigned bits = 0;
+    if (!names->length) return 0; /* most words have none */
     for (int n = 0; n < word->takes; n++)
         for (size_t i = 0; i < names->length; i++)
             if (word->names[n] && !strcmp(word->names[n], names->at[i])) bits |= 1u << n;
@@ -193,12 +194,15 @@ static bool is_name_char(char c) { return c == '_' || (c >= '0' && c <= '9') || 
 static const char *replaced(const char *text, const char *name, const char *value) {
     Text out = {0};
     size_t n = strlen(name);
+    const char *from = text;
     for (const char *s = text; *s;) {
-        bool whole = !strncmp(s, name, n) && (s == text || !is_name_char(s[-1])) && !is_name_char(s[n]);
-        if (whole) add(&out, "%s", value), s += n;
-        else add(&out, "%c", *s++);
+        bool whole = *s == *name && !strncmp(s, name, n) && (s == text || !is_name_char(s[-1])) && !is_name_char(s[n]);
+        if (whole) add(&out, "%.*s%s", (int)(s - from), from, value), s += n, from = s;
+        else s++;
     }
-    return out.at ? out.at : "";
+    if (from == text) return text;
+    add(&out, "%s", from);
+    return out.at;
 }
 static Line *with_value(const Line *line, size_t skip, const char *name, const char *value) {
     Line *copy = take(sizeof *copy);
@@ -537,26 +541,33 @@ static Entry *entry_of(Loading *loading, const Line *line, const char *kind, con
     }
     return found;
 }
+enum { MOST_TAKEN = sizeof ((Hook *)0)->args / sizeof *((Hook *)0)->args };
 /* the tokens are the words of a statement or flag, its slots taking the words in their places */
 static bool is_named(Token token) { return token.kind == WORD && is_argument(token); }
-static bool written_as(const Tokens *pattern, const Line *line, const Tokens *tokens, const char **args) {
-    int t = 0;
-    for (int p = 0, n = 0; p < pattern->length; p++) {
-        if (is_named(pattern->at[p])) { /* a name in capitals takes the words up to the next word of the pattern */
-            if (t >= tokens->length) return false;
-            Text all = {0};
-            const Token *until = p + 1 < pattern->length ? &pattern->at[p + 1] : NULL;
-            do {
-                const Token one = tokens->at[t++]; /* a text keeps its quotes */
-                add(&all, "%s%s", all.length ? " " : "", one.kind == STRING ? copy(line->text + one.at, one.length) : one.text);
-            } while (t < tokens->length && (!until || (!is_named(*until) && strcmp(tokens->at[t].text, until->text))));
-            args[n++] = all.at;
-        } else {
-            if (t >= tokens->length || strcmp(tokens->at[t].text, pattern->at[p].text)) return false;
-            t++;
-        }
+static const char *words_from(const Line *line, const Tokens *tokens, int from, int to) {
+    Text all = {0};
+    for (int t = from; t < to; t++) { /* a text keeps its quotes */
+        const Token one = tokens->at[t];
+        add(&all, "%s%s", t > from ? " " : "", one.kind == STRING ? copy(line->text + one.at, one.length) : one.text);
     }
-    return t == tokens->length;
+    return all.at;
+}
+static bool written_as(const Tokens *pattern, const Line *line, const Tokens *tokens, const char **args) {
+    int t = 0, names = 0, from[MOST_TAKEN], to[MOST_TAKEN];
+    for (int p = 0; p < pattern->length; p++) {
+        if (t >= tokens->length) return false;
+        if (!is_named(pattern->at[p])) {
+            if (strcmp(tokens->at[t++].text, pattern->at[p].text)) return false;
+            continue;
+        }
+        const Token *until = p + 1 < pattern->length ? &pattern->at[p + 1] : NULL; /* a name in capitals takes the words up to the next word of the pattern */
+        from[names] = t++;
+        while (t < tokens->length && (!until || (!is_named(*until) && strcmp(tokens->at[t].text, until->text)))) t++;
+        to[names++] = t;
+    }
+    if (t != tokens->length) return false;
+    for (int n = 0; n < names; n++) args[n] = words_from(line, tokens, from[n], to[n]);
+    return true;
 }
 static Entry *written_by(Loading *loading, const Line *from, const char *kind, Line *line, Hook *hook) {
     Tokens tokens = tokens_of(line, line->text);
@@ -619,7 +630,7 @@ static List nested_out(Word *word, List *body) {
 }
 
 /* A line over the body that is a flag, and a question of a word there is too, says two things: neither is chosen */
-static bool said_as(const Tokens *pattern, int p, const Tokens *tokens, int t) { /* each place takes one token, or a few in brackets */
+static bool said_as(const Tokens *pattern, int p, const Tokens *tokens, int t) { /* each place takes one token */
     int n;
     if (p == pattern->length) return t == tokens->length;
     if (t >= tokens->length) return false;
@@ -634,9 +645,9 @@ static void one_meaning(const Program *program) {
             const Tokens tokens = tokens_of(line, line->text);
             for (size_t o = 0; o < program->words.length; o++) {
                 const Word *other = program->words.at[o];
-                if (other == word || other->naming || !sees(line, other)) continue;
+                if (other == word || other->naming) continue;
                 for (size_t k = 0; k < other->patterns.length; k++)
-                    if (said_as(other->patterns.at[k], 0, &tokens, 0))
+                    if (((const Tokens *)other->patterns.at[k])->length == tokens.length && said_as(other->patterns.at[k], 0, &tokens, 0) && sees(line, other))
                         fail(line, "`%s` says two things here: it is a flag, and it asks `%s` of %s, line %d. Word that phrase another way", line->text, phrase_text(other, k), other->line->file, other->line->number);
             }
         }
@@ -956,13 +967,12 @@ static Word *modifier_word(Program *program, const Line *line, const char *text,
 
 /* ---- `self`: the language as the kernel has it, written as records, and taken back */
 static const char *escaped(const char *text) {
+    size_t plain = strcspn(text, "\\\t\n");
+    if (!text[plain]) return text;
     Text out = {0};
-    add(&out, "%s", "");
-    for (; *text; text++)
-        if (*text == '\\') add(&out, "\\\\");
-        else if (*text == '\t') add(&out, "\\t");
-        else if (*text == '\n') add(&out, "\\n");
-        else add(&out, "%c", *text);
+    for (; text[plain]; text += plain + 1, plain = strcspn(text, "\\\t\n"))
+        add(&out, "%.*s\\%c", (int)plain, text, text[plain] == '\t' ? 't' : text[plain] == '\n' ? 'n' : '\\');
+    add(&out, "%s", text);
     return out.at;
 }
 /* a record's value as it was: \\, \t and \n are a backslash, a tab and a line break */
@@ -1489,6 +1499,7 @@ static void versions_known(Word *word) {
         if (!kinds || kinds & ~(number ? INT | FLOAT : BOOL))
             fail(word->answered, "what the word answers is %s, and its C at line %d gives %s", number ? "a number" : "a yes or a no, a `bool`", version->line->number, version->gives ? version->gives : "nothing");
     }
+    kinds_known(word);
     cut_apart(word);
 }
 

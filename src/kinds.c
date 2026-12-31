@@ -2,6 +2,7 @@
  * takes and gives in its versions, and a def-phrase word is followed into its body,
  * once for each combination of kinds it is given. It repeats until nothing is new. */
 #include "inside.h"
+#include <stdint.h>
 #include <string.h>
 
 Kinds takes(const char *kind) {
@@ -19,7 +20,11 @@ Kinds gives(const Version *version) {
 }
 
 /* what a version's place takes: `value` takes a range or stream too, where one is kept as it is */
-static Kinds accepts(const char *given) { return takes(given) | (strcmp(given, "value") ? 0 : AS_READ); }
+void kinds_known(Word *word) {
+    each(Version, version, &word->versions)
+        for (int n = 0; n < word->takes; n++)
+            if (version->given[n]) version->accepts[n] = takes(version->given[n]) | (same_text(version->given[n], "value") ? AS_READ : 0);
+}
 /* Whether a place that takes ACCEPTED can be given something of GIVEN, and whether all of it: a
  * place for a list of one kind takes a list whose items can only be of that kind */
 static bool can_take(Kinds given, Kinds accepted) {
@@ -33,12 +38,14 @@ static bool takes_all(Kinds given, Kinds accepted) {
     return !(given & LIST) || !(ITEMS_OF(given) & ~ITEMS_OF(accepted));
 }
 int version_for(const Word *word, const Kinds *given, bool *certain) {
+    unsigned later = later_places(word);
+    int decides = decides_place(word);
     for (size_t k = 0; k < word->versions.length; k++) {
         const Version *version = word->versions.at[k];
         bool can = true, sure = true;
         for (int n = 0; n < word->takes; n++) {
-            if (later_places(word) & 1u << n || n == word->sets_name - 1) continue; /* worked out where the C uses it, or a name it sets */
-            Kinds accepted = n == decides_place(word) ? ~(Kinds)0 : accepts(version->given[n]); /* a question takes any value's truth */
+            if (later & 1u << n || n == word->sets_name - 1) continue; /* worked out where the C uses it, or a name it sets */
+            Kinds accepted = n == decides ? ~(Kinds)0 : version->accepts[n]; /* a question takes any value's truth */
             can &= can_take(given[n], accepted);
             sure &= takes_all(given[n], accepted);
         }
@@ -54,13 +61,15 @@ static bool takes_later(const Word *word, const Version *version, int n, Kinds g
     return block_places(word) & 1u << n || strcmp(version->given[n], "nothing") || !(given & ~NOTHING);
 }
 int sure_version(const Word *word, const Kinds *given) {
+    unsigned later = later_places(word);
+    int decides = decides_place(word);
     for (size_t k = 0; k < word->versions.length; k++) {
         const Version *version = word->versions.at[k];
         bool sure = true;
         for (int n = 0; n < word->takes; n++) {
-            if (n == word->sets_name - 1 || n == decides_place(word)) continue;
-            if (later_places(word) & 1u << n) { sure &= takes_later(word, version, n, given[n]); continue; }
-            sure &= takes_all(given[n], accepts(version->given[n]));
+            if (n == word->sets_name - 1 || n == decides) continue;
+            if (later & 1u << n) { sure &= takes_later(word, version, n, given[n]); continue; }
+            sure &= takes_all(given[n], version->accepts[n]);
         }
         if (sure) return k;
     }
@@ -230,13 +239,15 @@ unsigned unchosen_places(const Instance *instance, const Node *node) {
 }
 static Kinds given_back(const Word *word, const Kinds *given) {
     Kinds result = 0;
+    unsigned later = later_places(word);
+    int decides = decides_place(word);
     for (size_t k = 0; k < word->versions.length; k++) {
         const Version *version = word->versions.at[k];
         bool can = true, sure = true;
         for (int n = 0; n < word->takes; n++) {
             if (n == word->sets_name - 1) continue;
-            if (later_places(word) & 1u << n) { can &= takes_later(word, version, n, given[n]); continue; }
-            Kinds accepted = n == decides_place(word) ? ~(Kinds)0 : accepts(version->given[n]); /* a question takes any value's truth */
+            if (later & 1u << n) { can &= takes_later(word, version, n, given[n]); continue; }
+            Kinds accepted = n == decides ? ~(Kinds)0 : version->accepts[n]; /* a question takes any value's truth */
             can &= can_take(given[n], accepted);
             sure &= takes_all(given[n], accepted);
         }
@@ -327,11 +338,15 @@ void choice(const Choices *choices, int count, int n, Kinds *one) {
     }
 }
 
+static Instance **made_at(Types *types, const Word *word, const Kinds *given) {
+    size_t at = (uintptr_t)word >> 4;
+    for (int n = 0; n < word->takes; n++) at = at * 31 + given[n];
+    return &types->made[(at ^ at >> 8) % (sizeof types->made / sizeof *types->made)];
+}
 Instance *instance_for(Types *types, Word *word, const Kinds *given) {
-    for (size_t i = 1; i < types->instances.length; i++) {
-        Instance *instance = types->instances.at[i];
+    Instance **made = made_at(types, word, given);
+    for (Instance *instance = *made; instance; instance = instance->next)
         if (instance->word == word && !memcmp(instance->given, given, word->takes * sizeof *given)) return instance;
-    }
     Instance *instance = take(sizeof *instance);
     if (!word->body) read_one(types->program, word, word->body = take(sizeof(Body)));
     instance->word = word, instance->body = word->body, instance->number = types->instances.length;
@@ -340,6 +355,7 @@ Instance *instance_for(Types *types, Word *word, const Kinds *given) {
     instance->variables = take(word->body->scope.names.length * sizeof(Kinds));
     memcpy(instance->variables, given, word->takes * sizeof *given);
     instance->nodes = take((word->body->last - word->body->first + 1) * sizeof(Kinds));
+    instance->next = *made_at(types, word, given), *made_at(types, word, given) = instance; /* reading the body may have made others */
     push(&types->instances, instance);
     types->changed = true;
     return instance;

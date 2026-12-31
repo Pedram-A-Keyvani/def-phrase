@@ -110,6 +110,7 @@ typedef enum { ASKS_NOTHING, ASKS_KIND, ASKS_AND, ASKS_OR, ASKS_NOT } Answers;
 typedef struct { const char *given[8]; const char *gives; List among; Line *line; unsigned gives_places;
                  int adds; /* 1 + the later place whose values its C puts in the list it gives, with ADD(PLACE), or 0 */
                  unsigned set_before; /* the block places whose line in the C comes right after SET(NAME, ...) */
+                 unsigned accepts[8]; /* the kinds each place takes, as `given` says them */
                  List cuts; /* of Cut: its C, when it is written where the word is used */ } Version;
 /* A part of such C: as it is, or what the compiler puts there. cuts.c has the verbs, and says what each does. */
 typedef enum { AS_IT_IS, A_SITE, A_PLACE, GIVES, ADDS, TRIES, ENDS, SETS_NAME, IS_SET } CutKind;
@@ -328,9 +329,9 @@ enum { NOTHING = 1 << 1, BOOL = 1 << 2, INT = 1 << 3, FLOAT = 1 << 4, TEXT = 1 <
 #define AS_READ (RANGE | STREAM) /* made as it is gone through: a list anywhere but in `for each` */
 typedef struct Body { List lines; Scope scope; int first, last; } Body; /* its nodes are numbered first..last */
 /* a word for one kind of value in each argument */
-typedef struct { Word *word; Body *body; Kinds *given, *variables, *nodes, result; int number;
+typedef struct Instance { Word *word; Body *body; Kinds *given, *variables, *nodes, result; int number; struct Instance *next; /* made at the same place */
                  bool careful, written; /* one to run under a TRY is wanted, and is written */ } Instance;
-typedef struct { Program *program; List instances; /* the program's own lines first */ bool changed; } Types;
+typedef struct { Program *program; List instances; /* the program's own lines first */ bool changed; Instance *made[256]; /* the same, by `made_at` */ } Types;
 Types *work_out(Program *program);
 Body *read_all(Program *program); /* reads every body of the program's own package; gives that of its own lines */
 Body *body_of(Word *word); /* the lines of a word, read now when they were not */
