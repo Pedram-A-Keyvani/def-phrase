@@ -120,7 +120,7 @@ static void word_told(Text *out, int depth, const Program *program, const Word *
 static void own_word_told(Text *out, int depth, const Word *word, int uses, int *said) {
     is_list(out, depth, "headers");
     each(Line, header, &word->headers) is_number(out, depth + 1, "", header->number);
-    is_number(out, depth, "uses", uses);
+    if (uses >= 0) is_number(out, depth, "uses", uses);
     is_text(out, depth, "origin", word->line->words_of ? "made by a line" : word->within ? "inside another" : "written");
     block_told(out, depth, word->does == TREE ? &word->line->below : &(List){0}); /* sentences, not C */
     sentences_told(out, depth, "sentences", word->body ? &word->body->lines : &(List){0}, NULL, said);
@@ -165,41 +165,73 @@ static void asked_told(Text *out, const Command *command, const char *const *ask
     if (asked[n] && !command->takes.length) fail(NULL, "there is no file or folder called %s here", asked[n]);
     if (asked[n]) fail(NULL, "%s", usage_of(command));
 }
+/* What a command is told: a word is told once, with those that are said in what is told. */
+typedef struct { const Program *program; Text out; int *said, *uses; const char **more; /* by a word's number; `uses` is NULL when not all is read */ } Told;
+static void vocabulary_told(Told *told, const Source *file, long line) { /* the words of a file, or the one that starts at the line */
+    is_list(&told->out, 2, "vocabulary");
+    each(Word, word, &told->program->words) {
+        if (!word->line || word->line->source != file) continue;
+        bool there = !line;
+        each(Line, header, &word->headers) there |= header->number == line;
+        if (!there) continue;
+        if (line) read_alone((Program *)told->program, (Word *)word);
+        Text more = {0};
+        own_word_told(&more, 2, word, told->uses ? told->uses[word->number] + word->used_while_compiling : -1, told->said);
+        told->said[word->number] = 1, told->more[word->number] = more.at;
+        is_text(&told->out, 3, "", form("%d", word->number));
+        if (line) return;
+    }
+}
+static void file_told(Told *told, const Source *file, const Body *main, long line) { /* no MAIN when the command is asked about a line */
+    is_table(&told->out, 1, "");
+    is_text(&told->out, 2, "path", file->path), is_text(&told->out, 2, "name", name_said(told->program, file));
+    vocabulary_told(told, file, line);
+    if (!main) return;
+    List lines = {0}, statements = {0};
+    each(Line, own, &told->program->main) if (own->source == file) push(&lines, own);
+    each(Statement, statement, &main->lines) if (statement->line->source == file) push(&statements, statement);
+    block_told(&told->out, 2, &lines);
+    sentences_told(&told->out, 2, "sentences", &statements, NULL, told->said);
+}
+static void glossary_told(Told *told) {
+    is_table(&told->out, 0, "glossary");
+    each(Word, word, &told->program->words) {
+        if (!told->said[word->number]) continue;
+        word_told(&told->out, 1, told->program, word);
+        if (told->more[word->number]) add(&told->out, "%s", told->more[word->number]);
+    }
+}
+/* the number of the line that the command is asked about, 0 when it is asked about the program, or a word that is no number */
+static long line_asked(const Command *command, const char *const *asked) {
+    int n = 1;
+    each(char, word, &command->takes) {
+        if (same_text(word, "LINE")) return strtol(asked[n], NULL, 10);
+        n += !is_option(word) || same_text(word, asked[n]);
+    }
+    return 0;
+}
+static bool takes_line(const Command *command) {
+    each(char, word, &command->takes) if (same_text(word, "LINE")) return true;
+    return false;
+}
 static const char *program_told(Program *program, const Command *command, const char *const *asked) {
-    Text out = {0};
-    Body *main = read_all(program);
-    int *uses = take((program->words.length + 1) * sizeof *uses), *said = take((program->words.length + 1) * sizeof *said);
-    count_uses(program, main, uses);
+    const size_t room = program->words.length + 1;
+    Told told = {program, {0}, take(room * sizeof(int)), NULL, take(room * sizeof(char *))};
+    asked_told(&told.out, command, asked);
     const char *top = program->top->path, *slash = strrchr(top, '/'), *start = start_of(app_folder(top));
-    asked_told(&out, command, asked);
-    is_text(&out, 0, "start", start && same_text(start, slash ? slash + 1 : top) ? top : ""); /* none of a file that is read by itself */
-    is_list(&out, 0, "files");
-    const List files = own_files(program->top);
-    Text own = {0}; /* what more there is of each of its words: that is told with the word */
-    const char **more = take((program->words.length + 1) * sizeof *more);
-    each(Source, file, &files) {
-        is_table(&out, 1, ""), is_text(&out, 2, "path", file->path), is_text(&out, 2, "name", name_said(program, file));
-        is_list(&out, 2, "vocabulary");
-        each(Word, word, &program->words) {
-            if (!word->line || word->line->source != file) continue;
-            own = (Text){0};
-            own_word_told(&own, 2, word, uses[word->number] + word->used_while_compiling, said);
-            said[word->number] = 1, more[word->number] = own.at;
-            is_text(&out, 3, "", form("%d", word->number));
-        }
-        List lines = {0}, statements = {0};
-        each(Line, line, &program->main) if (line->source == file) push(&lines, line);
-        each(Statement, statement, &main->lines) if (statement->line->source == file) push(&statements, statement);
-        block_told(&out, 2, &lines);
-        sentences_told(&out, 2, "sentences", &statements, NULL, said);
+    is_text(&told.out, 0, "start", start && same_text(start, slash ? slash + 1 : top) ? top : ""); /* none of a file that is read by itself */
+    is_list(&told.out, 0, "files");
+    if (takes_line(command)) { /* one word, so no other is read: it takes no longer in a large program */
+        const long line = line_asked(command, asked);
+        file_told(&told, program->top, NULL, line > 0 ? line : -1);
+    } else {
+        const Body *main = read_all(program);
+        count_uses(program, main, told.uses = take(room * sizeof(int)));
+        const List files = own_files(program->top);
+        each(Source, file, &files) file_told(&told, file, main, 0);
     }
-    is_table(&out, 0, "glossary"); /* those above, by the number they are named by there */
-    each(Word, word, &program->words) {
-        if (!said[word->number]) continue;
-        word_told(&out, 1, program, word);
-        if (more[word->number]) add(&out, "%s", more[word->number]);
-    }
-    return out.at;
+    glossary_told(&told);
+    return told.out.at;
 }
 
 /* ---- the app that a command is. It is as it was while none of its files changed, so those are kept beside it, each with the

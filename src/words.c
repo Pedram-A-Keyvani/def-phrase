@@ -594,7 +594,7 @@ static Entry *written_by(Loading *loading, const Line *from, const char *kind, L
 }
 
 static const Package *package_at(const Source *source) {
-    if (!source->package) ((Source *)source)->package = package_of(source->path);
+    if (!source->package) changes(&source->package, sizeof source->package), ((Source *)source)->package = package_of(source->path);
     return source->package;
 }
 bool sees(const Line *line, const Word *word) {
@@ -616,7 +616,7 @@ bool sees(const Line *line, const Word *word) {
 static void set_source(List *lines, Source *source) {
     for (size_t i = 0; i < lines->length; i++) {
         Line *line = lines->at[i];
-        line->source = source;
+        changes(&line->source, sizeof line->source), line->source = source;
         set_source(&line->below, source);
     }
 }

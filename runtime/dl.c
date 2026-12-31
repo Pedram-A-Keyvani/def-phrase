@@ -448,8 +448,9 @@ void dl_free(dl_value v) {
         pool_give(&tables, t);
     }
 }
+/* A list or table that nobody else holds is taken over as it is, and what is in it is looked at in the same way: only what someone
+ * else holds too is copied. */
 dl_value dl_copied(dl_value v) {
-    if (v.tag == DL_TABLE && v.as.table->count == 1 && !v.as.table->length) return v; /* a new table, first */
     if (v.tag == DL_STREAM) {
         dl_list list = v.as.stream->rest(v.as.stream);
         dl_drop(v);
@@ -464,7 +465,14 @@ dl_value dl_copied(dl_value v) {
     }
     if (v.tag == DL_LIST) {
         uint64_t kind = v.as.list->kind;
-        if (v.as.list->count == 1 && kind != DL_LIST && kind != DL_TABLE && kind != DL_RANGE && kind != DL_STREAM && kind != DL_MIXED) return v; /* nobody else holds it, or anything in it */
+        if (v.as.list->count == 1 && kind != DL_RANGE && kind != DL_STREAM) { /* each of those becomes a list */
+            const dl_list own = v.as.list;
+            if (kind == DL_MIXED)
+                for (size_t i = 0; i < own->length; i++) own->items.mixed[i] = dl_kept(own->items.mixed[i]);
+            else if (kind == DL_LIST || kind == DL_TABLE)
+                for (size_t i = 0; i < own->length; i++) own->items.same[i] = dl_copied((dl_value){kind, own->items.same[i]}).as;
+            return v;
+        }
         dl_list list = dl_list_new();
         if (kind == DL_PIECE) { /* the same places in the same text */
             for (size_t i = 0; i < v.as.list->length; i++) {
@@ -479,10 +487,9 @@ dl_value dl_copied(dl_value v) {
         return dl_of_list(list);
     }
     if (v.tag == DL_TABLE) {
-        if (v.as.table->count == 1) { /* nobody else holds it: it is its own, unless it holds a list or table */
-            size_t i = 0;
-            while (i < v.as.table->length && v.as.table->values[i].tag < DL_LIST) i++;
-            if (i == v.as.table->length) return v;
+        if (v.as.table->count == 1) {
+            for (size_t i = 0; i < v.as.table->length; i++) v.as.table->values[i] = dl_kept(v.as.table->values[i]);
+            return v;
         }
         dl_table table = dl_table_new();
         for (size_t i = 0; i < v.as.table->length; i++) dl_table_set(table, v.as.table->keys[i], dl_kept(dl_keep(v.as.table->values[i])));

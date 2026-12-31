@@ -621,6 +621,12 @@ static bool speaks_of_the_kernel(const List *lines, const char *name) {
 }
 bool is_template(const Word *word) { return word->written && speaks_of_the_kernel(&word->line->below, word->line->source->kernel); }
 
+/* reads one word of the program, and no other */
+void read_alone(Program *program, Word *word) {
+    remember(&reading, sizeof reading);
+    reading = program;
+    if (word->does == TREE && !word->body && !is_template(word)) read_one(program, word, word->body = take(sizeof(Body)));
+}
 Body *read_all(Program *program) {
     remember(&reading, sizeof reading);
     reading = program;

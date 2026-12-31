@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tests: [programs, library packages finds examples trusted, memory]
+        tests: [programs, library packages finds examples trusted, memory finds]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -61,7 +61,8 @@ jobs:
           persist-credentials: false
       # a checkout writes files in any order, and an index older than a .def file is refused
       - run: touch def-phrase-lib/*/find.index
-      - run: make -C def-phrase
+      # with the memory checkers, the compiler itself says when it changes what a try cannot put back
+      - run: make -C def-phrase ${{ startsWith(matrix.tests, 'memory') && 'CFLAGS="-std=gnu17 -O2 -Wall -Wextra -Werror -DEACH_CHANGE"' || '' }}
       - run: sh def-phrase/tests/all.sh ${{ matrix.tests }}
       - name: The compiler as it is given, and the pages
         if: ${{ !cancelled() && contains(matrix.tests, 'library') }}

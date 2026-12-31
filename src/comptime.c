@@ -41,6 +41,7 @@ static const char *run_lines(void *given) {
     program->made = (List){0};
     for (size_t i = 0; i < program->words.length; i++) {
         Word *word = program->words.at[i];
+        changes(word, sizeof *word); /* and what else is worked out of it for these lines */
         word->body = NULL, word->proving = NULL, word->promises = word->needed = (List){0};
     }
     const char *c = translate(program);

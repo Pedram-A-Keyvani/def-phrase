@@ -5,6 +5,7 @@ c for hooks
     static int count;
     static const char *spoil(void *given) {
         Program *program = given;
+        changes(&program->app, sizeof program->app);
         program->app = "spoilt", count++;
         for (int i = 0; i < 1000; i++) push(&program->words, take(5000));
         fail(NULL, "this is not said");

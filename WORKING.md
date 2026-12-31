@@ -46,4 +46,5 @@ The tests run side by side, on every processor ([tests/all.sh](tests/all.sh)); `
 |---|---|
 | clang | `make clean`, then `CC=clang make check`: it refuses C that an older gcc lets pass |
 | the memory checkers | `sh tests/all.sh memory`: every test program, stopped where it reads or writes outside its memory |
+| what a try leaves | `make CFLAGS="-std=gnu17 -O2 -DEACH_CHANGE"`, then `make check`: the compiler stops when a try changed what `changes` was not told of |
 | a Mac or Windows | the workflow **Mac** or **Windows**, under Actions, on any branch |

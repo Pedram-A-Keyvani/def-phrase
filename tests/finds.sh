@@ -186,6 +186,9 @@ check describe-tried "12 divided by N
 it did not work?
     0
 ----------------" "$compiler" describe 1 finder/tried.def
+# only the word at the line is read, so a sentence elsewhere that does not read is no matter
+printf 'def share N\n    12 / N.\n\nzork the frob.\n\nresources\n    lib/grammar\n    lib/math\n' > finder/wrong.def
+check describe-alone "12 divided by N" "$compiler" describe 1 finder/wrong.def
 check describe-none "no word is defined at line 2 of" "$compiler" describe 2 finder/described.def
 check describe-c "is not written in def-phrase: say what it does yourself" "$compiler" describe "$(grep -n '^machine A / B' "$lib/math/math.def" | cut -d: -f1)" "$lib/math/math.def"
 # a def that gives one of a few values says them, in the order its place reaches them, with an example

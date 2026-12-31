@@ -1215,6 +1215,8 @@ language def
 - **The file is read only when the command is asked for**, so it makes no program slower. Keep it where nothing else brings it: in a
   folder of the chapter with no file of the folder's name, as `commands` has no `commands/commands.def`.
 - **It is an app**, built once and kept until one of its files changes. What it says is what the command says, and it exits as the app does.
+- **One that takes `LINE` is told of the word at that line alone**, and of those it says: no other sentence is read. So it takes as long
+  in a large program as in a small one, and works while another sentence is wrong. The file then has no `block` or `sentences`, and the word no `uses`.
 - **`the program as it is`**, of `lib/kernel`, is the program it was asked about, as a table:
 
 | Of | Key | Holds |
@@ -1291,9 +1293,10 @@ Useful functions:
 
 A C hook that needs to know whether something works, such as whether a line reads another way, can
 try it: `tried(work, given)` runs `work(given)` and gives the text it gives, or `NULL` when an error
-stops it. The error is not said, and nothing the work did to what the compiler keeps is left. C that
-changes a variable of its own while something is tried calls `remember(&it, sizeof it)` before, so
-that it is put back too.
+stops it. The error is not said, and nothing the work did to what the compiler keeps is left: what it
+takes and pushes is let go of. Before it changes anything else that was there, it says so with
+`changes(&it, sizeof it)`, or with `remember(&it, sizeof it)` for a variable of its own, so that it is put
+back too.
 
 Rules:
 

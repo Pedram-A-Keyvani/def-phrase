@@ -26,9 +26,11 @@ char *copy(const char *from, size_t length);
 char *form(const char *format, ...) __attribute__((format(printf, 1, 2)));
 bool same_text(const char *a, const char *b);
 /* What WORK gives, a text, or NULL when it gives none or an error stops it: the error is not said.
- * Nothing it did is left: all the compiler keeps is as it was. A variable outside `take` that
+ * Nothing it did is left: all the compiler keeps is as it was. What WORK is about to change of what was
+ * there before it, it says first, with `changes`; `push` does so itself. A variable outside `take` that
  * reading lines can change is one to `remember` before, so that it is put back too. */
 const char *tried(const char *(*work)(void *), void *given);
+void changes(const void *at, size_t size);
 void remember(void *at, size_t size);
 bool trying(void);             /* something is being tried: an error only ends that */
 _Noreturn void give_up(void);  /* ends it */
@@ -334,6 +336,7 @@ typedef struct Instance { Word *word; Body *body; Kinds *given, *variables, *nod
                  bool careful, written; /* one to run under a TRY is wanted, and is written */ } Instance;
 typedef struct { Program *program; List instances; /* the program's own lines first */ bool changed; Instance *made[256]; /* the same, by `made_at` */ } Types;
 Types *work_out(Program *program);
+void read_alone(Program *program, Word *word); /* reads the body of this one alone */
 Body *read_all(Program *program); /* reads every body of the program's own package; gives that of its own lines */
 Body *body_of(Word *word); /* the lines of a word, read now when they were not */
 bool in_app(const Program *program, const Word *word); /* whether the word is of the program's own package */
