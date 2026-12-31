@@ -94,7 +94,7 @@ it did not work?
 it did not work?
     say "never".
 def forever N
-    forever (N + 1) + 1.
+    0 when N < 0; otherwise forever (N + 1) + 1.
 forever 1.
 it did not work?
     say the reason.

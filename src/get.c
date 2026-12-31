@@ -424,7 +424,7 @@ static void names_used(const char *file, List *names) {
         const char *line = lines.at[i];
         List words = words_of(line);
         if (!words.length) continue;
-        if (*line != ' ' && *line != '\t') { under = words.length == 1 && !strcmp(words.at[0], "resources"); continue; }
+        if (*line != ' ' && *line != '\t') { under = words.length == 1 && (!strcmp(words.at[0], "resources") || !strcmp(words.at[0], "Resources")); continue; }
         if (!under) continue;
         const char *name = words.at[0]; /* `NAME`, `NAME as OTHER`, or `SHARED from NAME` */
         for (size_t w = 0; w + 1 < words.length; w++)

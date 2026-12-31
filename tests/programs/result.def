@@ -71,12 +71,12 @@ def the top of A and B
 each would prove only the other
 -------------------------------
 def N is odd
-    not N is even.
+    N = 1 when N < 2; otherwise not N is even.
     Proofs:
     N is odd when not N is even.
 
 def N is even
-    not N is odd.
+    N = 0 when N < 1; otherwise not N is odd.
     Proofs:
     N is even when not N is odd.
 

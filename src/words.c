@@ -1560,7 +1560,7 @@ static List resources_of(List *lines) {
     List named = {0}, rest = {0};
     for (size_t i = 0; i < lines->length; i++) {
         const Line *line = lines->at[i];
-        if (strcmp(line->text, "resources")) { push(&rest, lines->at[i]); continue; }
+        if (strcmp(line->text, "resources") && strcmp(line->text, "Resources")) { push(&rest, lines->at[i]); continue; }
         if (!line->below.length) fail(line, "nothing is under `resources`: write what the file uses there, a name on each line, like `shapes` for shapes.def");
         if (line->about && line->about < line->below.length) fail(line->below.at[line->about], "this indentation matches no line above");
         for (size_t b = 0; b < line->below.length; b++) {

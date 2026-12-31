@@ -622,6 +622,101 @@ Body *read_all(Program *program) {
     }
     return main;
 }
+/* ---- a word that can only call itself never ends. A word comes back when some way through it says only words that do; the others are left */
+static bool may_leave(const List *lines);
+static const Word *caught(const Node *node);
+static bool leaves(const Node *node) {
+    if (!node) return false;
+    if (may_leave(&node->block)) return true;
+    if (node->what == CALL && (node->word->stops || node->word->gives_up)) return true;
+    if (node->what == CALL && node->word->ends) {
+        bool held = false; /* `ping N when N > 3`: it would end with a value that never comes */
+        for (int n = 0; n < node->length; n++) held |= caught(node->at[n]) != NULL;
+        return !held;
+    }
+    for (int n = 0; n < node->length; n++) if (leaves(node->at[n])) return true;
+    return false;
+}
+/* whether one of the lines may end the word, or give up */
+static bool may_leave(const List *lines) {
+    for (size_t i = 0; i < lines->length; i++) {
+        const Statement *s = lines->at[i];
+        if (leaves(s->node) || may_leave(&s->block)) return true;
+    }
+    return false;
+}
+static const Word *caught_in(const List *lines, const Statement **where);
+/* the word that NODE surely says and that is not known to come back; or NULL */
+static const Word *caught(const Node *node) {
+    if (!node) return NULL;
+    if (node->what == BLOCK) { const Statement *any; return caught_in(&node->block, &any); }
+    unsigned later = node->what == CALL ? later_places(node->word) : 0;
+    const Word *found, *either = NULL;
+    for (int n = 0; n < node->length; n++) if (!(later & 1u << n) && (found = caught(node->at[n]))) return found;
+    if (node->what != CALL) return NULL;
+    if (node->word->does == TREE && node->word->body && !node->word->comes_back) return node->word;
+    if (decides_place(node->word) < 0 ? !node->word->ends || __builtin_popcount(later) != 1 : __builtin_popcount(later) != 2) return NULL;
+    for (int n = 0; n < node->length; n++) /* what it surely ends with, `otherwise RULE.`; or one of the two is worked out, `VALUE if QUESTION otherwise OTHER` */
+        if (later & 1u << n) { if (!(found = caught(node->at[n]))) return NULL; if (!either) either = found; }
+    return either;
+}
+static const Word *caught_in(const List *lines, const Statement **where) {
+    for (size_t i = 0; i < lines->length; i++) {
+        const Statement *s = *where = lines->at[i];
+        if (leaves(s->node) || may_leave(&s->block)) return NULL;
+        const Word *found = caught(s->node);
+        if (found) return found;
+    }
+    return NULL;
+}
+/* whether one of the lines gives up, or says a word that may: ending on purpose is no mistake */
+static bool gives_up_in(const List *lines);
+static bool gives_up(const Node *node) {
+    if (!node) return false;
+    if (gives_up_in(&node->block) || (node->what == CALL && (node->word->stops || node->word->gives_up))) return true;
+    for (int n = 0; n < node->length; n++) if (gives_up(node->at[n])) return true;
+    return false;
+}
+static bool gives_up_in(const List *lines) {
+    for (size_t i = 0; i < lines->length; i++) {
+        const Statement *s = lines->at[i];
+        if (gives_up(s->node) || gives_up_in(&s->block)) return true;
+    }
+    return false;
+}
+static void all_come_back(const Program *program) {
+    List left = {0};
+    for (size_t i = 0; i < program->words.length + program->made.length; i++) {
+        Word *word = i < program->words.length ? program->words.at[i] : program->made.at[i - program->words.length];
+        if (word->does == TREE && word->body && !word->promise_of) word->comes_back = word->gives_up = false, push(&left, word);
+    }
+    for (bool more = true; more;) {
+        more = false;
+        for (size_t i = 0; i < left.length; i++) {
+            Word *word = left.at[i];
+            if (!word->gives_up && gives_up_in(&word->body->lines)) word->gives_up = more = true;
+        }
+    }
+    const Statement *where;
+    for (bool more = true; more;) {
+        List caught_still = {0};
+        for (size_t i = 0; i < left.length; i++) {
+            Word *word = left.at[i];
+            if (caught_in(&word->body->lines, &where)) push(&caught_still, word);
+            else word->comes_back = true;
+        }
+        more = caught_still.length < left.length, left = caught_still;
+    }
+    for (size_t i = 0; i < left.length; i++) {
+        const Word *word = left.at[i], *first = caught_in(&word->body->lines, &where), *next = first;
+        const Statement *said = where;
+        for (size_t steps = 0; next != word && steps < left.length; steps++) next = caught_in(&next->body->lines, &where);
+        if (next != word) continue; /* it says one that never ends: that one is what is wrong */
+        const char *phrase = phrase_text(word, 0);
+        if (first == word) fail(said->line, "`%s` never ends: every way through it says `%s` again. Give it one that does not", phrase, phrase);
+        fail(said->line, "`%s` never ends: every way through it says `%s`, which says `%s` again. Give one of them a way that does not", phrase, phrase_text(first, 0), phrase);
+    }
+}
 Types *work_out(Program *program) {
     Types *types = take(sizeof *types);
     types->program = program;
@@ -639,6 +734,7 @@ Types *work_out(Program *program) {
             more(types, &instance->result, result);
         }
     } while (types->changed);
+    all_come_back(program);
     for (size_t i = 0; i < types->instances.length; i++) {
         const Instance *instance = types->instances.at[i];
         const Source *source = i ? instance->word->line->source : program->top;

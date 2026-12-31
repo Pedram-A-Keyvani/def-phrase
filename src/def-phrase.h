@@ -164,6 +164,7 @@ typedef struct Word {
     bool outside;        /* what it does or gives is of the world outside the program: never kept from an earlier run */
     bool unwritten;      /* def-phrase writes its body when the whole file is read */
     bool ends;
+    bool comes_back, gives_up; /* found from its body: some way through it ends; it may stop the program on purpose, itself or by a word it says */
     bool stops;          /* it never comes back: the lines after it are not come to (`WORD["stops"]`) */
     struct Word *within; /* the word it is written in, whose lines alone say it; or NULL */
     List inside;         /* of Line: the headers of the words written in it */
