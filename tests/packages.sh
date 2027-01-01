@@ -45,6 +45,13 @@ check newest "example.test/base v1.2.0" "$compiler" add app example.test/base
 check newest-runs "square edge" "$compiler" run app
 check shapes-same "example.test/shapes	v1.0.0" "$compiler" list app
 
+# five at once, with nothing kept: each gets what it asked for, whoever keeps it first
+rm -rf cache
+check together "0 failed" sh -c 'failed=0 all=; for n in 1 2 3 4 5; do cp -r app same$n; "$0" install same$n >/dev/null 2>&1 & all="$all $!"; done
+    for one in $all; do wait $one || failed=$((failed + 1)); done; echo "$failed failed"' "$compiler"
+# one as an older def-phrase kept it, without its hash, is taken again
+rm -f cache/example.test/base@*/.hash
+check kept-before "fetching example.test/base" "$compiler" install app
 # everything again, with nothing kept
 rm -rf cache
 check not-installed "is not installed: run \`def-phrase install $t/app\` to fetch it" "$compiler" run app

@@ -8,6 +8,6 @@ bool git(const char *const *arguments, const char **said);  /* whether all went 
 bool is_book(const char *address);                          /* whether git finds one there */
 const char *copy_of_book(const char *book);                 /* the newest of it, asked for once in a run; an error when git cannot reach it */
 const char *latest(const char *book, const char *chapter);  /* its highest version */
-List tags_by_then(const char *folder);                      /* of char: those a book in FOLDER had by what it is at */
+const char *tags_of(const char *repository, const char *then); /* a line each: all, or those it had at the commit THEN */
 const char *highest(const List *tags, const char *chapter); /* the version of a chapter, or "", among tags; NULL for none */
 #endif

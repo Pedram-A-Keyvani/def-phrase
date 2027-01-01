@@ -57,12 +57,10 @@ const char *copy_of_book(const char *book) {
 }
 
 /* ---- its versions */
-typedef enum { ALL_TAGS, TAGS_BY_THEN } Which;
-static List tags_in(const char *repository, Which which) { /* of char */
-    const char *all[] = {"-C", repository, "tag", "--list", NULL}, *by_then[] = {"-C", repository, "tag", "--list", "--merged", "HEAD", NULL};
-    const char *said;
-    if (!git(which == ALL_TAGS ? all : by_then, &said)) fail(NULL, "cannot read the tags of %s", repository);
-    return lines_of(said);
+const char *tags_of(const char *repository, const char *then) {
+    const char *ask[] = {"-C", repository, "tag", "--list", then ? "--merged" : NULL, then, NULL}, *said;
+    if (!git(ask, &said)) fail(NULL, "cannot read the tags of %s", repository);
+    return said;
 }
 /* the version that TAG gives CHAPTER, or NULL */
 static const char *version_in(const char *tag, const char *chapter) {
@@ -94,11 +92,10 @@ static const char *chapters_among(const List *tags) {
     return out.at;
 }
 const char *latest(const char *book, const char *chapter) {
-    const List tags = tags_in(copy_of_book(book), ALL_TAGS);
+    const List tags = lines_of(tags_of(copy_of_book(book), NULL));
     const char *best = highest(&tags, chapter), *chapters = chapters_among(&tags);
     if (!*chapter && chapters) fail(NULL, "%s has chapters, each with versions of its own: say which one, as %s/CHAPTER. They are %s", book, book, chapters);
     if (best) return best;
     if (!*chapter) fail(NULL, "%s has no version: a version is a tag like v1.0.0", book);
     fail(NULL, "%s has no chapter %s with a version%s%s", book, chapter, chapters ? "; its chapters are " : ": a version is a tag like CHAPTER/v1.0.0", chapters ? chapters : "");
 }
-List tags_by_then(const char *folder) { return tags_in(folder, TAGS_BY_THEN); }

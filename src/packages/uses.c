@@ -2,6 +2,7 @@
  * another chapter of its book is taken as it was tagged when this one was, and any other book by the package.txt of its own. */
 #include "uses.h"
 #include "books.h"
+#include "kept.h"
 
 /* ---- chapters, and the parts of one */
 bool has_defs(const char *folder) {
@@ -99,7 +100,7 @@ List needs_in(const Need *need, const char *where) {
         const char *beside = chapter_beside(where, name);
         if (beside && same(beside, need->chapter)) continue;
         if (beside) {
-            if (!tags.length) tags = tags_by_then(where); /* git is asked once */
+            if (!tags.length) tags = tags_by_then(where); /* once for all */
             push(&found, need_beside(need, &tags, beside));
             continue;
         }

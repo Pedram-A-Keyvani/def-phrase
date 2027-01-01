@@ -30,40 +30,56 @@ static _Noreturn void fail_without(const char *fresh, const char *why) {
 }
 void keep_folder(const char *fresh, const char *as, const char *what) {
     make_folders(folder_of(as));
-    if (rename(fresh, as)) fail_without(fresh, form("cannot keep %s in %s", what, package_cache()));
+    if (!rename(fresh, as)) return;
+    if (!is_folder(as)) fail_without(fresh, form("cannot keep %s in %s", what, package_cache()));
+    remove_folder(fresh); /* another def-phrase kept the same one meanwhile */
 }
 
-/* ---- a tag says the same for ever */
-static const char *hash_in(const char *folder, const char *chapter) {
-    const char *said, *ask[] = {"-C", folder, "rev-parse", form("HEAD^{commit}:%s", chapter), NULL};
-    if (!git(ask, &said)) fail(NULL, "cannot read %s", folder);
-    return copy(said, strcspn(said, "\r\n"));
+/* ---- a tag says the same for ever: the hash of a version is written beside what it holds, and the tags there were by then */
+static const char *hash_file(const char *folder) { return form("%s/.hash", folder); }
+static const char *tags_file(const char *folder) { return form("%s/.tags", folder); }
+static bool is_kept(const char *folder) { return is_there(hash_file(folder)); }
+static const char *hash_in(const char *folder) { size_t length; return bytes_of(hash_file(folder), &length); }
+List tags_by_then(const char *folder) {
+    size_t length;
+    const char *written = bytes_of(tags_file(folder), &length);
+    return lines_of(written ? written : tags_of(folder, "HEAD")); /* a folder that is not kept here is a repository */
 }
-const char *hash_of_kept(const Need *need) { return hash_in(kept(need), need->chapter); }
+const char *hash_of_kept(const Need *need) { return hash_in(kept(need)); }
 void expect_sum(const List *sum) { recorded = *sum; }
 static bool tag_moved(const Need *need, const char *folder) {
     each(const Need, before, &recorded)
-        if (same_need(before, need) && same(before->version, need->version) && !same(before->hash, hash_in(folder, need->chapter))) return true;
+        if (same_need(before, need) && same(before->version, need->version) && !same(before->hash, hash_in(folder))) return true;
     return false;
 }
 static const char *was_moved(const Need *need) { return form("%s %s is not what package.sum recorded: its tag was moved", address_of(need), need->version); }
 
 /* ---- a version */
 const char *kept(const Need *need) { return form("%s/%s@%s", package_cache(), address_of(need), need->version); }
-/* the book as it was at the tag, in FRESH */
+static const char *what_git_has(const char *copy_of, const char *name) { /* the hash of NAME there, or NULL */
+    const char *said, *ask[] = {"-C", copy_of, "rev-parse", "-q", "--verify", name, NULL};
+    return git(ask, &said) ? copy(said, strcspn(said, "\r\n")) : NULL;
+}
+/* the files of the book as it was at the tag, in FRESH: written from the copy, and without one of their own, so it is quick, and
+ * whoever brings the copy up to date meanwhile is not in the way */
 static void take_out(const Need *need, const char *from, const char *fresh) {
-    const char *tag = tag_of(need);
-    const char *clone[] = {"clone", "-q", "--no-checkout", "--", from, fresh, NULL};
-    if (!git(clone, NULL)) fail_without(fresh, form("git could not take %s", need->book));
-    const char *known[] = {"-C", fresh, "rev-parse", "-q", "--verify", form("refs/tags/%s^{commit}", tag), NULL};
-    if (!git(known, NULL)) fail_without(fresh, form("%s has no tag %s: push it (`git push origin %s`), or ask for another version", need->book, tag, tag));
-    const char *checkout[] = {"-C", fresh, "-c", "advice.detachedHead=false", "checkout", "-q", "--detach", form("refs/tags/%s", tag), NULL};
-    if (!git(checkout, NULL)) fail_without(fresh, form("%s has no version %s", address_of(need), need->version));
-    if (!is_folder(folder_in(fresh, need->chapter))) fail_without(fresh, form("%s has no folder %s at its tag %s", need->book, need->chapter, tag));
+    const char *tag = tag_of(need), *commit = what_git_has(from, form("refs/tags/%s^{commit}", tag)), *index = form("%s/.index", fresh);
+    if (!commit) fail_without(fresh, form("%s has no tag %s: push it (`git push origin %s`), or ask for another version", need->book, tag, tag));
+    const char *hash = what_git_has(from, form("%s:%s", commit, need->chapter));
+    if (!hash) fail_without(fresh, form("%s has no folder %s at its tag %s", need->book, need->chapter, tag));
+    const char *files[] = {"--git-dir", from, "--work-tree", fresh, "read-tree", "--reset", "-u", commit, NULL};
+    environment("GIT_INDEX_FILE", index); /* what git knows of the files there: the copy has one only */
+    bool taken = git(files, NULL);
+    environment("GIT_INDEX_FILE", NULL);
+    remove(index);
+    if (!taken) fail_without(fresh, form("git could not take %s %s", address_of(need), need->version));
+    const char *tags = tags_of(from, commit);
+    write_whole(tags_file(fresh), tags, strlen(tags));
+    write_whole(hash_file(fresh), hash, strlen(hash));
 }
 const char *fetch(const Need *need) {
     const char *folder = kept(need);
-    if (is_folder(folder)) {
+    if (is_kept(folder)) {
         if (tag_moved(need, folder)) fail(NULL, "%s", was_moved(need));
         return folder;
     }
@@ -72,6 +88,7 @@ const char *fetch(const Need *need) {
     const char *fresh = new_package_folder();
     take_out(need, book, fresh);
     if (tag_moved(need, fresh)) fail_without(fresh, was_moved(need));
+    if (is_folder(folder) && !is_kept(folder)) remove_folder(folder); /* as an older def-phrase kept it */
     keep_folder(fresh, folder, address_of(need));
     return folder;
 }
