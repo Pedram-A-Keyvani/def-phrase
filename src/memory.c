@@ -99,7 +99,7 @@ static void same_as(Moment m, char *all) {
 }
 #endif
 static Moment now(void) {
-    source_remembers(), kinds_remember(), get_remembers(), hooks_remember();
+    source_remembers(), kinds_remember(), packages_remember(), hooks_remember();
     Moment m = {blocks_length, blocks_length ? blocks[blocks_length - 1].used : 0, saved_length, 0, variables_length};
     for (size_t i = 0; i < m.known; i++) save(variables[i].at, variables[i].size);
     m.changed = saved_length;

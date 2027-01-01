@@ -1,8 +1,7 @@
 /* What is known while C is written: the parts of `write/` share it. */
 #ifndef WRITER_H
 #define WRITER_H
-#include <string.h>
-#include "../inside.h"
+#include "../load/texts.h"
 
 /* A value, as the C being written has it. */
 typedef struct {
@@ -48,7 +47,6 @@ typedef struct {
     Kinds gives;   /* what the line that a question asks about gives its body, or 0 */
 } Writer;
 
-static inline bool same(const char *a, const char *b) { return !strcmp(a, b); }
 static inline bool has_bit(unsigned bits, int n) { return bits & 1u << n; }
 static inline const Scope *scope_of(const Writer *w) { return &w->instance->body->scope; }
 /* the name that NODE, the call of a word that names, gives a value; -1 for any other */

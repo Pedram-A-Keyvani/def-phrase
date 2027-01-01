@@ -27,7 +27,7 @@ do without it. Change the kernel only when nothing there can, and then so that t
 | `src/cuts.c` | the C of machines, cut where the compiler fills it in |
 | [`src/write/`](src/write/write.c) | the C of an app. Its `write.c` says what each file writes |
 | `src/commands.c` | a command told in def-phrase: the program as a table, and the app that is kept |
-| `src/get.c` | packages |
+| [`src/packages/`](src/packages/packages.c) | packages: reading `package.txt`, fetching, choosing versions. Its `packages.c` says what each file does |
 | `runtime/` | what every app carries |
 
 ## Rules

@@ -59,8 +59,8 @@ bool from_the_top(const char *path) {
 #endif
     return *path == '/';
 }
-/* the one path of a file or folder, however it was reached; NULL when it is not there */
-const char *real_path(const char *path) {
+/* ---- the one path of a file or folder, however it was reached */
+static const char *asked_path(const char *path) { /* NULL when it is not there */
 #ifdef _WIN32
     char found[4096];
     void *file = CreateFileA(path, 0, 7, NULL, 3, 0x02000000, NULL); /* only to ask about it; a folder too */
@@ -76,6 +76,36 @@ const char *real_path(const char *path) {
     free(found);
     return made;
 #endif
+}
+/* The system looks at every folder on the way, and a few hundred paths are asked for thousands of times: what was found once is kept.
+ * What is not there is asked again, since it may be made. The table is no part of what a try takes back, so its memory is its own. */
+typedef struct { char *path, *whole; } Found;
+static Found *paths;
+static size_t paths_room, paths_length;
+static Found *place_of(const char *path) { /* where it is, or goes: the table is never full */
+    size_t at = hash_of(path, HASH) & (paths_room - 1);
+    while (paths[at].path && strcmp(paths[at].path, path)) at = (at + 1) & (paths_room - 1);
+    return &paths[at];
+}
+static void make_room(void) {
+    Found *before = paths;
+    size_t room = paths_room;
+    paths_room = room ? room * 2 : 1024;
+    paths = calloc(paths_room, sizeof *paths);
+    if (!paths) fail(NULL, "out of memory");
+    for (size_t i = 0; i < room; i++) if (before[i].path) *place_of(before[i].path) = before[i];
+    free(before);
+}
+const char *real_path(const char *path) {
+    if (paths_length * 2 >= paths_room) make_room();
+    Found *found = place_of(path);
+    if (found->path) return found->whole;
+    const char *whole = asked_path(path);
+    if (!whole) return NULL;
+    *found = (Found){strdup(path), strdup(whole)};
+    if (!found->path || !found->whole) fail(NULL, "out of memory");
+    paths_length++;
+    return found->whole;
 }
 /* the person's own folder, or NULL; and the one for what is soon removed */
 const char *home_folder(void) {

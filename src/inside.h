@@ -49,7 +49,7 @@ void as_written(Text *out, const List *lines);     /* lines of C, as they are in
 typedef struct { const char *name, *file; Line *line; /* what it does is under it */ List takes; /* of char: `--json`, `LINE` */ } Command;
 const char *temporary_folder(void); /* main.c */
 int run_command(const Command *command, Program *program, const char *const *asked);
-void use_other_packages(const char *folder); /* get.c */
+void use_other_packages(const char *folder); /* packages/built.c */
 /* load/ */
 Program *load_command(const Command *command); /* its lines as an app, that sees what its file sees */
 void wrap_first(List *out, const Line *where, const Source *home), wrap_last(List *out, const Line *where, const Source *home); /* the lines that start, and end, what runs while compiling */
@@ -59,7 +59,7 @@ const char *lines_text(const List *lines);     /* as written, indented as they a
 /* memory.c */
 /* What WORK gives, with nothing of what it did left, as `tried`, but an error there is an error: said, and the end of it all. */
 const char *apart(const char *(*work)(void *), void *given);
-void source_remembers(void), kinds_remember(void), get_remembers(void), hooks_remember(void);
+void source_remembers(void), kinds_remember(void), packages_remember(void), hooks_remember(void);
 /* hooks.c: the C of hooks, in the compiler itself */
 const char *hooks_of(const char *source, const char *folder, const char *numbers);
 HookFunction hook_function(const char *hooks, int number);
@@ -82,7 +82,7 @@ const char *home_folder(void);
 const char *folder_for_a_while(void);
 bool is_there(const char *path);
 bool is_folder(const char *path);
-const char *part_in(const char *folder, const char *name); /* get.c: the folder NAME there, when it is a part of it */
+const char *part_in(const char *folder, const char *name); /* packages/uses.c: the folder NAME there, when it is a part of it */
 bool is_chapter(const char *folder);
 char *bytes_of(const char *path, size_t *length);
 List names_in(const char *folder);

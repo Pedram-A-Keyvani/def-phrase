@@ -1,7 +1,7 @@
 # What tests of packages begin with, here and in a library: a folder of their own, git repositories made here, and `check`.
 # TESTS is this folder, and BOOK the folder of the library that stands in for the one a new app starts with.
 compiler=$(cd "$TESTS/.." && pwd)/def-phrase
-LIB=$(sed -n 's/^#define STARTER "\(.*\)"/\1/p' "$TESTS/../src/get.c")
+LIB=$(sed -n 's/^#define STARTER "\(.*\)"/\1/p' "$TESTS/../src/packages/packages.c")
 # a folder's own path, not one through a link, as /var is on a Mac; `C:/...` on Windows
 path_of() { (cd "$1" && { pwd -W 2>/dev/null || pwd -P; }); }
 book=$(path_of "$BOOK")
