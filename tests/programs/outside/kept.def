@@ -8,9 +8,10 @@ statement is outside
 native text of file PATH
         is outside
     text -> text
-        char said[100];
-        FILE *file = fopen(PATH->at, "rb");
-        if (!file) dl_error(where, "there is no file %s", PATH->at);
+        char said[100], path[100];
+        snprintf(path, sizeof path, "%.*s", (int)PATH->length, PATH->at);
+        FILE *file = fopen(path, "rb");
+        if (!file) dl_error(where, "there is no file %s", path);
         size_t length = fread(said, 1, sizeof said, file);
         fclose(file);
         return dl_text_new(said, length);
