@@ -363,7 +363,7 @@ Instance *instance_for(Types *types, Word *word, const Kinds *given) {
 
 static Program *reading; /* the program whose bodies are read */
 bool in_app(const Program *program, const Word *word) {
-    return program->top && word->line->source && package_of(word->line->source->path) == package_of(program->top->path);
+    return program->top && word->line->source && home_package(word->line->source) == home_package(program->top);
 }
 /* the lines of a word: a library's are read when they are first asked for. While compiling, only what was called has any */
 Body *body_of(Word *word) {

@@ -725,10 +725,16 @@ const Package *package_of(const char *file) {
     }
     return found ? found : app_package();
 }
-bool in_package(const char *file) {
-    const Package *package = package_of(file);
-    return package && package != app_package();
+const Package *home_package(const Source *source) {
+    if (!source->package) {
+        changes(&source->package, sizeof source->package);
+        ((Source *)source)->package = package_of(source->path);
+    }
+    return source->package;
 }
+static bool is_other(const Package *package) { return package && package != app_package(); }
+bool in_library(const Source *source) { return is_other(home_package(source)); }
+bool in_package(const char *file) { return is_other(package_of(file)); }
 
 /* ---- the commands */
 static const char *app_name(const char *app) {

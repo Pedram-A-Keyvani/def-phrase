@@ -242,7 +242,7 @@ void list_words(Program *program, bool tabbed);
 Program *load_all(void);
 _Noreturn void no_reader(const Line *line); /* the line's file uses no language that reads its lines: which resource it needs */
 const char *c_compiler(void); /* main.c: CC, else gcc, else cc */ /* every library of every package, to say which one a line wants */
-const char *c_name(const char *name); /* emit.c: NAME as a name C takes: `X₂` is `X_U2082` */
+const char *c_name(const char *name); /* write/machines.c: NAME as a name C takes: `X₂` is `X_U2082` */
 const char *place_text(const Word *word, Token slot); /* a place as its word's phrase says it: `NUMBER`, or the sign that is it, `ⁿ` */
 bool beside(const Tokens *pattern, int t); /* whether token T of a phrase stands right beside the one before it: a sign and its place */
 const char *phrase_text(const Word *word, size_t k); /* the k-th phrase of a word, as written */
@@ -373,7 +373,7 @@ char *report(const Types *types); /* what was worked out, to be read */
 /* follows.c */
 bool worked_out(const char *sign, double a, double b, double *out); /* what a sign of C makes of two numbers, a question 1 or 0; false when it is not known */
 
-/* emit.c */
+/* write/ */
 char *translate(Program *program);
 
 /* comptime.c: def-phrase that runs while compiling */
@@ -399,7 +399,9 @@ extern bool reading_only; /* get.c: a command that only reads a file: it may be 
 const Package *app_package(void);
 List package_list(void);                  /* of Package: the app's own first */
 const Package *package_of(const char *file); /* the one a file is in: the app, for what is in no other */
-bool in_package(const char *file);        /* a file of a package other than the app's */
+bool in_package(const char *file);          /* a file of a package other than the app's */
+const Package *home_package(const Source *source); /* the same two for a file that is read: the disk is asked once */
+bool in_library(const Source *source);
 void new_package(const char *folder, const char *app);
 void add_package(const char *folder, const char *what, const char *alias);
 void remove_package(const char *folder, const char *path);

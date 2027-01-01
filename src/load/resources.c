@@ -16,13 +16,6 @@ bool uses(const Source *file, const Source *home) { return file == home || (file
 bool reaches(const Entry *entry, const Line *line) {
     return !line || uses(line->source, entry->home) || (line->also && uses(line->also, entry->home));
 }
-static const Package *package_at(const Source *source) {
-    if (!source->package) {
-        changes(&source->package, sizeof source->package);
-        ((Source *)source)->package = package_of(source->path);
-    }
-    return source->package;
-}
 static bool is_in(const Line *line, const Word *word) {
     const Word *in = line->within;
     while (in && in != word) in = in->within;
@@ -32,7 +25,7 @@ bool sees(const Line *line, const Word *word) {
     const Source *here = line->source, *home = word->line->source, *also = line->words_of;
     if (word->within) return is_in(line, word->within); /* only what is in the same word says it */
     if (here == home) return true;
-    if (word->own && package_at(here) != package_at(home) && (!also || package_at(also) != package_at(home)))
+    if (word->own && home_package(here) != home_package(home) && (!also || home_package(also) != home_package(home)))
         return false; /* a step of its package's words, which other packages do not see */
     return line->sees_all || (also && uses(also, home)) || uses(here, home);
 }

@@ -8,8 +8,9 @@ endif
 endif
 CC ?= gcc
 CFLAGS ?= -std=gnu17 -O2 -Wall -Wextra -Werror
-OBJECTS = main memory source $(LOAD:%=load/%) views get system home hooks comptime kinds follows proofs cuts emit commands
+OBJECTS = main memory source $(LOAD:%=load/%) views get system home hooks comptime kinds follows proofs cuts $(WRITE:%=write/%) commands
 LOAD = load texts files resources entries facts slots told phrases places parts word languages self
+WRITE = write functions lines calls in_place tries machines values names steps shared
 SOURCES = $(OBJECTS:%=src/%.c) src/plain.c
 
 # what `def-phrase --version` says: the tag it was built from, or the commit; `-dirty` with changes not committed

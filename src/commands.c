@@ -75,7 +75,7 @@ static void sentences_told(Text *out, int depth, const char *name, const List *s
             const Telling telling = {statement->line, tokens_of(statement->line, statement->line->text), said};
             is_table(out, depth + 1, "");
             is_number(out, depth + 2, "line", statement->line->number), is_text(out, depth + 2, "text", statement->line->text);
-            if (statement->line->source && in_package(statement->line->source->path)) is_text(out, depth + 2, "path", statement->line->source->path);
+            if (statement->line->source && in_library(statement->line->source)) is_text(out, depth + 2, "path", statement->line->source->path);
             is_truth(out, depth + 2, "asks", statement->question);
             said_told(out, depth + 2, "says", statement->node, &telling);
             sentences_told(out, depth + 2, "sentences", &statement->block, &statement->node->block, said);
@@ -131,7 +131,7 @@ static List own_files(Source *top) {
     push(&files, top);
     for (size_t i = 0; i < files.length; i++)
         each(Source, used, &((const Source *)files.at[i])->uses) {
-            bool known = in_package(used->path);
+            bool known = in_library(used);
             each(Source, file, &files) known |= file == used;
             if (!known) push(&files, used);
         }

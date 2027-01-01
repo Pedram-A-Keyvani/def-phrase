@@ -1,6 +1,6 @@
 /* The C of a word that is written where it is used, cut where the compiler has something to put in it: a place, `where`, or
  * a verb such as GIVE(PLACE). It is cut once, when the word is loaded, and what the C does with the name it sets and with
- * the list it fills is told by the cuts. Writing the C (emit.c) goes through them, and never reads the text again. */
+ * the list it fills is told by the cuts. Writing the C (write/in_place.c) goes through them, and never reads the text again. */
 #include "inside.h"
 #include <ctype.h>
 #include <string.h>

@@ -31,7 +31,7 @@ libraries from adding one.
 
 ## C as a story
 
-Someone who opens a file should follow it without reading the others. [`src/load/`](src/load/load.c) is written so; the older files follow as they
+Someone who opens a file should follow it without reading the others. [`src/load/`](src/load/load.c) and [`src/write/`](src/write/write.c) are written so; the older files follow as they
 are changed.
 
 1. **The file opens with what it is about,** an example where there is one. Its parts come in the order they build on each other, and the
