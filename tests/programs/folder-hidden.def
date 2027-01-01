@@ -1,0 +1,9 @@
+A folder of libraries has a hidden file, which is none of them
+==============================================================
+
+say 1
+
+resources
+    tiny/language
+    tiny/words
+    drawer

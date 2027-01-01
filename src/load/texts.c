@@ -58,9 +58,9 @@ const char *last_name(const char *path) {
     const char *slash = strrchr(path, '/');
     return slash ? slash + 1 : path;
 }
-bool is_def_file(const char *name) {
+bool is_def_file(const char *name) { /* not a hidden one: another compiler may be trying something there (source/lacking.c) */
     size_t length = strlen(name);
-    return length > strlen(".def") && same(name + length - strlen(".def"), ".def");
+    return *name != '.' && length > strlen(".def") && same(name + length - strlen(".def"), ".def");
 }
 
 /* ---- records: a backslash, a tab and a line break are \\, \t and \n in them */

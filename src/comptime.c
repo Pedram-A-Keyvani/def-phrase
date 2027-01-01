@@ -42,7 +42,7 @@ static const char *run_lines(void *given) {
     for (size_t i = 0; i < program->words.length; i++) {
         Word *word = program->words.at[i];
         changes(word, sizeof *word); /* and what else is worked out of it for these lines */
-        word->body = NULL, word->proving = NULL, word->promises = word->needed = (List){0};
+        word->body = NULL, word->proving = NULL, word->promises = word->needed = word->choices = (List){0}, word->choices_known = false;
     }
     const char *c = translate(program);
     /* the words these lines use, for `def-phrase check` */

@@ -35,7 +35,7 @@ void remember(void *at, size_t size);
 bool trying(void);             /* something is being tried: an error only ends that */
 _Noreturn void give_up(void);  /* ends it */
 
-/* source.c */
+/* source/ */
 typedef struct Line Line;
 struct Line {
     const char *file, *text; /* the text without its indentation */
@@ -81,7 +81,6 @@ typedef enum { WORD, NUMBER, STRING, MARK, SIGN } Kind; /* SIGN: what a def writ
 typedef struct { Kind kind; const char *text; int at, length; } Token; /* at: where it starts in the line */
 typedef struct { Token *at; int length; } Tokens;
 _Noreturn void fail(const Line *line, const char *format, ...) __attribute__((format(printf, 2, 3)));
-void report_problems(bool on, bool json); /* `def-phrase problems`: errors as records for a tool, or as JSON */
 const char *noted(void); /* what `note` set, or NULL */
 void note(const char *text); /* what `fail` says after the line, once: help for fixing it */
 void rewrite(const Line *line, const char *text); /* a line as written another way: what fixes the error `fail` says next */
@@ -414,8 +413,8 @@ unsigned long long hash_of(const char *text, unsigned long long hash); /* hooks.
 unsigned long long hooks_hash(unsigned long long hash); /* hooks.c: of the hooks this run asked for so far */
 const char *cache_folder(void);
 char *contents(const char *path);
-List comment_over(const char *path, int number); /* source.c: the lines of the comment over a line of a file */
-bool comment_under(const char *path, int number); /* source.c: whether a comment is indented under a line of a file */
+List comment_over(const char *path, int number); /* source/raw.c: the lines of the comment over a line of a file */
+bool comment_under(const char *path, int number); /* source/raw.c: whether a comment is indented under a line of a file */
 bool is_title(const char *text); /* a word with a capital, and a colon: `Proofs:`, which a library declares (a statement with `LINE["title of"]`) */
 const char *literal_flag(const Program *program, const Line *line, const char *name);
 const List *titled(const Word *word, const char *of); /* of Line: what is under that title of the word, or NULL */
@@ -425,5 +424,5 @@ Version *version_added(Word *word, Line *line);
 const char *kind_named(const char *name);
 const char *title_of(const Program *program); /* the title over what always holds of a word: `Proofs:` */
 bool comment_after(const char *path, int number); /* and whether one comes right after it */
-const char *more_uses(const char *file, int number, const char *said); /* source.c: the other resources a file needs */ /* hooks.c: a file's text, "" when it cannot be read */
+const char *more_uses(const char *file, int number, const char *said); /* source/lacking.c: the other resources a file needs */ /* hooks.c: a file's text, "" when it cannot be read */
 #endif

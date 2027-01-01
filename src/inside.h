@@ -67,7 +67,9 @@ typedef struct { const char *hash; int number; HookFunction function; } BuiltIn;
 extern const char *const built_home; /* the kernel's folder, for a compiler that is not in it */
 void done_by_latest(int *count, char ***arguments);
 const char *this_compiler(void); /* what starts it */
-/* source.c */
+/* source/ */
+typedef enum { A_PERSON, A_TOOL, A_TOOL_OF_JSON } Told_to;
+void tell_problems_to(Told_to who); /* `def-phrase problems`: what is wrong, as a record */
 char *next_line(const char **at);
 /* home.c: the files the compiler carries inside it */
 typedef struct { const char *name; const unsigned char *at; size_t length; } Packed;

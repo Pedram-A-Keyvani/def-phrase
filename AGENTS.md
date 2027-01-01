@@ -22,6 +22,7 @@ do without it. Change the kernel only when nothing there can, and then so that t
 | [KERNEL.md](KERNEL.md) | what the kernel knows: entries, hooks, facts, and what stays as it is |
 | [WORKING.md](WORKING.md) | how a program becomes an app, the guidelines, the tests |
 | [PACKAGES.md](PACKAGES.md) | `package.txt`, chapters and versions |
+| [`src/source/`](src/source/source.c) | files as lines, lines as tokens, and how what is wrong is told. Its `source.c` says what each file does |
 | [`src/load/`](src/load/load.c) | reading files: `resources`, entries, hooks, words. Its `load.c` says what each file tells, and `facts.c` has a row for each fact |
 | [`src/kinds/`](src/kinds/kinds.c) | kinds: what can be where. Its `kinds.c` says what each file works out |
 | [`src/proofs/`](src/proofs/proofs.c) | proofs: what always holds. Its `proofs.c` says what each file does |

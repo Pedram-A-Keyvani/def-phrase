@@ -163,7 +163,7 @@ int main(int count, char **arguments) {
         bool given = count >= 3 && !stat(arguments[count - 1], &at);
         const char *app = given ? slashed(arguments[count - 1]) : ".", *path = app;
         reading_only = bodies_to_write = true;
-        report_problems(false, false);
+        tell_problems_to(A_PERSON);
         if (!given || S_ISDIR(at.st_mode)) {
             const char *start = start_of(app);
             if (!start) fail(NULL, "%s/package.txt has no `start FILE` line: add one, or say which file to use", app);
@@ -200,7 +200,7 @@ int main(int count, char **arguments) {
     const char *command = arguments[1];
     static const char *const READING[] = {"problems", "words"};
     for (size_t i = 0; i < sizeof READING / sizeof *READING; i++) reading_only |= !strcmp(command, READING[i]);
-    report_problems(!strcmp(command, "problems"), json);
+    tell_problems_to(strcmp(command, "problems") ? A_PERSON : json ? A_TOOL_OF_JSON : A_TOOL);
     if (package && strcmp(command, "new") && strcmp(command, "add") && strcmp(command, "remove") && strcmp(command, "install") && strcmp(command, "list")) {
         const char *start = start_of(app);
         if (!start) fail(NULL, "%s/package.txt has no `start FILE` line: add one, or say which file to use", app);

@@ -179,14 +179,10 @@ static void add_number(Text *text, unsigned long long n, bool below) {
 /* `%s`, `%.*s`, `%c`, `%d` and `%zu`, which are nearly all that is asked for, without the C library's reading of the format; false, with
  * nothing added, when there is another in it */
 static bool added_at_once(Text *text, const char *format, va_list rest) {
-    for (const char *f = format; (f = strchr(f, '%')); f++) {
-        f++;
-        if (*f == 'z' && f[1] == 'u') f++;
-        else if (*f == '.' && f[1] == '*' && f[2] == 's') f += 2;
-        else if (*f != 's' && *f != 'd' && *f != 'c' && *f != '%') return false;
-    }
+    const size_t before = text->length;
     for (const char *f = format, *next; *f; f = next) {
-        size_t as_it_is = strcspn(f, "%");
+        size_t as_it_is = 0;
+        while (f[as_it_is] && f[as_it_is] != '%') as_it_is++;
         if (as_it_is) add_letters(text, f, as_it_is);
         next = f + as_it_is;
         if (!*next) break;
@@ -195,15 +191,19 @@ static bool added_at_once(Text *text, const char *format, va_list rest) {
         case 's': { const char *said = va_arg(rest, const char *); if (!said) said = "(null)"; add_letters(text, said, strlen(said)); break; }
         case 'c': { const char letter = (char)va_arg(rest, int); add_letters(text, &letter, 1); break; }
         case 'd': { const int n = va_arg(rest, int); add_number(text, n < 0 ? -(unsigned long long)n : (unsigned long long)n, n < 0); break; }
-        case 'z': next++, add_number(text, va_arg(rest, size_t), false); break;
+        case 'z':
+            if (*next != 'u') return text->length = before, false;
+            next++, add_number(text, va_arg(rest, size_t), false); break;
         case '.': { /* no more letters than it is said, and none after its end */
+            if (next[0] != '*' || next[1] != 's') return text->length = before, false;
             next += 2;
             const int most = va_arg(rest, int);
             const char *said = va_arg(rest, const char *);
             add_letters(text, said, most < 0 ? strlen(said) : strnlen(said, most));
             break;
         }
-        default: add_letters(text, "%", 1);
+        case '%': add_letters(text, "%", 1); break;
+        default: text->length = before; return false;
         }
     }
     room_for(text, 0), text->at[text->length] = 0;
