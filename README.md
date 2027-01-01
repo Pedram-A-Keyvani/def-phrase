@@ -7,13 +7,13 @@ happens then. Sentences that belong together make a paragraph.
 Sharing a pizza, told as it happens.
 ====================================
 
-The slices each of PEOPLE gets of SLICES.
------------------------------------------
+The whole slices each of PEOPLE gets of SLICES.
+-----------------------------------------------
 def the share of SLICES for PEOPLE
     Give up because "nobody came" when PEOPLE = 0.
-    SLICES ÷ PEOPLE.
+    ⌊SLICES ÷ PEOPLE⌋.
 
-For each guests in [4, 0]:
+For each guests in [4, 3, 0]:
     Slices is the share of 8 for guests. It did not work?
         Say "I ate alone, because " the reason. Slices is 8.
     Say "Slices for each: " slices.
@@ -29,7 +29,8 @@ resources
     lib/formulas
 ```
 
-It says `Slices for each: 2`, then `I ate alone, because nobody came`, then `Slices for each: 8`.
+It says `Slices for each: 2` for four people, and for three too: `⌊ ⌋` keeps whole slices, and two are left in the box. Then it says
+`I ate alone, because nobody came`, and `Slices for each: 8`.
 
 **A word can prove what it says,** for every value, before the program runs:
 
@@ -37,7 +38,7 @@ It says `Slices for each: 2`, then `I ate alone, because nobody came`, then `Sli
 def the share of SLICES for PEOPLE
         SLICES is at least 0.
         PEOPLE is at least 1.
-    SLICES ÷ PEOPLE.
+    ⌊SLICES ÷ PEOPLE⌋.
     Proofs:
     The result is at least 0.
 ```
