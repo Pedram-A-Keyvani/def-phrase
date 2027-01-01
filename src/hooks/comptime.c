@@ -1,9 +1,9 @@
 /* Running def-phrase while compiling. The lines are built into a program by the same compiler,
  * run, and what they say comes back; there is no second implementation of the language.
  * `self` is an ordinary table there: the library's lines fill it first and give it back last.
- * The work is done apart (memory.c), so nothing the compiler holds is touched, and what a program
+ * The work is done apart (system/memory.c), so nothing the compiler holds is touched, and what a program
  * said is kept under a name made from its C, but when it reaches outside itself (`WORD["outside"]`). */
-#include "inside.h"
+#include "../inside.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

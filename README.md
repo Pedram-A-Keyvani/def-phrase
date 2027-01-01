@@ -47,7 +47,7 @@ Whoever uses it shows first that there is at least one person. An app is made on
 [how](https://github.com/Pedram-A-Keyvani/def-phrase-sample/blob/main/GUIDE.md#8-prove-a-word).
 
 This is the compiler. It has no words of its own: they all come from libraries, `def` too. It turns a program
-into C, and then into one fast app.
+into C, and then into one fast app. **Its code starts in [src/main.c](src/main.c),** which says which file does each step.
 
 ## Read in this order
 

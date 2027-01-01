@@ -1,7 +1,7 @@
 /* Everything the compiler keeps is in one place: large blocks, given out from the start of each to its
  * end. So it can go back to what it knew at some moment, which is how something is tried (`tried`):
  * work that may fail is done in the compiler itself, and then nothing of it is left. */
-#include "inside.h"
+#include "../inside.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>

@@ -11,7 +11,7 @@ Step 2 is what makes the app fast, and it is the same for every language.
 
 | Folder | Holds |
 |---|---|
-| `src/` | the kernel: lines, `resources`, entries and hooks, the tree, kinds, proofs, C |
+| `src/` | the kernel. **It starts in [`src/main.c`](src/main.c)**, which says which folder does each step |
 | `runtime/` | what every app carries: values, memory, errors |
 | `tests/` | the tests, and the small language they are told in |
 
@@ -32,7 +32,7 @@ libraries from adding one.
 ## C as a story
 
 Someone who opens a file should follow it without reading the others. All of `src/` is written so, a folder for each part with a file of its own
-name that tells how it goes, as [`src/load/load.c`](src/load/load.c) does; only the files beside those folders are older, and follow as they are changed.
+name that tells how it goes, as [`src/load/load.c`](src/load/load.c) does; only `src/hooks/`, `src/system/` and `src/write/cuts.c` are older, and follow as they are changed.
 
 1. **The file opens with what it is about,** an example where there is one. Its parts come in the order they build on each other, and the
    function that tells the whole comes last in each.

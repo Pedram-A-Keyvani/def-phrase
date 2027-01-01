@@ -1,7 +1,7 @@
 /* The files the compiler works with (the runtime, what the C of hooks includes, its own objects,
  * KERNEL.md) are inside it (`packed`, which make writes: pack.c). They are put in the cache folder
  * when they are first needed, in `home-HASH/`, a folder of this compiler alone. */
-#include "inside.h"
+#include "../inside.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

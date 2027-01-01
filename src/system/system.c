@@ -1,5 +1,10 @@
-/* What the compiler asks of the system, in one place, and with standard C where it can be. */
-#include "inside.h"
+/* What the compiler stands on.
+ *
+ *     what it asks of the system, with standard C where it can be     here
+ *     what it keeps, and how a try is taken back                      memory.c
+ *     the files it carries inside it, and the cache folder            home.c, written in by pack.c
+ */
+#include "../inside.h"
 #include <dirent.h>
 #include <errno.h>
 #include <stdio.h>

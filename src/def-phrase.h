@@ -14,7 +14,7 @@
 #define mark_back(back) setjmp(back)
 #endif
 
-/* memory.c */
+/* system/memory.c */
 void *take(size_t size); /* zeroed */
 typedef struct { void **at; size_t length, room; } List;
 void push(List *list, void *item);
@@ -114,7 +114,7 @@ typedef struct { const char *given[8]; const char *gives; List among; Line *line
                  unsigned accepts[8]; /* the kinds each place takes, as `given` says them */
                  unsigned back; /* the kinds it gives, as `gives` says them; 0 until they are read */
                  List cuts; /* of Cut: its C, when it is written where the word is used */ } Version;
-/* A part of such C: as it is, or what the compiler puts there. cuts.c has the verbs, and says what each does. */
+/* A part of such C: as it is, or what the compiler puts there. write/cuts.c has the verbs, and says what each does. */
 typedef enum { AS_IT_IS, A_SITE, A_PLACE, GIVES, ADDS, TRIES, ENDS, SETS_NAME, IS_SET } CutKind;
 typedef struct { CutKind kind; int place; /* or -1 */ const char *text; /* the C as it is; for SET, the value */ int from; /* SET(NAME, PLACE): that place, or -1 */ } Cut;
 typedef struct { const char *name, *value; const Line *line; /* where a hook says it */ } FactKept;
@@ -250,7 +250,7 @@ bool beside(const Tokens *pattern, int t); /* whether token T of a phrase stands
 const char *phrase_text(const Word *word, size_t k); /* the k-th phrase of a word, as written */
 
 /* hooks: C that an entry (`language`, `statement`) of a library runs while
- * the library is read. The libraries' C is made part of the compiler, once (hooks.c); it sees the kernel
+ * the library is read. The libraries' C is made part of the compiler, once (hooks/hooks.c); it sees the kernel
  * through this header, and the kernel's functions above. */
 typedef struct Hook {
     Program *program;
@@ -272,14 +272,14 @@ typedef struct Hook {
 typedef void (*HookFunction)(Hook *);
 /* a copy of `line` with NAME written as VALUE, without its first `skip` lines below */
 Line *hook_substitute(const Line *line, size_t skip, const char *name, const char *value);
-const char *kernel_home(void);          /* home.c: the folder with src/, runtime/ and KERNEL.md */
+const char *kernel_home(void);          /* system/home.c: the folder with src/, runtime/ and KERNEL.md */
 bool is_slot(const char *text, int *number);
 /* where the text reaches into the kernel, `NAME[`, for the name its file uses; or NULL */
 const char *reaching(const char *text, const char *name);
 const char *shown_text(const Line *line);     /* the line's text for a person: as the file has it */
 bool sees(const Line *line, const Word *word); /* whether the word reads the line */
 
-/* views.c: `self` as a file has it, over `under`'s (the file of a word the lines come from) */
+/* hooks/views.c: `self` as a file has it, over `under`'s (the file of a word the lines come from) */
 typedef enum { FACT_HAS_ITS_NAME, FACTS } Fact;
 typedef struct { Word *word; Fact fact; int value; } Change;
 Word as_seen(const Source *source, const Word *word, const char **clash);
@@ -372,7 +372,7 @@ bool worked_out(const char *sign, double a, double b, double *out); /* what a si
 /* write/ */
 char *translate(Program *program);
 
-/* comptime.c: def-phrase that runs while compiling */
+/* hooks/comptime.c: def-phrase that runs while compiling */
 Line *line_of(const Line *where, const char *text);
 /* what `lines` say, run with `self` made of the records of `state`; `program->told` is set */
 const char *compile_time(Program *program, const Line *where, List lines, const char *state);
@@ -409,8 +409,8 @@ const char *use_name(const char *from, const char *path); /* load/files.c: what 
 bool build_c(const char *c, const char *out, const char *flags); /* making/making.c */
 const char *kept_program(const char *kind, size_t most, const char *c, const char *flags, const Line *where, const char *wrong); /* making/keeping.c */
 #define HASH 14695981039346656037ull
-unsigned long long hash_of(const char *text, unsigned long long hash); /* hooks.c */
-unsigned long long hooks_hash(unsigned long long hash); /* hooks.c: of the hooks this run asked for so far */
+unsigned long long hash_of(const char *text, unsigned long long hash); /* hooks/hooks.c */
+unsigned long long hooks_hash(unsigned long long hash); /* hooks/hooks.c: of the hooks this run asked for so far */
 const char *cache_folder(void);
 char *contents(const char *path);
 List comment_over(const char *path, int number); /* source/raw.c: the lines of the comment over a line of a file */
@@ -424,5 +424,5 @@ Version *version_added(Word *word, Line *line);
 const char *kind_named(const char *name);
 const char *title_of(const Program *program); /* the title over what always holds of a word: `Proofs:` */
 bool comment_after(const char *path, int number); /* and whether one comes right after it */
-const char *more_uses(const char *file, int number, const char *said); /* source/lacking.c: the other resources a file needs */ /* hooks.c: a file's text, "" when it cannot be read */
+const char *more_uses(const char *file, int number, const char *said); /* source/lacking.c: the other resources a file needs */ /* hooks/hooks.c: a file's text, "" when it cannot be read */
 #endif

@@ -1,11 +1,18 @@
-/* The C of a library's hooks is part of the compiler: a compiler is made of this one's objects and
+/* Hooks: what a library has the compiler do.
+ *
+ *     one told in C is made part of the compiler             here
+ *     one told in def-phrase is run as a program is          comptime.c
+ *     `self`, which both see                                 views.c
+ *     a compiler with no hooks in it yet                     plain.c
+ *
+ * The C of a library's hooks is part of the compiler: a compiler is made of this one's objects and
  * the hooks', and does the work in the place of this one. It is kept, so that is done once for hooks
  * that have not changed. Nothing is loaded into a compiler that runs, which each system does its own way.
  *
  * In the cache folder, `hooks-ID/` is for this compiler: HASH.o, the hooks of one file, under a name made
  * from their C; `compiler-HASH`, a compiler with some of them; and `latest`, which says the last one
  * made, the one before it, and what hooks the last one has, a line for each: HASH and its numbers. */
-#include "inside.h"
+#include "../inside.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

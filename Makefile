@@ -8,7 +8,8 @@ endif
 endif
 CC ?= gcc
 CFLAGS ?= -std=gnu17 -O2 -Wall -Wextra -Werror
-OBJECTS = main memory $(SOURCE:%=source/%) $(LOAD:%=load/%) views $(PACKAGES:%=packages/%) system home hooks comptime $(KINDS:%=kinds/%) $(FOLLOWS:%=follows/%) $(PROOFS:%=proofs/%) cuts $(WRITE:%=write/%) $(MAKING:%=making/%) $(COMMANDS:%=commands/%)
+# `src/main.c` is where the compiler starts; each part of it is a folder
+OBJECTS = main $(COMMANDS:%=commands/%) $(SOURCE:%=source/%) $(LOAD:%=load/%) $(HOOKS:%=hooks/%) $(KINDS:%=kinds/%) $(FOLLOWS:%=follows/%) $(PROOFS:%=proofs/%) $(WRITE:%=write/%) $(MAKING:%=making/%) $(PACKAGES:%=packages/%) $(SYSTEM:%=system/%)
 LOAD = load texts files resources entries facts slots told phrases places parts word languages self
 PACKAGES = packages addresses manifest edits books kept uses choose built
 SOURCE = source raw tokens signs fails record pieces lacking
@@ -17,30 +18,32 @@ PROOFS = proofs questions ways running gives needed loops unproven proven
 KINDS = kinds versions bodies instances answers lost endless walks report
 MAKING = making compiler keeping
 COMMANDS = commands asked of_language told_command told_program sentences vocabulary
-WRITE = write functions lines calls in_place tries machines values names steps shared
-SOURCES = $(OBJECTS:%=src/%.c) src/plain.c
+HOOKS = hooks comptime views
+SYSTEM = system memory home
+WRITE = write cuts functions lines calls in_place tries machines values names steps shared
+SOURCES = $(OBJECTS:%=src/%.c) src/hooks/plain.c
 
 # what `def-phrase --version` says: the tag it was built from, or the commit; `-dirty` with changes not committed
 VERSION := $(shell git -C $(CURDIR) describe --tags --always --dirty 2>/dev/null || echo unknown)
-# what the compiler carries inside it, so that it works wherever it is put (src/home.c): what the C of apps and
-# hooks is compiled with, and its own objects, for a compiler with the hooks of libraries (src/hooks.c)
+# what the compiler carries inside it, so that it works wherever it is put (src/system/home.c): what the C of apps and
+# hooks is compiled with, and its own objects, for a compiler with the hooks of libraries (src/hooks/hooks.c)
 HEADERS = $(wildcard src/*.h src/*/*.h)
 MADE = $(patsubst %,build/%.o,$(notdir $(OBJECTS)))
 CARRIED = runtime/dl.c runtime/dl.h src/def-phrase.h src/inside.h KERNEL.md
 # a compiler that is used where it is built carries its own objects. One made to be used elsewhere (`make package`) carries
 # its sources, and compiles them there once, at its first use: objects are for one system's C library, sources for all
 ifdef PACKAGE
-OWN = $(SOURCES:src/plain.c=) $(HEADERS)
+OWN = $(SOURCES:src/hooks/plain.c=) $(HEADERS)
 else
 OWN = $(MADE)
 endif
 # tells what one compiler keeps from what another does
 BUILD = $(shell { cat $(SOURCES) $(HEADERS) $(CARRIED) .version; echo '$(CC) $(CFLAGS) $(PACKAGE) $(BESIDE)'; } | cksum)
 
-def-phrase: $(SOURCES) $(HEADERS) src/pack.c $(CARRIED) .version
+def-phrase: $(SOURCES) $(HEADERS) src/system/pack.c $(CARRIED) .version
 	mkdir -p build
 	cd build && $(CC) $(CFLAGS) -DDEF_PHRASE_VERSION='"$(VERSION)"' -DOBJECTS='"$(OBJECTS)"' -DBUILD='"$(BUILD)"' $(if $(BESIDE),-DBESIDE='"$(BESIDE)"') -c $(SOURCES:%=../%)
-	$(CC) $(CFLAGS) src/pack.c -o build/pack
+	$(CC) $(CFLAGS) src/system/pack.c -o build/pack
 	build/pack $(foreach file,$(sort $(CARRIED) $(OWN)),$(file)=$(file)) > build/carried.c
 	$(CC) $(LDFLAGS) $(MADE) build/plain.o build/carried.c -o $@
 

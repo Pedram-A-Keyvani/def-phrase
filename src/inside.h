@@ -40,7 +40,7 @@ char *report_proofs(Program *program, size_t *left);
 /* kinds/versions.c */
 void kinds_known(Word *word); /* what each version of a word in C takes, once they are read */
 
-/* cuts.c: the C of machines, as the compiler fills it in */
+/* write/cuts.c: the C of machines, as the compiler fills it in */
 void cut_apart(Word *word);
 bool has_name(const char *code, const char *name); /* NAME is in CODE, as a whole word */
 void as_written(Text *out, const List *lines);     /* lines of C, as they are in the file */
@@ -56,11 +56,11 @@ void wrap_first(List *out, const Line *where, const Source *home), wrap_last(Lis
 const char *escaped(const char *text);         /* as a record has it */
 const char *lines_text(const List *lines);     /* as written, indented as they are under the first */
 
-/* memory.c */
+/* system/memory.c */
 /* What WORK gives, with nothing of what it did left, as `tried`, but an error there is an error: said, and the end of it all. */
 const char *apart(const char *(*work)(void *), void *given);
 void source_remembers(void), kinds_remember(void), packages_remember(void), hooks_remember(void);
-/* hooks.c: the C of hooks, in the compiler itself */
+/* hooks/hooks.c: the C of hooks, in the compiler itself */
 const char *hooks_of(const char *source, const char *folder, const char *numbers);
 HookFunction hook_function(const char *hooks, int number);
 typedef struct { const char *hash; int number; HookFunction function; } BuiltIn;
@@ -71,11 +71,11 @@ const char *this_compiler(void); /* what starts it */
 typedef enum { A_PERSON, A_TOOL, A_TOOL_OF_JSON } Told_to;
 void tell_problems_to(Told_to who); /* `def-phrase problems`: what is wrong, as a record */
 char *next_line(const char **at);
-/* home.c: the files the compiler carries inside it */
+/* system/home.c: the files the compiler carries inside it */
 typedef struct { const char *name; const unsigned char *at; size_t length; } Packed;
-extern const Packed packed[]; /* make writes it, with pack.c */
+extern const Packed packed[]; /* make writes it, with system/pack.c */
 const char *home_name(void);
-/* system.c: all that is asked of the system */
+/* system/system.c: all that is asked of the system */
 void system_ready(void);
 const char *slashed(const char *path);
 bool from_the_top(const char *path);
