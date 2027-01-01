@@ -99,7 +99,7 @@ bool said_by_sign(const List *lines, const char *name);
 /* whether the token is written with no letter of English: `+`, `²`, `×` */
 static inline bool is_symbol(Token token) { return token.kind == MARK || token.kind == SIGN || (token.kind == WORD && (unsigned char)token.text[0] >= 0x80); }
 
-/* words.c */
+/* load/: words, and all that files say of them */
 struct Hook; /* below: what a library's hook is given */
 struct Node;
 typedef enum { TREE, CCODE } Does; /* a word of lines, or of C */
@@ -378,7 +378,6 @@ char *translate(Program *program);
 
 /* comptime.c: def-phrase that runs while compiling */
 Line *line_of(const Line *where, const char *text);
-void wrap(List *out, const Line *where, const Source *home, bool first); /* words.c: the lines that start, or end, what runs while compiling */
 /* what `lines` say, run with `self` made of the records of `state`; `program->told` is set */
 const char *compile_time(Program *program, const Line *where, List lines, const char *state);
 /* get.c: packages, fetched from git repositories: a chapter of a book, or a whole repository */
@@ -395,7 +394,7 @@ const char *why_not_there(const Package *where, const char *name);    /* why a b
 const char *after_name(const char *name, const char *prefix);         /* `random` of `lib/random` after `lib`; NULL when it does not start so */
 const char *package_cache(void);
 void use_packages(const char *folder); /* reads package.txt and package.sum; fetches nothing */
-extern bool bodies_to_write; /* words.c: a language's command reads the program: a word with only a comment under it is left out */
+extern bool bodies_to_write; /* load/word.c: a language's command reads the program: a word with only a comment under it is left out */
 extern bool reading_only; /* get.c: a command that only reads a file: it may be in a package with no package.txt */
 const Package *app_package(void);
 List package_list(void);                  /* of Package: the app's own first */
@@ -406,9 +405,9 @@ void add_package(const char *folder, const char *what, const char *alias);
 void remove_package(const char *folder, const char *path);
 void install_packages(const char *folder);
 void list_packages(const char *folder);
-const char *app_folder(const char *file); /* words.c: where an app's package.txt is: its folder, or the nearest above with a package.txt */
+const char *app_folder(const char *file); /* load/files.c: where an app's package.txt is: its folder, or the nearest above with a package.txt */
 const char *start_of(const char *folder); /* get.c: the file a package starts in, from its `start` line, or NULL */
-const char *use_name(const char *from, const char *path); /* words.c: what a file at `from` writes to use the file `path` */
+const char *use_name(const char *from, const char *path); /* load/files.c: what a file at `from` writes to use the file `path` */
 bool build_c(const char *c, const char *out, const char *flags); /* main.c */
 const char *kept_program(const char *kind, size_t most, const char *c, const char *flags, const Line *where, const char *wrong); /* main.c */
 #define HASH 14695981039346656037ull

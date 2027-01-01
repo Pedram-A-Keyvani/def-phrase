@@ -125,7 +125,7 @@ static const char *used_here(Program *program, char *got) {
 
 const char *compile_time(Program *program, const Line *where, List lines, const char *state) {
     List all = {0};
-    wrap(&all, where, ((Line *)lines.at[0])->source, true);
+    wrap_first(&all, where, ((Line *)lines.at[0])->source);
     for (size_t i = 0; i < lines.length; i++) push(&all, lines.at[i]);
     size_t length;
     const char *answer = answer_of(&all, state);

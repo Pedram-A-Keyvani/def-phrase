@@ -22,7 +22,7 @@ do without it. Change the kernel only when nothing there can, and then so that t
 | [KERNEL.md](KERNEL.md) | what the kernel knows: entries, hooks, facts, and what stays as it is |
 | [WORKING.md](WORKING.md) | how a program becomes an app, the guidelines, the tests |
 | [PACKAGES.md](PACKAGES.md) | `package.txt`, chapters and versions |
-| `src/words.c` | `resources`, entries, hooks, facts: `word_facts` has a row for each |
+| [`src/load/`](src/load/load.c) | reading files: `resources`, entries, hooks, words. Its `load.c` says what each file tells, and `facts.c` has a row for each fact |
 | `src/kinds.c`, `follows.c`, `proofs.c` | kinds, what follows from what, proofs |
 | `src/cuts.c`, `emit.c` | the C of machines, cut where the compiler fills it in; the C it writes |
 | `src/commands.c` | a command told in def-phrase: the program as a table, and the app that is kept |
@@ -37,6 +37,7 @@ do without it. Change the kernel only when nothing there can, and then so that t
 3. An app never gets slower. Compare the C (`def-phrase c`) and the instructions before and after.
 4. What KERNEL.md says [stays as it is](KERNEL.md#what-stays-as-it-is) stays.
 5. Nothing is hidden: what cannot be done is an error that says how to write it.
+6. C is written [as a story](WORKING.md#c-as-a-story).
 
 ## Check
 

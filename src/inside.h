@@ -50,8 +50,9 @@ typedef struct { const char *name, *file; Line *line; /* what it does is under i
 const char *temporary_folder(void); /* main.c */
 int run_command(const Command *command, Program *program, const char *const *asked);
 void use_other_packages(const char *folder); /* get.c */
-/* words.c */
+/* load/ */
 Program *load_command(const Command *command); /* its lines as an app, that sees what its file sees */
+void wrap_first(List *out, const Line *where, const Source *home), wrap_last(List *out, const Line *where, const Source *home); /* the lines that start, and end, what runs while compiling */
 const char *escaped(const char *text);         /* as a record has it */
 const char *lines_text(const List *lines);     /* as written, indented as they are under the first */
 

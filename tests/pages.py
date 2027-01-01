@@ -14,13 +14,13 @@ wrong = []
 
 
 def kernel_page():
-    """Whether the page and src/words.c have the same words and facts."""
+    """Whether the page and the compiler have the same words, of src/load/entries.c, and facts, of src/load/facts.c."""
     page = (ROOT / 'KERNEL.md').read_text(encoding='utf-8')
-    source = (ROOT / 'src/words.c').read_text(encoding='utf-8')
+    source = ''.join((ROOT / 'src/load' / name).read_text(encoding='utf-8') for name in ('entries.c', 'facts.c'))
 
     def differ(what, said, known):
-        wrong.extend(f'{what} `{name}` is in KERNEL.md, and not in src/words.c' for name in sorted(said - known))
-        wrong.extend(f'{what} `{name}` is in src/words.c, and not in KERNEL.md' for name in sorted(known - said))
+        wrong.extend(f'{what} `{name}` is in KERNEL.md, and not in src/load' for name in sorted(said - known))
+        wrong.extend(f'{what} `{name}` is in src/load, and not in KERNEL.md' for name in sorted(known - said))
 
     words = page.split('\n## The four words\n')[1].split('\n## ')[0]
     declares = re.search(r'kinds\[\] = \{(.*?)\};', source)[1]

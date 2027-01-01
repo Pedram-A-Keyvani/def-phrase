@@ -29,6 +29,20 @@ libraries from adding one.
 5. **Speed comes first.** A change that makes an app slower is not merged. Compile time comes after that.
 6. **What libraries rest on stays:** [the list](KERNEL.md#what-stays-as-it-is).
 
+## C as a story
+
+Someone who opens a file should follow it without reading the others. [`src/load/`](src/load/load.c) is written so; the older files follow as they
+are changed.
+
+1. **The file opens with what it is about,** an example where there is one. Its parts come in the order they build on each other, and the
+   function that tells the whole comes last in each.
+2. **A function tells or does.** It names the steps, or is one small step. Most fit in ten lines, and none needs more than forty.
+3. **One step a line.** An empty line goes between the parts of a story.
+4. **A name says what happens:** `none_open`, `take_name`. A comment says why, or what is not seen from the code.
+5. **Each file owns what it knows.** Its header has the few things others may ask; the rest is `static`.
+6. **No bare `true` or `false` in a call** that does not say what it means: a named choice, `WITH_ITS_PARTS`, or two functions.
+7. **It stays plain C.** No macros that hide what runs, no calls through pointers but for hooks, and nothing slower: measure.
+
 ## Tests
 
 ```console

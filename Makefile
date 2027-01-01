@@ -8,30 +8,33 @@ endif
 endif
 CC ?= gcc
 CFLAGS ?= -std=gnu17 -O2 -Wall -Wextra -Werror
-OBJECTS = main memory source words views get system home hooks comptime kinds follows proofs cuts emit commands
+OBJECTS = main memory source $(LOAD:%=load/%) views get system home hooks comptime kinds follows proofs cuts emit commands
+LOAD = load texts files resources entries facts slots told phrases places parts word languages self
 SOURCES = $(OBJECTS:%=src/%.c) src/plain.c
 
 # what `def-phrase --version` says: the tag it was built from, or the commit; `-dirty` with changes not committed
 VERSION := $(shell git -C $(CURDIR) describe --tags --always --dirty 2>/dev/null || echo unknown)
 # what the compiler carries inside it, so that it works wherever it is put (src/home.c): what the C of apps and
 # hooks is compiled with, and its own objects, for a compiler with the hooks of libraries (src/hooks.c)
+HEADERS = $(wildcard src/*.h src/*/*.h)
+MADE = $(patsubst %,build/%.o,$(notdir $(OBJECTS)))
 CARRIED = runtime/dl.c runtime/dl.h src/def-phrase.h src/inside.h KERNEL.md
 # a compiler that is used where it is built carries its own objects. One made to be used elsewhere (`make package`) carries
 # its sources, and compiles them there once, at its first use: objects are for one system's C library, sources for all
 ifdef PACKAGE
-OWN = $(SOURCES:src/plain.c=) $(wildcard src/*.h)
+OWN = $(SOURCES:src/plain.c=) $(HEADERS)
 else
-OWN = $(OBJECTS:%=build/%.o)
+OWN = $(MADE)
 endif
 # tells what one compiler keeps from what another does
-BUILD = $(shell { cat $(SOURCES) $(CARRIED) .version; echo '$(CC) $(CFLAGS) $(PACKAGE) $(BESIDE)'; } | cksum)
+BUILD = $(shell { cat $(SOURCES) $(HEADERS) $(CARRIED) .version; echo '$(CC) $(CFLAGS) $(PACKAGE) $(BESIDE)'; } | cksum)
 
-def-phrase: $(SOURCES) src/pack.c $(CARRIED) .version
+def-phrase: $(SOURCES) $(HEADERS) src/pack.c $(CARRIED) .version
 	mkdir -p build
 	cd build && $(CC) $(CFLAGS) -DDEF_PHRASE_VERSION='"$(VERSION)"' -DOBJECTS='"$(OBJECTS)"' -DBUILD='"$(BUILD)"' $(if $(BESIDE),-DBESIDE='"$(BESIDE)"') -c $(SOURCES:%=../%)
 	$(CC) $(CFLAGS) src/pack.c -o build/pack
 	build/pack $(foreach file,$(sort $(CARRIED) $(OWN)),$(file)=$(file)) > build/carried.c
-	$(CC) $(LDFLAGS) $(OBJECTS:%=build/%.o) build/plain.o build/carried.c -o $@
+	$(CC) $(LDFLAGS) $(MADE) build/plain.o build/carried.c -o $@
 
 # changes when the version does, so a pull or a new tag builds again
 .version: FORCE

@@ -120,7 +120,7 @@ static List own_objects(void) {
     char *names = copy(OBJECTS, strlen(OBJECTS)), *rest;
     bool said = false;
     for (char *name = strtok_r(names, " ", &rest); name; name = strtok_r(NULL, " ", &rest)) {
-        const char *object = form("%s/build/%s.o", kernel_home(), name);
+        const char *slash = strrchr(name, '/'), *object = form("%s/build/%s.o", kernel_home(), slash ? slash + 1 : name); /* `load/word` is word.o */
         push(&all, (void *)object);
         if (is_there(object)) continue;
         if (!said) fprintf(stderr, "def-phrase: the first use on this computer: a few seconds to get ready\n"), said = true;
