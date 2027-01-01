@@ -1,6 +1,7 @@
 /* Using a word that is a function of C. A word of lines has a function for each of the kinds it is given: a call goes straight to the
  * one for the kinds, or chooses by the tags while the app runs. So does one of a machine with several versions. */
 #include "calls.h"
+#include "../kinds/instances.h"
 #include "names.h"
 #include "steps.h"
 
@@ -18,27 +19,6 @@ bool is_handed(Writer *w, const Instance *instance) {
 }
 
 /* ---- the function for the kinds */
-typedef struct {
-    Word *word;
-    Choices each;  /* what each place can be in each function */
-    int count;     /* how many functions there are to choose from: 1 when one takes anything */
-    bool takes_any;
-} Functions;
-
-static Functions functions_for(Writer *w, Word *word, const Value *values) {
-    Functions all = {.word = word};
-    Kinds given[8];
-    for (int n = 0; n < word->takes; n++) given[n] = values[n].kinds;
-    all.count = choices(w->program, word, given, &all.each);
-    all.takes_any = all.count > MOST;
-    if (all.takes_any) all.count = 1;
-    return all;
-}
-static Instance *function_at(Writer *w, const Functions *all, int c, Kinds *takes) {
-    if (all->takes_any) for (int n = 0; n < all->word->takes; n++) takes[n] = ANY;
-    else choice(&all->each, all->word->takes, c, takes);
-    return instance_for(w->types, all->word, takes);
-}
 /* What is checked, as the app runs, to call the function for kinds ONE of a place. A list of one kind is known by its items, any
  * other one kind by its tag, and the rest of a list by not being of a kind of item that has a function of its own (SPLIT). */
 static const char *test_for(const char *name, Kinds one, Kinds split) {
@@ -59,16 +39,15 @@ static const char *name_under_try(const Writer *w, Instance *to) {
     return "c";
 }
 /* the call of one function, its value in OUT; with several, when the tags are its kinds */
-static void add_call(Writer *w, const Functions *all, int c, const Value *values, Value out, const char *handed) {
-    const Word *word = all->word;
+static void add_call(Writer *w, Word *word, const Functions *all, int c, const Value *values, Value out, const char *handed) {
     Kinds takes[8];
-    Instance *to = function_at(w, all, c, takes);
+    Instance *to = function_at(w->types, word, all, c, takes);
     Text test = {0}, given = {0};
     add(&given, "%s", handed ? handed : "");
     for (int n = 0; n < word->takes; n++) {
         const Value value = values[n];
-        bool tested = !all->takes_any && all->each.count[n] > 1, its_name = has_bit(changed_places(word), n);
-        if (tested) add(&test, "%s%s", test.length ? " && " : "", test_for(box(value.name, value.kinds), takes[n], all->each.split[n]));
+        bool tested = all->ways[n] > 1, its_name = has_bit(changed_places(word), n);
+        if (tested) add(&test, "%s%s", test.length ? " && " : "", test_for(box(value.name, value.kinds), takes[n], all->split[n]));
         add(&given, "%s%s", given.length ? ", " : "", its_name ? value.name : as_kinds(value, takes[n]));
     }
     if (all->count > 1) add(&w->out, "%sif (%s) ", c ? "else " : "", test.at);
@@ -76,13 +55,14 @@ static void add_call(Writer *w, const Functions *all, int c, const Value *values
     add(&w->out, "%s = %s; }\n", out.name, as_kinds(borrowed("got", to->result), out.kinds));
 }
 static Value call(Writer *w, Word *word, const Value *values, Kinds result, const char *where) {
-    const Functions all = functions_for(w, word, values);
+    Kinds given[8], first[8];
+    for (int n = 0; n < word->takes; n++) given[n] = values[n].kinds;
+    const Functions all = functions_for(w->program, word, given);
     const Value out = fresh(w, result, empty_of(result));
-    Kinds first[8];
-    bool handed = is_handed(w, function_at(w, &all, 0, first));
+    bool handed = is_handed(w, function_at(w->types, word, &all, 0, first));
     if (!handed && is_of_library(word) && !in_library(w->line->source)) add(&w->out, "dl_user = %s;\n", where);
     if (!handed) add(&w->out, "dl_enter(%s);\n", where);
-    for (int c = 0; c < all.count; c++) add_call(w, &all, c, values, out, handed ? where : NULL);
+    for (int c = 0; c < all.count; c++) add_call(w, word, &all, c, values, out, handed ? where : NULL);
     if (all.count > 1) add(&w->out, "else dl_error(%s, \"the compiler mistook a kind\");\n", where);
     if (!handed) add(&w->out, "dl_leave();\n");
     if (!is_plain(result)) holds(w, out.name);

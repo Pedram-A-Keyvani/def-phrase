@@ -15,10 +15,11 @@ unsigned places_named(const Word *word, const List *names) {
         each(const char, name, names) if (word->names[n] && same(word->names[n], name)) bits |= 1u << n;
     return bits;
 }
-unsigned block_places(const Word *word) { return places_named(word, &word->block); }
-unsigned later_places(const Word *word) { return places_named(word, &word->block) | places_named(word, &word->later); }
+unsigned block_places(const Word *word) { return word->places.known ? word->places.block : places_named(word, &word->block); }
+unsigned later_places(const Word *word) { return word->places.known ? word->places.later : places_named(word, &word->block) | places_named(word, &word->later); }
 unsigned changed_places(const Word *word) { return word->does == TREE ? places_named(word, &word->changed) : 0; }
 int decides_place(const Word *word) {
+    if (word->places.known) return word->places.decides;
     for (int n = 0; word->decides && n < word->takes; n++)
         if (word->names[n] && same(word->names[n], word->decides)) return n;
     return -1;

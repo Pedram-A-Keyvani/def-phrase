@@ -113,6 +113,7 @@ typedef struct { const char *given[8]; const char *gives; List among; Line *line
                  int adds; /* 1 + the later place whose values its C puts in the list it gives, with ADD(PLACE), or 0 */
                  unsigned set_before; /* the block places whose line in the C comes right after SET(NAME, ...) */
                  unsigned accepts[8]; /* the kinds each place takes, as `given` says them */
+                 unsigned back; /* the kinds it gives, as `gives` says them; 0 until they are read */
                  List cuts; /* of Cut: its C, when it is written where the word is used */ } Version;
 /* A part of such C: as it is, or what the compiler puts there. cuts.c has the verbs, and says what each does. */
 typedef enum { AS_IT_IS, A_SITE, A_PLACE, GIVES, ADDS, TRIES, ENDS, SETS_NAME, IS_SET } CutKind;
@@ -188,6 +189,7 @@ typedef struct Word {
     bool reads_name; /* its C reads the name it sets outside SET and SETS, as `for each` does after its lines */
     unsigned keeps;  /* the places whose value its C takes over, as `add` does */
     List versions; /* of Version, for CCODE */
+    struct { bool known; unsigned block, later, as_read; int decides; } places; /* of a word in C that is read: what `block_places` and the others say, looked up once */
     const Line *answered; /* the line that says one of the three below */
     Answers answers; /* a question the compiler can answer itself, */
     unsigned asks;   /* ASKS_KIND: yes when A0 is one of these kinds */
@@ -313,10 +315,10 @@ struct Node {
 };
 typedef struct { Line *line; Node *node; bool question; List block; } Statement;
 Node *line_before(const Statement *s); /* what a question asks about, when it is the line before it (`it did not work?`), or NULL */
-int node_numbered(void); /* kinds.c: the number of a node made now; a reader numbers each node it makes */
+int node_numbered(void); /* kinds/bodies.c: the number of a node made now; a reader numbers each node it makes */
 int node_count(void);    /* how many there are */
 
-/* kinds.c: what kinds of value can be where, worked out before running */
+/* kinds/: what kinds of value can be where, worked out before running */
 typedef unsigned Kinds; /* a bit for each tag of the runtime */
 enum { NOTHING = 1 << 1, BOOL = 1 << 2, INT = 1 << 3, FLOAT = 1 << 4, TEXT = 1 << 5, LIST = 1 << 6, TABLE = 1 << 7, RANGE = 1 << 8, STREAM = 1 << 9 };
 #define KINDS (NOTHING | BOOL | INT | FLOAT | TEXT | LIST | TABLE) /* what a value, or an item of a list, can be */
@@ -358,12 +360,6 @@ Kinds gives(const Version *version);
 int version_for(const Word *word, const Kinds *given, bool *certain); /* the first that can; -1: none */
 Instance *instance_for(Types *types, Word *word, const Kinds *given);
 Kinds called(Types *types, Word *word, const Kinds *given); /* what a def gives, whichever function of it runs */
-int combinations(const Kinds *given, int count);                   /* of one kind each */
-void combination(const Kinds *given, int count, int n, Kinds *one); /* the n-th of them */
-/* the functions a def is made as, for the kinds it is given: what each place can be in each */
-typedef struct { int count[8]; Kinds at[8][12]; Kinds split[8]; /* the kinds of item a list there is told by */ } Choices;
-int choices(Program *program, Word *word, const Kinds *given, Choices *out); /* how many */
-void choice(const Choices *choices, int count, int n, Kinds *one);          /* the n-th of them */
 Kinds listed(Kinds kinds); /* a range or stream kept as a list */
 bool sets(List *statements, int number); /* whether these lines set the name */
 bool node_sets(Node *node, int number);
