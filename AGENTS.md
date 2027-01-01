@@ -25,7 +25,7 @@ do without it. Change the kernel only when nothing there can, and then so that t
 | [`src/load/`](src/load/load.c) | reading files: `resources`, entries, hooks, words. Its `load.c` says what each file tells, and `facts.c` has a row for each fact |
 | [`src/kinds/`](src/kinds/kinds.c) | kinds: what can be where. Its `kinds.c` says what each file works out |
 | [`src/proofs/`](src/proofs/proofs.c) | proofs: what always holds. Its `proofs.c` says what each file does |
-| `src/follows.c` | what follows from what is known |
+| [`src/follows/`](src/follows/follows.c) | what follows from what is known. Its `follows.c` says how |
 | `src/cuts.c` | the C of machines, cut where the compiler fills it in |
 | [`src/write/`](src/write/write.c) | the C of an app. Its `write.c` says what each file writes |
 | `src/commands.c` | a command told in def-phrase: the program as a table, and the app that is kept |

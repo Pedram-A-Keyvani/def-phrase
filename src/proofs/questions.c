@@ -46,6 +46,7 @@ static Word *question_of(Word *word, Line *said) {
     *asked = *word;
     asked->line = line, asked->promise_of = word, asked->number = -1;
     asked->body = NULL, asked->proving = NULL, asked->thinness = 0;
+    asked->choices = (List){0}, asked->choices_known = false;
     asked->proofs = asked->promises = asked->needs = asked->needed = asked->changed = (List){0};
     if (word->does == CCODE) asked->does = TREE, asked->reads = BODY_WORDS, asked->answers = ASKS_NOTHING, asked->as_c = NULL;
     return asked;

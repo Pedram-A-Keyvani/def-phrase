@@ -1273,7 +1273,7 @@ gap, so that the next behavior like it is a library's.
 
 1. `src/def-phrase.h`: the fields it needs, in `Word` or `Node`.
 2. `src/load/facts.c`: its fact, a row in `word_facts`, or in `set_fact` when it sets more than one field.
-3. `src/kinds/`, `src/proofs/` and `src/write/`: its kinds, what is known of it, and its C. `src/follows.c` shows what follows from what is known.
+3. `src/kinds/`, `src/proofs/` and `src/write/`: its kinds, what is known of it, and its C. `src/follows/` shows what follows from what is known.
 4. Tests for it, then `make check`, with gcc and with clang.
 5. Then the tests of a large library, as [def-phrase-lib](https://github.com/Pedram-A-Keyvani/def-phrase-lib): they show what the
    small tests here cannot.

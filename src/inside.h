@@ -7,7 +7,7 @@
 #define DEF_PHRASE_VERSION "unknown" /* built without make */
 #endif
 
-/* follows.c: what follows from what is known */
+/* follows/: what follows from what is known */
 typedef struct { const Node *node; bool truth; const Node *when; /* it is so when this is, or NULL */ } Known;
 const Node *one_line(const Word *word);
 bool gives_the_same(const Node *node), changes_nothing(const Node *node), steady(const Word *word);

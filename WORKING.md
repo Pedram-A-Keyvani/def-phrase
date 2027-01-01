@@ -32,7 +32,7 @@ libraries from adding one.
 ## C as a story
 
 Someone who opens a file should follow it without reading the others. [`src/load/`](src/load/load.c),
-[`src/kinds/`](src/kinds/kinds.c), [`src/proofs/`](src/proofs/proofs.c), [`src/write/`](src/write/write.c) and [`src/packages/`](src/packages/packages.c) are written so; the older files follow as they are
+[`src/kinds/`](src/kinds/kinds.c), [`src/proofs/`](src/proofs/proofs.c), [`src/follows/`](src/follows/follows.c), [`src/write/`](src/write/write.c) and [`src/packages/`](src/packages/packages.c) are written so; the older files follow as they are
 changed.
 
 1. **The file opens with what it is about,** an example where there is one. Its parts come in the order they build on each other, and the

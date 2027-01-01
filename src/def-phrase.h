@@ -161,7 +161,8 @@ typedef struct Word {
     List flags;  /* of Line: what else is said there of the word and its places */
     List promises, needed;    /* of Word: the question each of them asks, made when it is needed (proofs/questions.c) */
     struct Proving *proving;  /* how far that is (inside.h) */
-    unsigned changes;         /* a bit for each place whose list or table its lines change, and whether that is known (follows.c) */
+    List choices; bool choices_known; /* what those lines say, once it was asked (follows/choices.c) */
+    unsigned changes;         /* a bit for each place whose list or table its lines change, and whether that is known (follows/steady.c) */
     bool changes_known;
     struct Word *promise_of;  /* the word whose line this one asks. The rest is of such a line: */
     int body_name[8];         /* 1 + the name of the body that each place of it is, or 0 */
@@ -366,7 +367,7 @@ bool node_sets(Node *node, int number);
 char *report(const Types *types); /* what was worked out, to be read */
 #define MOST 16 /* more combinations than this share one function that takes anything */
 
-/* follows.c */
+/* follows/numbers.c */
 bool worked_out(const char *sign, double a, double b, double *out); /* what a sign of C makes of two numbers, a question 1 or 0; false when it is not known */
 
 /* write/ */

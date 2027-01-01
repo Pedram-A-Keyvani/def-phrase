@@ -11,7 +11,7 @@
  *     a line that does not hold at the end of every way is told, with the reason                  unproven.c
  *     `def-phrase proofs` prints them all                                                         proven.c
  *
- * Here each def is proven, once, and in the order they need each other. What follows from what is known: follows.c. */
+ * Here each def is proven, once, and in the order they need each other. What follows from what is known: ../follows/. */
 #include "through.h"
 #include "unproven.h"
 
