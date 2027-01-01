@@ -20,7 +20,7 @@ int rule_place(const Word *word);
 const Node *said_by_line(Program *program, Word *asked, const Node **when);
 const Node *with_result(const Word *asked, const Node *node, const Node *result);
 bool shown(Program *of, Word *word, Known goal, const List *facts);
-/* proofs.c: how far a def is with what it proves */
+/* proofs/: how far a def is with what it proves */
 typedef struct Proving {
     enum { NOT_SEEN, BEING_PROVEN, PROVEN, NOT_PROVEN } state;
     bool of_itself;     /* a line of it speaks of a call of itself */

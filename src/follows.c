@@ -1,7 +1,7 @@
 /* What follows from what is known. Each line under a `Proofs:` is a choice of answers, one of which is so: `C when Q` is
  * C, or not Q. When all but one of them are known not to be so, the last is. It is asked of the values a goal and the
  * facts speak of, and of no other, so it ends. To show a goal, take it not to be so, and see something be both so and
- * not. A phrase stays closed here: only its own lines say what it means, and only when they are proven (proofs.c). */
+ * not. A phrase stays closed here: only its own lines say what it means, and only when they are proven (proofs/). */
 #include "inside.h"
 #include <stdint.h>
 #include <stdlib.h>

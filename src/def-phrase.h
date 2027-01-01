@@ -159,7 +159,7 @@ typedef struct Word {
     List proofs; /* of Line: the lines under `Proofs:`, what always holds, for the language that reads the body */
     List needs;  /* the same over its body: what whoever uses the word shows */
     List flags;  /* of Line: what else is said there of the word and its places */
-    List promises, needed;    /* of Word: the question each of them asks, made when it is needed (proofs.c) */
+    List promises, needed;    /* of Word: the question each of them asks, made when it is needed (proofs/questions.c) */
     struct Proving *proving;  /* how far that is (inside.h) */
     unsigned changes;         /* a bit for each place whose list or table its lines change, and whether that is known (follows.c) */
     bool changes_known;
