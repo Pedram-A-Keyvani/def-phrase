@@ -15,10 +15,6 @@
 #include "kept.h"
 #include "uses.h"
 
-/* the book a new app starts with, and the chapter of it that has its first program, in the file `story.txt` */
-#define STARTER_NAME "lib"
-#define STARTER "github.com/Pedram-A-Keyvani/def-phrase-lib"
-
 void built_remembers(void); /* built.c */
 void packages_remember(void) { books_remember(), kept_remembers(), built_remembers(); }
 
@@ -74,27 +70,40 @@ void remove_package(const char *folder, const char *what) {
     printf("removed %s\n", what);
 }
 
-/* ---- new: the first program of the starter book, and the chapters it uses, each at its latest version */
-static const char *starter_text(const char *file, const char *name, const char *story) {
-    const char *text = form("start %s.def\n\n%s from %s\n", name, STARTER_NAME, STARTER);
+/* ---- new: an app starts as the chapter `starter` of its library says: with the program in `story.txt`, and the chapters that uses,
+ * each at its latest version */
+static const char *called_in(const char *story, const List *names) { /* `lib`, of `lib/console` */
+    each(const char, used, names) {
+        const char *slash = strchr(used, '/');
+        if (slash) return copy(used, slash - used);
+    }
+    fail(NULL, "%s uses no chapter of its library under `resources`, so a new app cannot start with it", story);
+}
+static const char *starter_text(const char *file, const char *name, const char *story, const char *library) {
     const List names = names_used_by(story);
+    const char *called = called_in(story, &names), *text = form("start %s.def\n\n%s from %s\n", name, called, library);
     each(const char, used, &names) {
-        const char *chapter = after_name(used, STARTER_NAME);
+        const char *chapter = after_name(used, called);
         if (!chapter) continue;
         const Manifest m = manifest_from(file, text);
-        text = with_need(&m, text, needed(STARTER, chapter, latest(STARTER, chapter), NULL), STARTER_NAME);
+        text = with_need(&m, text, needed(library, chapter, latest(library, chapter), NULL), called);
     }
     return text;
 }
-void new_package(const char *folder, const char *app) {
-    make_folders(folder);
-    const char *file = form("%s/package.txt", folder);
-    if (is_there(file)) fail(NULL, "%s is there already", file);
-    const char *last = last_name(app), *name = *last ? last : app;
+static const char *name_of_app(const char *folder) {
+    const char *last = last_name(folder), *name = *last ? last : folder;
     if (!is_package_file(form("%s.def", name))) fail(NULL, "%s is not a name for an app: use letters, digits, - and _", name);
+    return name;
+}
+void new_package(const char *folder, const char *library) {
+    const char *name = name_of_app(folder), *file = form("%s/package.txt", folder), *program = form("%s/%s.def", folder, name);
+    if (!library) fail(NULL, "say which library it is written with: `def-phrase new %s from ADDRESS`, where ADDRESS is a git repository, like github.com/someone/words", folder);
+    if (!is_address(library)) fail(NULL, "%s is not the address of a library, like github.com/someone/words", library);
+    if (is_there(file)) fail(NULL, "%s is there already", file);
 
-    const Need *starter = needed(STARTER, "starter", latest(STARTER, "starter"), NULL);
-    const char *story = form("%s/starter/story.txt", fetch(starter)), *program = form("%s/%s.def", folder, name);
+    const Need *starter = needed(library, "starter", latest(library, "starter"), NULL);
+    const char *story = form("%s/starter/story.txt", fetch(starter));
+    make_folders(folder);
     if (!is_there(program)) write_file(program, contents(story));
-    choose_versions(folder, starter_text(file, name, story));
+    choose_versions(folder, starter_text(file, name, story, library));
 }

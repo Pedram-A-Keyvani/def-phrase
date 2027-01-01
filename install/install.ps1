@@ -64,6 +64,6 @@
     }
     Write-Host ''
     Write-Host 'Now, here or in a new window (start VS Code again if it is open):'
-    Write-Host '    def-phrase new my-app'
+    Write-Host '    def-phrase new my-app from github.com/Pedram-A-Keyvani/def-phrase-lib'
     Write-Host '    def-phrase run my-app'
 }

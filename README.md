@@ -124,11 +124,12 @@ make -C def-phrase install
 ## Start
 
 ```console
-def-phrase new my-app
+def-phrase new my-app from github.com/Pedram-A-Keyvani/def-phrase-lib
 def-phrase run my-app
 ```
 
-The first makes a folder with a small program, `my-app.def`, and `package.txt`, which lists what the app uses. The first
+The address is that of the library the app is written with. The first line makes a folder with a small program, `my-app.def`, and
+`package.txt`, which lists what the app uses. The first
 run takes some seconds more, once. Now read [the guide](https://github.com/Pedram-A-Keyvani/def-phrase-sample/blob/main/GUIDE.md).
 
 ## Commands
@@ -137,7 +138,7 @@ run takes some seconds more, once. Now read [the guide](https://github.com/Pedra
 
 | Command | Does |
 |---|---|
-| `def-phrase new FOLDER` | makes a new app |
+| `def-phrase new FOLDER from ADDRESS` | makes a new app, written with the library at ADDRESS |
 | `def-phrase run PROGRAM` | compiles and runs it |
 | `def-phrase proofs PROGRAM` | shows what each word proves, and what is not proven |
 | `def-phrase build PROGRAM OUTPUT` | makes the app OUTPUT, when all of it is proven |

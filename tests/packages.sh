@@ -1,6 +1,6 @@
 #!/bin/sh
 # Packages and chapters: new, add, remove, install and list.
-# The library is tests/tiny, at the address that a new app starts with.
+# The library is tests/tiny, at an address of its own.
 TESTS=$(cd "$(dirname "$0")" && pwd) BOOK=$TESTS/tiny
 . "$TESTS/setup.sh"
 
@@ -14,7 +14,13 @@ repo example.test/shapes
 printf 'word a square\n    "square " then a side\n\nresources\n    lib/language\n    lib/words\n    base/side\n' > git/example.test/shapes.git/flat.def
 publish git/example.test/shapes.git v1.0.0
 
-check new "$LIB" "$compiler" new app
+check new "$LIB" "$compiler" new app from "$LIB"
+check new-whose "say which library it is written with: \`def-phrase new other from ADDRESS\`" "$compiler" new other
+check new-no-address "../words is not the address of a library" "$compiler" new other from ../words
+check new-usage "new FOLDER from ADDRESS" "$compiler" new other from
+check new-no-starter "example.test/shapes has no chapter starter with a version" "$compiler" new other from example.test/shapes
+check new-nothing-made "no folder" sh -c '[ -e other ] || echo no folder'
+check new-there "package.txt is there already" "$compiler" new app from "$LIB"
 check new-files "Hello world!" "$compiler" run app
 check new-sum "$LIB words/v0.1.0" cat app/package.sum
 check new-start "start app.def
@@ -77,7 +83,7 @@ printf 'word another\n    "other"\n\nstatement remark WORDS\n    hook line\n    
 publish_chapter $shelf cards v0.1.0
 publish_chapter $shelf deck v0.1.0
 publish_chapter $shelf other v0.3.0
-"$compiler" new reader >/dev/null 2>&1
+"$compiler" new reader from "$LIB" >/dev/null 2>&1
 printf 'say a deck\n\nresources\n    lib/language\n    lib/words\n    book/deck\n' > reader/reader.def
 check book-whole "has chapters, each with versions of its own: say which one, as example.test/book/CHAPTER. They are cards, deck, other" "$compiler" add reader example.test/book
 check chapter-none "has no chapter dek with a version; its chapters are cards, deck, other" "$compiler" add reader example.test/book/dek
@@ -143,7 +149,7 @@ printf 'word a tile\n    "tile on " then a wall\n\nresources\n    lib/language\n
 printf 'word a roof\n    "roof of " then a tile\n\nresources\n    lib/language\n    lib/words\n    tiles\n' > $shelf/house/roof/roof.def
 printf 'word a wall\n    "another"\n\nresources\n    lib/language\n' > $shelf/house/yard/fence.def # no part: it has no yard.def
 publish_chapter $shelf house v0.1.0
-"$compiler" new parts >/dev/null 2>&1
+"$compiler" new parts from "$LIB" >/dev/null 2>&1
 printf 'say a roof\nsay a wall\n\nresources\n    lib/language\n    lib/words\n    book/house\n' > parts/parts.def
 check parts-add "example.test/book/house v0.1.0" "$compiler" add parts example.test/book/house
 check parts-run "roof of tile on wall
@@ -173,7 +179,7 @@ check own-only "none" sh -c '[ -e nothing ] || echo none'
 cp own/app/app.def own/other/app.def
 sed 's|in \.packages|in ../.shared|' own/app/package.txt > own/other/package.txt
 check own-beside "packages" "$compiler" install own/other
-check own-beside-there "$t/own/other/../.shared" sh -c '[ -d own/.shared/github.com ] && echo "$1/own/other/../.shared"' sh "$t"
+check own-beside-there "$t/own/other/../.shared" sh -c '[ -d own/.shared/example.test ] && echo "$1/own/other/../.shared"' sh "$t"
 check own-beside-runs "own" "$compiler" run own/other
 # the same library in another folder is the same hooks: no C compiler is asked for
 check own-moved "read" sh -c 'cp -r own/.shared own/.moved && sed "s/shared/moved/" own/other/package.txt > own/moved.txt && mv own/moved.txt own/other/package.txt && CC=no-compiler "$0" problems own/other/app.def && echo read' "$compiler"

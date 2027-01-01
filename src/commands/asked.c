@@ -14,7 +14,7 @@ static const Known_command known[] = {
     {"proofs", ASK_PROOFS, 1, MAY_BE_LEFT_OUT, "proofs [PROGRAM]"},
     {"words", ASK_WORDS, 1, MAY_BE_LEFT_OUT, "words [--tabs] [PROGRAM]"},
     {"problems", ASK_PROBLEMS, 1, MAY_BE_LEFT_OUT, "problems [--json] [PROGRAM]"},
-    {"new", ASK_NEW, 1, NEEDED, "new FOLDER"},
+    {"new", ASK_NEW, 1, NEEDED, "new FOLDER from ADDRESS"},
     {"add", ASK_ADD, 2, NEEDED, "add PROGRAM PACKAGE[@VERSION] [--as NAME]"},
     {"remove", ASK_REMOVE, 2, NEEDED, "remove PROGRAM PACKAGE"},
     {"install", ASK_INSTALL, 1, MAY_BE_LEFT_OUT, "install [PROGRAM]"},
@@ -55,6 +55,7 @@ Asked asked_by(List words) {
     Asked asked = {.ask = command->ask, .program = "."};
     if (asked.ask == ASK_WORDS) asked.tabs = has_option(&words, "--tabs");
     if (asked.ask == ASK_PROBLEMS) asked.json = has_option(&words, "--json");
+    if (asked.ask == ASK_NEW) asked.library = option_given(&words, "from");
     if (asked.ask == ASK_ADD) asked.name = option_given(&words, "--as");
 
     size_t given = words.length - 1;

@@ -87,6 +87,6 @@ install() { # all of it is here before any of it runs, even when the download of
     needs
     say ""
     [ "$again" ] && say "Open a new terminal, then:" || say "Now:"
-    say "    def-phrase new my-app" "    def-phrase run my-app"
+    say "    def-phrase new my-app from github.com/Pedram-A-Keyvani/def-phrase-lib" "    def-phrase run my-app"
 }
 install

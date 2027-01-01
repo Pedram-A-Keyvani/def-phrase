@@ -398,7 +398,7 @@ const Package *package_of(const char *file); /* the one a file is in: the app, f
 bool in_package(const char *file);          /* a file of a package other than the app's */
 const Package *home_package(const Source *source); /* the same two for a file that is read: the disk is asked once */
 bool in_library(const Source *source);
-void new_package(const char *folder, const char *app);
+void new_package(const char *folder, const char *library); /* NULL when none is said, which is an error */
 void add_package(const char *folder, const char *what, const char *alias);
 void remove_package(const char *folder, const char *path);
 void install_packages(const char *folder);

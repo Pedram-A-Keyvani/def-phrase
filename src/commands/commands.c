@@ -14,8 +14,8 @@ static int say(const char *text) { return fputs(text, stdout) < 0; }
 static int all_said(void) { return fflush(stdout) != 0; }
 
 /* ---- packages */
-static int start_package(const char *folder) {
-    new_package(folder, folder);
+static int start_package(const char *folder, const char *library) {
+    new_package(folder, library);
     printf("next: `def-phrase run %s` runs it, and `def-phrase help %s` lists what its language can do\n", folder, folder);
     return all_said();
 }
@@ -79,7 +79,7 @@ static int do_with_program(const Asked *asked) {
 /* ---- any */
 static int do_kernel_command(const Asked *asked) {
     switch (asked->ask) {
-    case ASK_NEW: return start_package(asked->program);
+    case ASK_NEW: return start_package(asked->program, asked->library);
     case ASK_ADD: case ASK_REMOVE: case ASK_INSTALL: case ASK_LIST: return change_package(asked);
     default: return do_with_program(asked);
     }

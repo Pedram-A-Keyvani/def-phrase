@@ -9,6 +9,7 @@ typedef struct {
     const char *program; /* a file, or the folder of a package: this one when none is said */
     const char *more;    /* the OUTPUT, or the PACKAGE */
     const char *name;    /* `--as NAME`, or NULL */
+    const char *library; /* `from ADDRESS`, or NULL */
     bool tabs, json;     /* `--tabs`, `--json` */
 } Asked;
 

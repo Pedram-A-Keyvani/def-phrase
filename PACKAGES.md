@@ -91,3 +91,6 @@ git push origin cards/v0.1.0
 
 Chapters it uses need a version too; `def-phrase add` says when one has none. To let `find` rank its phrases well, write
 its find index with `def-phrase index --write PROGRAM` ([the format](https://github.com/Pedram-A-Keyvani/def-phrase-lib/blob/main/grammar/def/INDEX.md)).
+
+A library that new apps start with has a chapter `starter`, with the first program in `story.txt`: `def-phrase new my-app from ADDRESS`
+takes the program, the chapters it uses, and the name it calls the library by, as `lib` in `lib/console`.
