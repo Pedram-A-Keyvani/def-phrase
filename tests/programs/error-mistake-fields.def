@@ -1,9 +1,11 @@
-a mistake says what is meant and why
-====================================
+A mistake that does not say why.
+================================
 
-mistake double
-    words double AMOUNT
-    write say AMOUNT
+mistake echo WORDS
+    write say WORDS
+
+say 1
 
 resources
-    lib/console
+    tiny/language
+    tiny/words

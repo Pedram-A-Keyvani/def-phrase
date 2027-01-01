@@ -1,2 +1,2 @@
-error-shared-missing.def, line 5: views/counter shares no `nothing`
-    nothing from views/counter
+error-shared-missing.def, line 9: shelf/counter shares no `visits`
+    visits from shelf/counter

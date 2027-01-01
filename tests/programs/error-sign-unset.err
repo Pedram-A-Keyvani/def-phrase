@@ -1,3 +1,0 @@
-error-sign-unset.def, line 1: `ⁿ` is n here, and n is not set before this: set it before (`n is ...`)
-    say 2ⁿ
-         ^

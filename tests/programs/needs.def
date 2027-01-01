@@ -1,0 +1,16 @@
+A need that is shown is not asked, one that is not is asked as the program runs, and what is asked once is known after.
+=======================================================================================================================
+
+word half NUMBER
+        NUMBER > 0
+    NUMBER / 2
+
+x is 4
+say half 3
+if x > 0
+    say half x
+
+resources
+    tiny/language
+    tiny/words
+    tiny/numbers

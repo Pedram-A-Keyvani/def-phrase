@@ -1,0 +1,13 @@
+What the command `count` says: the words are in a file that only it reads.
+==========================================================================
+
+word count what is asked
+    known is the language now
+    say known["asked"]["LINE"]
+    say known["asked"]["--all"]
+    say known["start"]
+
+resources
+    tiny/language
+    tiny/words
+    tiny/kernel

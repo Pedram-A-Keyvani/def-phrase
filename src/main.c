@@ -109,13 +109,14 @@ bool build_c(const char *c, const char *out, const char *flags) {
     return !status;
 }
 /* A program built from C to be run here, kept under a name made of its C and what it is built with, so running it
- * again unchanged starts at once. Of each KIND, the MOST run last are kept. NULL when it cannot be kept; when it does
+ * again unchanged starts at once. Of each KIND, the MOST run last are kept, and any run in
+ * the last minute: another run of the compiler may be about to start it. NULL when it cannot be kept; when it does
  * not compile, WRONG is said of the line WHERE. */
 const char *kept_program(const char *kind, size_t most, const char *c, const char *flags, const Line *where, const char *wrong) {
     if (getenv("DEF_PHRASE_KEEP_C")) return NULL; /* the C is asked for: build it where it can be seen */
     const char *folder = cache_folder(), *app = program_file(form("%s/%s-%016llx", folder, kind, hash_of(c, made_with(flags))));
     if (access(folder, W_OK)) return NULL;
-    if (is_there(app)) { used_now(app); return app; } /* used now: kept longest */
+    if (used_now(app)) return app; /* kept longest */
     const char *temporary = own(app);
     if (!build_c(c, temporary, flags)) { remove(temporary); fail(where, "%s", wrong); }
     if (!kept_as(temporary, app)) return NULL;
@@ -130,6 +131,7 @@ const char *kept_program(const char *kind, size_t most, const char *c, const cha
         struct stat a, b;
         for (size_t i = 1; i < apps.length; i++)
             if (!stat(apps.at[i], &a) && !stat(apps.at[oldest], &b) && a.st_mtime < b.st_mtime) oldest = i;
+        if (age_of(apps.at[oldest]) <= 60) break;
         remove(apps.at[oldest]);
         apps.at[oldest] = apps.at[--apps.length];
     }

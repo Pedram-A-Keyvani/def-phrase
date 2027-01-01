@@ -1,0 +1,2 @@
+error-hook-empty.def, line 5: a hook needs its C below it
+    hook read

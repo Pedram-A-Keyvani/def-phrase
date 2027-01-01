@@ -1,0 +1,21 @@
+The first version whose kinds fit is the one that runs.
+=======================================================
+
+native kind of VALUE
+    int -> text
+        return (void)VALUE, dl_text_new("a whole number", 14);
+    text -> text
+        return (void)VALUE, dl_text_new("a text", 6);
+    value -> text
+        return (void)VALUE, dl_text_new("another", 7);
+
+word told VALUE
+    kind of VALUE
+
+say told 1
+say told "1"
+say told 1.5
+
+resources
+    tiny/language
+    tiny/words

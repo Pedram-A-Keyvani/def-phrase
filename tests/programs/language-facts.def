@@ -1,0 +1,25 @@
+What the compiler knows of each word, while compiling; and values kept there, for a hook to read.
+=================================================================================================
+
+self["motto"] is "say it once"
+
+native loud N
+    value
+        dl_print(N);
+
+language quote
+    hook define WORD
+        WORD["reads"] is "word"
+    hook body WORD
+        known is self["words"]
+        add quoted WORD["text"] then ": " then self["motto"] then ", " then known["loud N"]["language"] then ", " then known["loud N"]["is here"] then ", " then known["say VALUE"]["is here"] to WORD["lines"]
+
+quote what is known
+    Known
+
+loud what is known
+
+resources
+    tiny/language
+    tiny/words
+    tiny/kernel as self

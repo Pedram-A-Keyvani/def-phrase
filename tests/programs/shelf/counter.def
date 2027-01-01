@@ -1,0 +1,12 @@
+A name that this file shares, and a word that sets it.
+======================================================
+
+shared total is 0
+
+word count NUMBER
+    total is total + NUMBER
+
+resources
+    tiny/language
+    tiny/words
+    tiny/numbers

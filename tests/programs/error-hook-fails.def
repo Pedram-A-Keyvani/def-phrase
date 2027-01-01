@@ -1,0 +1,13 @@
+The C of a hook stops with an error of its own.
+===============================================
+
+statement never NAME
+    hook line
+        fail(self->line, "`%s` is never said", self->args[0]);
+
+never this
+say 1
+
+resources
+    tiny/language
+    tiny/words

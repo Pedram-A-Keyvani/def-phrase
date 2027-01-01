@@ -4,10 +4,12 @@ The kernel is the part of def-phrase that every language shares. It has four wor
 of calls into C. Everything else, including the language `def` itself, comes from libraries.
 
 `tests/pages.py` runs every example on this page, so the outputs shown are real.
-The examples use a library called `lib` for everyday words such as `say`, `+` and `def`.
+The examples use the smallest language there is, [tiny](tests/tiny/README.md), which is made of what this page tells and nothing else:
+`word` starts a word made of lines, `native` one whose body is C, and `say`, `NAME is VALUE`, `then` (which joins two texts) and `+`
+are words of it. All of it holds for any other library too.
 
-The kernel itself knows lines, and what is indented under a line. The sentences of a program, with a `.` at their end, are of
-the language `def`, whose [`hook page`](#a-new-language) makes lines of them.
+The kernel itself knows lines, and what is indented under a line. The sentences of `def`, with a `.` at their end, are
+that language's: its [`hook page`](#a-new-language) makes lines of them.
 
 | Part | Read it to |
 |---|---|
@@ -46,7 +48,7 @@ What the language can do is said in libraries. A new behavior is a new entry in 
 4. **Never make the app slower.** Hooks cost compile time, never app time.
 5. **Give every entry a comment and a test.**
 
-The test program `tests/programs/grows.def` does several of these from one small library.
+[tiny](tests/tiny/language/language.def) does several of these in a few lines each.
 
 ## What stays as it is
 
@@ -134,74 +136,78 @@ A word has up to three parts, in this order, whichever language reads its body:
 | its proofs | last, under a title | what always holds once the word ends, a question on each line (`word->proofs`) |
 
 ```
-def AMOUNT pounds REST
-        REST is 0 when left out.
-        REST is less than 100.
-    AMOUNT * 100 + REST.
+statement must be positive PLACE
+    hook define WORD
+        WORD["positive"] is "PLACE"
 
-Say 2 pounds.
+word AMOUNT pounds REST
+        must be positive AMOUNT
+        REST < 100
+    AMOUNT * 100 + REST
+
+say 2 pounds 50
 
 resources
-    lib/grammar
-    lib/console
-    lib/math
-    lib/comparison
+    tiny/language
+    tiny/words
+    tiny/numbers
 ```
 
-Output: `200`
+Output: `250`. `must be positive AMOUNT` is a flag, and `REST < 100` a need.
 
 A line over the body is a flag when a statement the file sees is written so, and else a need. One that is a flag and could ask a
 question too is an error, so neither is chosen for you.
 
-The title is a [statement](#statement) of one word and a colon, which `lib/grammar` declares as `Proofs:`. A library can
-declare its own, whose fact `title of` is `"proofs"`:
+The title is a [statement](#statement) of one word and a colon, whose fact `title of` is `"proofs"`. `def`'s is `Proofs:`; here it is
+`Always:`, and `outcome` is what the word gives:
 
 ```
 statement Always:
     hook line LINE
-        LINE["title of"] is "proofs".
+        LINE["title of"] is "proofs"
 
-def half AMOUNT
-        AMOUNT is at least 0.
-    AMOUNT / 2.
+statement is what a word gives
+    hook define WORD
+        WORD["is the result"] is true
+
+native outcome
+        is what a word gives
+    -> value
+
+word price AMOUNT
+        AMOUNT > 0
+    AMOUNT
     Always:
-    The result is at least 0.
+    outcome > 0
 
-Say half 6.
+say price 6
 
 resources
-    lib/grammar
-    lib/console
-    lib/math
-    lib/comparison
+    tiny/language
+    tiny/words
+    tiny/numbers
 ```
 
-Output: `3`
+Output: `6`
 
 ### A word inside a word
 
 A word may be written in the body of another, where a line of it is, in any language the file sees:
 
 ```
-def invite NAME to EVENT
-    template the letter
-        Dear NAME,
-          come to EVENT!
-    Say the letter.
+word invite NAME to EVENT
+    word the letter
+        "Dear " then NAME then ", come to " then EVENT
+    say the letter
 
-Invite "Ada" to "the party".
+invite "Ada" to "the party"
 
 resources
-    lib/grammar
-    lib/console
+    tiny/language
+    tiny/words
 ```
 
-Output:
-
-```
-Dear Ada,
-  come to the party!
-```
+Output: `Dear Ada, come to the party`
 
 - Only the word around it, and the others in it, can say it. Two words may each have their own `the letter`.
 - It has the places of the word around it (`NAME`), without their being in its phrase. A place of its own with the same name goes first.
@@ -214,8 +220,8 @@ The kernel makes them words of the file while compiling (`word->within`), and gi
 
 A need or a proof is read as a line of the body is, and may use any phrase. `the result` (a word with
 [`WORD["is the result"]`](#wordis-the-result)) is what the word gives. Of a word in C that holds
-lines, a line holds in those lines. `QUESTION when it ends` ([`WORD["is the end"]`](#wordis-the-end)) holds after a word, of what its
-places are then.
+lines, a line holds in those lines. A line said with a word for
+[the end](#wordis-the-end) holds after the word, of what its places are then.
 
 The compiler shows each line from what is known before it, with no fixed list of phrases:
 
@@ -224,12 +230,11 @@ The compiler shows each line from what is known before it, with no fixed list of
   the word being proven is opened too, when it is one line.
 - What is known: the word's needs, the questions and rules before the line, what a loop goes through or
   ended with, and the names set.
-- What kind a value is, is known where it is written (`"a"` is a text) and of a word in C, by the kinds it says it gives: a question with an
-  [`answers`](#language) line of kinds is answered by it. One answer gives others: what is `int or float` is no `text`, and what is `int`
-  is `int or float`.
+- What kind a value is, is known where it is written (`"a"` is a text) and of a word in C, by the kinds it says it gives. A question
+  about kinds ([`word->asks`](#a-body-in-c-written-your-way)) is answered by it. One answer gives others: what is `int or float` is no
+  `text`, and what is `int` is `int or float`.
 - Only what the words of the question and of what is known say is used, and what the words in those lines say.
-- The compiler does not read C, so the lines of a word in C are taken as true, and `def-phrase proofs` says so of each. `tests/trusted.py` asks each of the library's of
-  odd values.
+- The compiler does not read C, so the lines of a word in C are taken as true, and `def-phrase proofs` says so of each. A library tests them itself.
 
 A need that is not shown is asked as the program runs, before the word: an answer other than yes is an error at the line that
 used it. `def-phrase proofs` shows it all, `def-phrase build` refuses while something of the app is not shown, and
@@ -239,165 +244,54 @@ used it. `def-phrase proofs` shows it all, `def-phrase build` refuses while some
 
 ### language
 
-A language says who reads a word's body. `recipe` is read like `def`, because its hook sets the
-FACT `"reads"` to `"def"`:
+A language says who reads a word's body. `recipe` is read like `word`, because its hook sets the
+FACT `"reads"` to `"word"`:
 
 ```
 language recipe
     hook define WORD
-        WORD["reads"] is "def".
+        WORD["reads"] is "word"
 
 recipe double NUMBER
-    NUMBER * 2.
+    NUMBER * 2
 
-Say double 21.
+say double 21
 
 resources
-    lib/grammar
-    lib/console
-    lib/math
+    tiny/language
+    tiny/words
+    tiny/numbers
 ```
 
 Output: `42`
 
-`machine` reads its body itself, and sets [`WORD["in c"]`](#wordin-c), as what it finds there is C. How such a body is written, with
-`given`, `gives`, `kept` and `answers`, is the library's: the kernel is told only the kinds, and where the C is. Another language can
-have [a way of its own](#a-new-language).
+Another language can have [a way of its own](#a-new-language) to read a body. When what it finds there is C, as `native` does, it sets
+[`WORD["in c"]`](#wordin-c), and tells the kernel only the kinds the C is for, and where it is:
 
 ```
-machine square NUMBER
-    given int gives int
+native square NUMBER
+    int -> int
         return NUMBER * NUMBER;
 
-Say square 7.
+say square 7
 
 resources
-    lib/grammar
-    lib/console
+    tiny/language
+    tiny/words
 ```
 
 Output: `49`
 
-C borrows what it is given: to keep a value, it calls `dl_keep`. With `kept` after a kind, the C
-takes the value over instead, and the caller gives it one of its own. A list or table a name holds
-is copied when something keeps it, so each holds its own; but where the name is read for the last
-time, the C gets the name's own value, uncopied, and the name is unset. A read is the last when no
-line after it can read the name before a line sets it again with `is`, counting that the lines
-under a word may run again. A word's places, names shared with other words, and a name that a
-word's C reads after its lines, like the item of `for each`, are always copied.
+A kind is `value`, `int`, `float`, `bool`, `text`, `list` or `table`; a list whose items are all of one kind, `list of int`, `list of float`,
+`list of text` or `list of bool`; or one of two that are made as they are gone through, `range` and `stream`. What the C may do with
+each is in [runtime/dl.h](runtime/dl.h).
 
-```
-machine put ITEM last in LIST
-    given value kept, list
-        dl_list_add(LIST, dl_kept(ITEM));
-
-All is [].
-Row is [1, 2].
-Put row last in all.
-Say all.
-
-resources
-    lib/grammar
-    lib/forms
-    lib/console
-```
-
-Output: `[[1, 2]]`. `row` is read for the last time, so `all` holds it without a copy.
-
-A `given` line names the kinds `value`, `int`, `float`, `bool`, `text`, `list` and `table`, and two
-that are made as they are gone through: `range`, whole numbers from one to another, and `stream`,
-texts made one at a time. A stream's `next` gives the next text, its `rest` all those left as a
-list, and its `done` lets go of what it holds; the word that makes it says what they are (see
-`dl_stream` in [runtime/dl.h](runtime/dl.h)). A place given `range` or `stream` takes one as it is, and
-anywhere else it is a list. A version that gives one is written out where it is used, so a loop
-that takes `next` from it at once calls that function itself.
-
-An `answers` line under the `Proofs:` of a word in C, as `Answers int or float.`, lets the compiler work the word out, in place of its C:
-
-| `answers` | The word gives |
-|---|---|
-| `and`, `or`, `not` | the questions it is given, joined or turned |
-| `int or float`, or other kinds | whether its place is one of these kinds |
-| `+`, `-`, `*`, `/`, `%` | what C's sign makes of its two numbers |
-| `<`, `<=`, `>`, `>=` | what C's sign says of its two numbers |
-
-A wrong one makes the word wrong, so it is an error when the C `gives` another kind, or when another line of the word says the opposite.
-`tests/trusted.py` compares the rest with what the C gives.
-
-A text is whole, with its letters after it; a part of another text, which it holds (its `owner`);
-or a text that grows, with no owner and its letters apart from it, in room for `dl_room_of` of its
-length (see [runtime/dl.h](runtime/dl.h)). A C word may add to the end of a text that grows where
-it is when nothing else has it, that is when its count is 1, and then it forgets its hash. When the
-text is let go of, its letters are too.
-
-```
-shared c
-    static bool dl_byte_next(dl_stream s, dl_value *item) {
-        if (s->at == s->whole->length) return false;
-        *item = dl_of_text(dl_text_part(s->whole, s->at++, 1));
-        return true;
-    }
-    static dl_list dl_byte_rest(dl_stream s) {
-        dl_list all = dl_list_new();
-        for (dl_value byte; dl_byte_next(s, &byte);) dl_list_add(all, byte);
-        return all;
-    }
-
-machine each byte of TEXT
-    given text kept, gives stream
-        return dl_stream_new(TEXT, dl_byte_next, dl_byte_rest, NULL);
-
-machine how many come in STREAM
-    given stream, gives int
-        int64_t n = 0;
-        for (dl_value one; STREAM.as.stream->next(STREAM.as.stream, &one); n++) dl_drop(one);
-        return n;
-
-Say how many come in each byte of "abc".
-Say each byte of "abc".
-
-resources
-    lib/grammar
-    lib/console
-```
-
-Output: `3`, then `["a", "b", "c"]`: `say` is given a list.
-
-A list holds items of any kinds, and it can change. Its kinds of item are worked out with it, as
-a name's kinds are, and grow at each use that puts a value in it: `[1, 2]` is a list of `int`,
-`add "x" to it` makes it a list of `int` and `text`. A C word puts in a list it is given only the
-values it keeps, the places marked `kept`, and `for each` only an item its lines set; a def puts
-in a list what the words in it put in its place. What a word gives back can be what it was given,
-so a value put in that is put in those too. A name set to a list holds a copy of its own.
-
-A version given `list of int`, `list of float`, `list of text` or `list of bool` reads the items as
-that kind, and is chosen for a list whose items can only be of that kind. Versions are tried in
-order, so it comes before the one given `list`. Such a list keeps them bare, as C numbers and
-truths, except a list of texts, whose items may be pieces of one text: read them with
-`dl_list_get`. A def given a list whose items can be of more than one kind is made once more for
-each of those kinds, and the call picks the one that fits as the program runs; a list of mixed
-kinds, or of no items, gets the def made for the rest.
-
-```
-machine first item of LIST
-    given list of int, gives int
-        return LIST->items.same[0].i;
-    given list, gives value
-        return dl_list_get(LIST, 0);
-
-def first of NUMBERS
-    First item of NUMBERS.
-
-Say first of [7, 8].
-Say first of ["a", 1].
-
-resources
-    lib/grammar
-    lib/console
-```
-
-Output: `7`, then `a`. The first call is to a `first of` made for a list of whole numbers: it has a
-whole number to give, with no check of its kind.
+- **C borrows what it is given**: to keep a value, it calls `dl_keep`. A place in `word->keeps` is taken over instead: the caller gives
+  the C a value of its own.
+- **A list or table that a name holds is copied when something keeps it**, so each holds its own. Where the name is read for the last time,
+  the C gets the name's own value, uncopied. A place, a shared name, and a name that a word's C reads after its lines are always copied.
+- **Versions are tried in order**, and the first whose kinds fit runs. A word of lines is made once for each of the kinds it is given.
+- **A question or a sign the compiler can work out**, it works out itself, when the language says what it is (`word->answers`, `word->as_c`).
 
 ### statement
 
@@ -410,20 +304,20 @@ Its `hook line` runs when such a line is read. Here the lines under `helpers` be
 ```
 statement helpers
     hook line LINE
-        LINE["shared c"] is true.
+        LINE["shared c"] is true
 
 helpers
     static long cube(long n) { return n * n * n; }
 
-machine cube of NUMBER
-    given int gives int
+native cube of NUMBER
+    int -> int
         return cube(NUMBER);
 
-Say cube of 3.
+say cube of 3
 
 resources
-    lib/grammar
-    lib/console
+    tiny/language
+    tiny/words
 ```
 
 Output: `27`
@@ -436,18 +330,18 @@ is part of the phrase, not a place:
 ```
 statement keep NAMES
     hook define WORD
-        Add "NAMES" to WORD["literal"].
+        add "NAMES" to WORD["literal"]
 
-def AMOUNT KM in meters
-        Keep KM.
-    AMOUNT * 1000.
+word AMOUNT KM in meters
+        keep KM
+    AMOUNT * 1000
 
-Say 5 KM in meters.
+say 5 KM in meters
 
 resources
-    lib/grammar
-    lib/console
-    lib/math
+    tiny/language
+    tiny/words
+    tiny/numbers
 ```
 
 Output: `5000`
@@ -456,27 +350,26 @@ Output: `5000`
 
 A mistake teaches the compiler a line that people often write wrong. It has no hook. It says how
 the wrong line looks (its name, or `words`), what it should be (`write`), and why (`because`).
-When a line looks like that and no word reads it, the compiler stops with the reason and the
+When a line looks like that and no word reads it, the language that reads it stops with the reason and the
 line as it should be, with the places filled in:
 
 ```
 mistake echo WORDS
     write say WORDS
-    because def-phrase shows a value with `say`
+    because a value is shown with `say`
 
-Echo 5.
+echo 5
 
 resources
-    lib/grammar
-    lib/console
+    tiny/language
+    tiny/words
 ```
 
 The compiler stops with:
 
 ```
-shop.def, line 5: def-phrase shows a value with `say`: `say 5`
+shop.def, line 5: a value is shown with `say`: `say 5`
     echo 5
-    ^^^^
 ```
 
 When the line as it should be does not read either, the compiler does not say the mistake, as the
@@ -512,7 +405,7 @@ An entry's name is how it is written: `statement helpers` is written `helpers`, 
 | `hook command NAME WORDS from FILE` | language | `def-phrase NAME` is asked for | def-phrase, with the words of FILE |
 | `hook command` | language | `def-phrase COMMAND` is one the kernel does not know | C |
 
-With a NAME in capitals (`WORD`, `LINE`), the hook is written in def-phrase and NAME is the table
+With a NAME in capitals (`WORD`, `LINE`), the hook is written in lines of def-phrase and NAME is the table
 of the word or the line. Without one, it is C. An entry may have both for one moment: facts in def-phrase, which tell a reader or
 an editor what is said, and the C that does it. When a word is made, the hooks run in order: the
 language's, then the flags', in the order they are written.
@@ -525,19 +418,18 @@ is, in a word's body too.
 ```
 statement twice WORDS
     hook line LINE
-        Add "WORDS" to LINE["instead"].
-        Add "WORDS" to LINE["instead"].
+        add "WORDS" to LINE["instead"]
+        add "WORDS" to LINE["instead"]
 
-def greet NAME
-    Twice say "hello " NAME.
+word greet NAME
+    twice say "hello " then NAME
 
-Twice say 5.
-Greet "Ada".
+twice say 5
+greet "Ada"
 
 resources
-    lib/grammar
-    lib/console
-    lib/joined
+    tiny/language
+    tiny/words
 ```
 
 Output: `5`, `5`, `hello Ada`, then `hello Ada`
@@ -547,28 +439,23 @@ In a flag, `WORD["instead"]` are lines to read in the place of the whole word. T
 ```
 statement also said OTHER
     hook define WORD
-        Add "def {phrase}" to WORD["instead"], where phrase is WORD["phrase"].
-        Add "def OTHER" to WORD["instead"].
-        For each line in WORD["text"] split exactly by a line break:
-            Add "    {line}" to WORD["instead"].
+        add "word " then WORD["phrase"] to WORD["instead"]
+        add indented WORD["text"] to WORD["instead"]
+        add "word OTHER" to WORD["instead"]
+        add indented WORD["text"] to WORD["instead"]
 
-def double NUMBER
-        Also said NUMBER doubled.
-    NUMBER * 2.
+word double NUMBER
+        also said NUMBER doubled
+    NUMBER * 2
 
-Say double 4.
-Say 5 doubled.
+say double 4
+say 5 doubled
 
 resources
-    lib/grammar
-    lib/kernel
-    lib/console
-    lib/lists
-    lib/joined
-    lib/forms
-    lib/tables
-    lib/text
-    lib/math
+    tiny/language
+    tiny/words
+    tiny/numbers
+    tiny/kernel
 ```
 
 Output: `8`, then `10`
@@ -588,9 +475,9 @@ Output: `8`, then `10`
 A fact line is one of:
 
 ```
-WORD["FACT"] is VALUE.
-Add VALUE to WORD["FACT"].
-LINE["FACT"] is VALUE.
+WORD["FACT"] is VALUE
+add VALUE to WORD["FACT"]
+LINE["FACT"] is VALUE
 ```
 
 FACT is one of the names below, or [one of your own](#any-other-wordfact). VALUE is a number, a text, `true`, `false`, or a place of
@@ -611,10 +498,10 @@ These are set in a `hook define WORD` of a language or a flag.
 | [`WORD["own"]`](#wordown) | `true` or `false` | only the files of the word's own package see it |
 | [`WORD["stops"]`](#wordstops) | `true` or `false` | the word never comes back |
 | [`WORD["outside"]`](#wordoutside) | `true` or `false` | the word reaches outside the program: what it said while compiling is not kept |
-| [`WORD["is the result"]`](#wordis-the-result) | `true` or `false` | the word is what a def gives, for its proofs |
+| [`WORD["is the result"]`](#wordis-the-result) | `true` or `false` | the word is what a word of lines gives, for its proofs |
 | [`WORD["is the end"]`](#wordis-the-end) | `true` or `false` | the word is when a word ends, for its proofs |
 | [`WORD["has its name"]`](#wordhas-its-name) | a place name, or `""` | the place is a variable's name, which gets what the word gives |
-| [`WORD["is changed"]`](#wordis-changed) | place names, added | places of a def that are the names given there, which its lines set; of a word in C, the lists and tables it changes |
+| [`WORD["is changed"]`](#wordis-changed) | place names, added | places of a word of lines that are the names given there, which its lines set; of a word in C, the lists and tables it changes |
 | [`WORD["literal"]`](#wordliteral) | words, added | words in capitals that are part of the phrase |
 | [`WORD["signs"]`](#wordsigns) | a sign and a name, added | a sign beside a place, like the `ⁿ` of `NUMBERⁿ`, is a place of that name |
 | [`WORD["is its name"]`](#wordis-its-name) | place names, added | the value of the place is the name written there, as a text |
@@ -627,7 +514,7 @@ These are set in a `hook define WORD` of a language or a flag.
 
 Who reads the word's body. VALUE is one of:
 
-- a language's name, like `"def"`: that language's `hook read` reads the body. The file the entry
+- a language's name, like `"word"`: that language's `hook read` reads the body. The file the entry
   is written in must have that language among its resources. See `recipe` under [language](#language).
 - `"nothing"`: the word has no body.
 
@@ -639,20 +526,24 @@ Who reads the word's body. VALUE is one of:
 #### `WORD["indented"]`
 
 Names of places, added with `add "NAMES" to WORD["indented"]`. An indented place takes the lines
-indented under the line, and the word's C puts them where they run. The library's flag `BODY is under it` sets it:
+indented under the line, and the word's C puts them where they run:
 
 ```
-machine do COUNT times BODY
-        BODY is under it.
-    given int
+statement under it PLACES
+    hook define WORD
+        add "PLACES" to WORD["indented"]
+
+native do COUNT times BODY
+        under it BODY
+    int
         for (int64_t again = 0; again < COUNT; again++) BODY
 
-Do 2 times:
-    Say "hi".
+do 2 times
+    say "hi"
 
 resources
-    lib/grammar
-    lib/console
+    tiny/language
+    tiny/words
 ```
 
 Output: `hi`, then `hi`. An indented place is not written in the line: `do 2 times` is the whole line.
@@ -661,22 +552,29 @@ With two indented places, the second is in the middle of the phrase. The line en
 first one begins, and the rest of the phrase is the line after its lines, at the same indent:
 
 ```
-machine check QUESTION THEN else ELSE
-        THEN is under it.
-        ELSE is under it.
-        QUESTION decides.
-    given bool
+statement under it PLACES
+    hook define WORD
+        add "PLACES" to WORD["indented"]
+
+statement chosen by PLACE
+    hook define WORD
+        WORD["decides"] is "PLACE"
+
+native check QUESTION THEN else ELSE
+        under it THEN ELSE
+        chosen by QUESTION
+    bool
         if (QUESTION) THEN else ELSE
 
-Check 2 > 1:
-    Say "bigger".
-Else:
-    Say "not bigger".
+check 2 > 1
+    say "bigger"
+else
+    say "not bigger"
 
 resources
-    lib/grammar
-    lib/console
-    lib/comparison
+    tiny/language
+    tiny/words
+    tiny/numbers
 ```
 
 Output: `bigger`. `THEN` is the lines under `check 2 > 1`, and `ELSE` the lines under `else`.
@@ -685,38 +583,44 @@ Output: `bigger`. `THEN` is the lines under `check 2 > 1`, and `ELSE` the lines 
 
 Names of places, added with `add "NAMES" to WORD["later"]`. A place is normally worked out once,
 before the word runs. A later place is worked out where the word's C uses it, as often as the C
-says. An indented place is always later. The library's flag `QUESTION is worked out later` sets it:
+says. An indented place is always later.
 
 ```
-machine as long as QUESTION BODY
-        BODY is under it.
-        QUESTION is worked out later.
-    given bool
+statement worked out later PLACE
+    hook define WORD
+        add "PLACE" to WORD["later"]
+
+statement under it PLACES
+    hook define WORD
+        add "PLACES" to WORD["indented"]
+
+native as long as QUESTION BODY
+        under it BODY
+        worked out later QUESTION
+    bool
         while (QUESTION) BODY
 
-x is 1.
-As long as x < 100:
-    x is x * 3.
-Say x.
+x is 1
+as long as x < 100
+    x is x * 3
+say x
 
 resources
-    lib/grammar
-    lib/forms
-    lib/console
-    lib/comparison
-    lib/math
+    tiny/language
+    tiny/words
+    tiny/numbers
 ```
 
 Output: `243`. `x < 100` is asked before each time.
 
-The `given` line says what a later place is:
+The kind that a version has for a later place says what it is:
 
 - `bool`: a question. It is written where the C uses it, as true or false.
 - `nothing`: a step, a line that gives nothing, like `say "hi"`. It is written where the C uses it,
   followed by `;`.
 - any other kind: a value. The C uses it with `GIVE(PLACE)`, below.
 
-A word may have a `given` line with a step in a place and another with a value in the same place. What is written
+A word may have a version with a step in a place and another with a value in the same place. What is written
 there picks one: `say "hi"` the step, `"hi"` the value.
 
 #### `WORD["decides"]`
@@ -725,111 +629,119 @@ The name of a place, set with `WORD["decides"] is "NAME"`. The word runs only on
 places, and this place decides which: the first when it is true, the second when it is false. When
 its answer is known while compiling, only that place is written, and the question is not. Every
 kind is taken in it: a value that is not `true` or `false` counts as true unless it is nothing,
-`false`, 0 or empty. See `check` under [`WORD["indented"]`](#wordindented); the library's flag `QUESTION decides` sets it.
+`false`, 0 or empty. See `check` under [`WORD["indented"]`](#wordindented).
 
 #### `WORD["ends"]`
 
 `true` or `false`. With `true`, the word's C may end the word it is used in, which then gives the
-value of a later place. This is how a word gives its value before its last sentence:
+value of a later place. This is how a word gives its value before its last line:
 
 ```
-machine stop with VALUE
-        VALUE is worked out later.
-        Ends the word.
-    given value
+statement worked out later PLACE
+    hook define WORD
+        add "PLACE" to WORD["later"]
+
+statement ends the word
+    hook define WORD
+        WORD["ends"] is true
+
+native stop with VALUE
+        worked out later VALUE
+        ends the word
+    value
         END(VALUE);
 
-def size of N
-    Stop with "none" when N = 0.
-    Stop with "one" when N = 1.
-    "many".
+word size of N
+    if N = 0
+        stop with "none"
+    if N = 1
+        stop with "one"
+    "many"
 
-Say size of 0.
-Say size of 1.
-Say size of 7.
+say size of 0
+say size of 1
+say size of 7
 
 resources
-    lib/grammar
-    lib/forms
-    lib/console
-    lib/comparison
+    tiny/language
+    tiny/words
+    tiny/numbers
 ```
 
 Output: `none`, `one`, then `many`. The kinds of `VALUE` are kinds that `size of` gives. Such a word
-is used only in a word, and only as a step: a line of its own, or a place given `nothing`, like
-`STEP` in `STEP when QUESTION`. The library's flag `ends the word` sets it.
+is used only in a word, and only as a step: a line of its own, or a place given `nothing`, as
+the lines under `if`.
 
-A line that surely ends the word ends its lines there: `stop with N when N is a whole number`, in
-the word made for a whole number, where the compiler answers the question from the kinds. The
-lines below it are not compiled for that kind, and give it none of their kinds.
+A line that surely ends the word ends its lines there, also when that is known only of the kinds a word is made for. The lines below
+it are not compiled for those kinds, and give the word none of theirs.
 
 #### `WORD["own"]`
 
 `true` or `false`. With `true`, only the files of the package the word is in see it: it is a step
 of the package's other words. A file of another package does not see it, even when it uses the
-word's file, so a program cannot call it, `find` does not show it, the find index leaves it out,
+word's file, so a program cannot call it,
 and a line that names it is told what it would be told of any word that is not there. The words
-that use it still run it, as their lines are the package's. The C of a machine word with a C name
+that use it still run it, as their lines are the package's. The C of a word with a C name
 is still called by that name.
 
 #### `WORD["stops"]`
 
 `true` or `false`. With `true`, the word never comes back, so what is proven of a line after it holds only where the word was
-not come to. The library's flag `never goes on` sets it, for `give up because MESSAGE`.
+not come to.
 
 #### `WORD["outside"]`
 
 `true` or `false`. With `true`, what the word gives or changes is outside the program: a file, the clock, what a
 person types. The compiler keeps what lines said while compiling and does not run them again while nothing they
-are made of changed. Lines that run such a word run again each time. The library's flag `can differ each time` sets it.
+are made of changed. Lines that run such a word run again each time.
 
 #### `WORD["is the result"]`
 
-`true` or `false`. With `true`, the word is what the def around it gives, for the lines under that def's `Proofs:`. It is said
-nowhere else, and its C never runs. The library's flag `is what a def gives` sets it, for `the result`.
+`true` or `false`. With `true`, the word is what the word around it gives, for the lines that say what always holds of that one. It is
+said nowhere else, and its C never runs. See `outcome` under [The parts of a word](#the-parts-of-a-word).
 
 #### `WORD["is the end"]`
 
-`true` or `false`. With `true`, the word is the time a word is done, for the lines under that word's `Proofs:`.
-`repeat until QUESTION` says `QUESTION when it ends`, and `add ITEM to LIST` says `the count of LIST > 0 when it ends`, so the lines after
-them can rest on it. It is said nowhere else. The
-library's flag `is when a word ends` sets it, for `it ends`.
+`true` or `false`. With `true`, the word is the time a word is done, for the lines that say what always holds of a word: a question
+that is said to be so then holds after that word. In `def`, `repeat until QUESTION` says `QUESTION when it ends`, so the lines after it
+can rest on it. It is said nowhere else.
 
 #### `WORD["has its name"]`
 
 A place name, or `""` for none. A place is normally given a value. The place named here takes a
 variable's name instead, and the variable gets what the word gives, as in `NAME is VALUE`,
 and so does a place that is not the first: `put twice VALUE into NAME`. A C word gets the name as a
-text, or sets the variable itself with `SET(NAME, VALUE)`, below. The library's flag
-`NAME is set` sets it.
+text, or sets the variable itself with `SET(NAME, VALUE)`, below.
 
 #### `WORD["is changed"]`
 
-Names of places of a def, added with `add "NAMES" to WORD["is changed"]`. A def's place is
+Names of places of a word of lines, added with `add "NAMES" to WORD["is changed"]`. Such a word's place is
 normally a value it is given, and its lines may not set it. A place named here is the name given
 there, as it is, not a copy of its value: the lines read it and set it, and the caller's name has
 what they set, of whatever kind. Such a place is given a name, never a value, and a line that
-gives it to a word that changes it sets that name too. The library's flag `ITEM is changed`
-sets it:
+gives it to a word that changes it sets that name too:
 
 ```
-def ITEM exceeds STEP
-        ITEM is changed.
-    ITEM is ITEM + STEP.
+statement changes NAMES
+    hook define WORD
+        add "NAMES" to WORD["is changed"]
 
-x is 5.
-x exceeds 3.
-Say x.
+word raise ITEM by STEP
+        changes ITEM
+    ITEM is ITEM + STEP
+
+x is 5
+raise x by 3
+say x
 
 resources
-    lib/grammar
-    lib/forms
-    lib/console
-    lib/math
+    tiny/language
+    tiny/words
+    tiny/numbers
 ```
 
-Output: `8`. In the C the def is given where the name is, so a text the name alone has can grow
-where it is, in a def that calls itself too, and what else the call is given is held while it
+Output: `8`. In the C the word is given where the name is, so a text the name alone has can grow
+where it is, in a word that calls itself too, and what else the call is given is held while it
 runs.
 
 For a word in C, the places named are the lists and tables its C puts something in or takes something out of, as
@@ -840,46 +752,49 @@ For a word in C, the places named are the lists and tables its C puts something 
 
 Words, added with `add "NAMES" to WORD["literal"]`. In a pattern, a word in capitals is a place
 and any other word is part of the phrase. A word listed here is part of the phrase, as written. See
-`keep` under [flag](#flag): `def AMOUNT KM in meters`, with `keep KM`, is written `5 KM in meters`.
+`keep` under [flag](#flag): `AMOUNT KM in meters`, with `keep KM`, is written `5 KM in meters`.
 
 #### `WORD["signs"]`
 
 A sign that is a place, and what the place is called, added with `add "SIGN NAME" to WORD["signs"]`. A sign
 is what a phrase writes right beside a place, as `²` in `NUMBER²`; it is part of the phrase, unless it is
-added here. The library's flag `ⁿ is N` does that: in `def NUMBERⁿ`, `ⁿ` is the place N. What `ⁿ` says in
-a line is for the language that reads it: for `def`, the name `n`, N in small letters.
+added here: with `add "ⁿ N" to WORD["signs"]`, the `ⁿ` of `NUMBERⁿ` is the place N. What `ⁿ` says in
+a line is for the language that reads it, as the name `n`, N in small letters.
 
 #### `WORD["is its name"]`
 
 Names of places, added with `add "NAMES" to WORD["is its name"]`. Such a place takes one word, as
 it is written in the line, and the word gets it as a text: with `ITEM` added, `ITEM of TABLE` reads
-`x of point` with ITEM the text `"x"`. The library's flag `ITEM is taken as written` sets it.
+`x of point` with ITEM the text `"x"`.
 
 #### `WORD["c name"]`
 
 A name C can have, like `"dl_letters"`, for a word whose body is C. Any C in the program, in
 shared C or in another word's body, calls the word by that name, with its places in order
 and then `where`: `dl_letters(TEXT, where)`. The call goes to the same function the word itself
-runs, so it costs nothing more. A word with one `given` line takes and gives its kinds in C, like
+runs, so it costs nothing more. A word with one version takes and gives its kinds in C, like
 `int64_t`; a word with several takes and gives values, `dl_value`, and picks its version as it does
-in a program. The word is a C function, with no indented, later or naming places and no `END`. The
-library's flag `c calls it NAME` sets it:
+in a program. The word is a C function, with no indented, later or naming places and no `END`:
 
 ```
-machine twice NUMBER
-        c calls it twice.
-    given int, gives int
+statement called NAME
+    hook define WORD
+        WORD["c name"] is "NAME"
+
+native twice NUMBER
+        called twice
+    int -> int
         return NUMBER * 2;
 
-machine four times NUMBER
-    given int, gives int
+native four times NUMBER
+    int -> int
         return twice(twice(NUMBER, where), where);
 
-Say four times 5.
+say four times 5
 
 resources
-    lib/grammar
-    lib/console
+    tiny/language
+    tiny/words
 ```
 
 Output: `20`.
@@ -887,8 +802,7 @@ Output: `20`.
 #### Any other `WORD["FACT"]`
 
 A library may set facts of its own. They are kept with the word, for whoever asks: C with `fact_in(&word->facts, "FACT")`, and lines that
-run while compiling with `self["words"][PHRASE]["FACT"]`. The file that sets a fact reads it too. The language `def` stops at one
-that nothing reads, as it would do nothing and not say so.
+run while compiling with `self["words"][PHRASE]["FACT"]`. The file that sets a fact reads it too.
 
 ### A statement line's facts
 
@@ -932,33 +846,24 @@ threads are always there.
 `true`: the line is written like the statement and means something else, so it is read as if the statement were not there.
 
 ```
-statement COUNT cups of WHAT
-    hook line LINE
-        Fits is whether the number "COUNT" holds is not nothing.
-        LINE["is not mine"] is not fits.
-        Fits? Add "say COUNT * 240" to LINE["instead"].
+statement COUNT cups
+    hook line
+        if (self->args[0][0] < '0' || self->args[0][0] > '9') self->declined = true;
+        else push(&self->replace, line_of(self->line, form("say %s * 240", self->args[0])));
 
-def my cups of WHAT
-    Say WHAT " in my cups".
+word my cups
+    say "my own"
 
-2 cups of flour.
-My cups of "tea".
+2 cups
+my cups
 
 resources
-    lib/grammar
-    lib/kernel
-    lib/console
-    lib/forms
-    lib/joined
-    lib/kinds
-    lib/lists
-    lib/logic
-    lib/math
-    lib/numbers
-    lib/tables
+    tiny/language
+    tiny/words
+    tiny/numbers
 ```
 
-Output: `480`, then `tea in my cups`
+Output: `480`, then `my own`. In C, as here, it is `self->declined`.
 
 #### `LINE["runs first"]` and `LINE["runs last"]`
 
@@ -968,14 +873,14 @@ name for the kernel. The kernel knows no words, so this is how a library says, i
 `self` is filled and given back:
 
 ```
-Before lines run while compiling with SELF:
-    SELF is the language as it is.
+before lines run while compiling with SELF
+    SELF is the language now
 
-After lines run while compiling with SELF:
-    Tell the compiler SELF.
+after lines run while compiling with SELF
+    tell the compiler SELF
 ```
 
-These are the lines of the library's `kernel`, under statements that set the two facts to
+These are the lines of [tiny's `kernel`](tests/tiny/kernel/kernel.def), under statements that set the two facts to
 `"SELF"`. The kernel leaves the language in the file named by the environment's
 `DEF_PHRASE_STATE`, and reads what changed from the one named by `DEF_PHRASE_TOLD`. In both, a
 record is a line: how deep, the name, the kind and the value, with a tab between.
@@ -991,7 +896,7 @@ line in a word.
 
 A C word with an indented place, a later place, `WORD["ends"]`, or a `SET` is not called. Its C is
 written where the word is used, with its places filled in. A place that is worked out first is its
-value, an indented place is its lines, and a later place is as its `given` line says. In that C:
+value, an indented place is its lines, and a later place is as the kind of the version says. In that C:
 
 | Written | Is |
 |---|---|
@@ -1005,28 +910,35 @@ value, an indented place is its lines, and a later place is as its `given` line 
 | `SETS(NAME)` | `1` when the word's indented lines set the variable named in NAME, else `0` |
 | `where` | the place in the program, for errors |
 
-With `gives YES or NO` after the kinds of a `given` line, the word gives what those places give.
-This word works out only one of two values:
+A version may give what later places give (`version->gives_places`), which `native` says as `-> YES or NO`. This word works out only
+one of two values:
 
 ```
-machine YES or else NO by QUESTION
-        YES is worked out later.
-        NO is worked out later.
-        QUESTION decides.
-    given value, value, bool gives YES or NO
+statement worked out later PLACE
+    hook define WORD
+        add "PLACE" to WORD["later"]
+
+statement chosen by PLACE
+    hook define WORD
+        WORD["decides"] is "PLACE"
+
+native when QUESTION give YES or else NO
+        worked out later YES
+        worked out later NO
+        chosen by QUESTION
+    bool, value, value -> YES or NO
         if (QUESTION) GIVE(YES); else GIVE(NO);
 
-def loud TEXT
-    Say "working out " TEXT.
-    TEXT.
+word loud TEXT
+    say "working out " then TEXT
+    TEXT
 
-Say loud "a" or else loud "b" by 2 < 1.
+say when 2 < 1 give loud "a" or else loud "b"
 
 resources
-    lib/grammar
-    lib/console
-    lib/comparison
-    lib/joined
+    tiny/language
+    tiny/words
+    tiny/numbers
 ```
 
 Output: `working out b`, then `b`. `loud "a"` is never worked out.
@@ -1034,24 +946,25 @@ Output: `working out b`, then `b`. `loud "a"` is never worked out.
 `TRY` is how a library lets a program go on after an error. The C below asks about a step:
 
 ```
-machine STEP it broke
-        STEP is worked out later.
-    given nothing, gives bool
+statement worked out later PLACE
+    hook define WORD
+        add "PLACE" to WORD["later"]
+
+native broken STEP
+        worked out later STEP
+    nothing -> bool
         GIVE(!TRY(STEP));
 
-Say 1 / 0.
-It broke?
-    Say "carried on, though " 2 + 2.
+if broken say 1 / 0
+    say "carried on"
 
 resources
-    lib/grammar
-    lib/console
-    lib/math
-    lib/joined
+    tiny/language
+    tiny/words
+    tiny/numbers
 ```
 
-Output: `carried on, though 4`. (That `it broke?` asks about the line before it is the language
-`def`'s doing: see def-phrase-lib's READING.md.)
+Output: `carried on`
 
 - An error is what C says with `dl_error(where, "...", ...)`, or with `dl_fail(where, TEXT)`, which
   takes over a `dl_text`. `dl_reason()` gives, as a `dl_text`, what the last one that a `TRY` stopped said.
@@ -1068,19 +981,21 @@ them in any language, and its reader reads them like any other word.
 `ADD` makes a list one value at a time, each worked out where the C says:
 
 ```
-machine COUNT tries at MADE
-        MADE is worked out later.
-    given int, value, gives list
+statement worked out later PLACE
+    hook define WORD
+        add "PLACE" to WORD["later"]
+
+native list COUNT of MADE
+        worked out later MADE
+    int, value -> list
         for (int64_t n = 0; n < COUNT; n++) ADD(MADE);
 
-Tries is 3 tries at (6 * 7).
-Say tries.
+say list 3 of 6 * 7
 
 resources
-    lib/grammar
-    lib/forms
-    lib/console
-    lib/math
+    tiny/language
+    tiny/words
+    tiny/numbers
 ```
 
 Output: `[42, 42, 42]`.
@@ -1091,45 +1006,35 @@ There are two ways to add a whole language.
 
 **1. Write its body as def-phrase, while compiling.** A `hook body WORD` in def-phrase gets the body
 in `WORD["text"]` and the places in `WORD["places"]`, and adds def-phrase lines to `WORD["lines"]`.
-This one makes a word of a list of lines:
+This one makes a word of the text under it:
 
 ```
-language list
+language quote
     hook define WORD
-        WORD["reads"] is "def".
+        WORD["reads"] is "word"
     hook body WORD
-        Add "all is an empty list" to WORD["lines"].
-        For each line in WORD["text"] split exactly by a line break:
-            Add "add {line} to all" to WORD["lines"].
-        Add "all" to WORD["lines"].
+        add quoted WORD["text"] to WORD["lines"]
 
-list small primes
-    2
-    3
-    5
+quote the motto
+    Say it once, and mean it.
 
-Say small primes.
+say the motto
 
 resources
-    lib/grammar
-    lib/kernel
-    lib/console
-    lib/lists
-    lib/joined
-    lib/forms
-    lib/text
-    lib/tables
+    tiny/language
+    tiny/words
+    tiny/kernel as self
 ```
 
-Output: `[2, 3, 5]`
+Output: `Say it once, and mean it.`
 
 A `hook body WORD` in def-phrase runs when every word of the file is known, those below it too. When it stops, as with
 `give up because`, the error is told at the word's line.
 
 A `hook body` in C may write the body as C instead: it sets `does` to `CCODE` and `reads` to `BODY_VERSIONS`, and adds the versions
-as the reader below does. The library's `template` does this.
+as the reader below does.
 
-**2. Bring a reader, in C.** This is how the language `def` is made:
+**2. Bring a reader, in C.** [tiny's](tests/tiny/language/read.c) is short enough to read whole. The language `def` is made this way too:
 
 | Hook | def-phrase's |
 |---|---|
@@ -1137,48 +1042,48 @@ as the reader below does. The library's `template` does this.
 | `hook read` | reads a word's lines into a tree |
 | `hook lines` | reads a program's own lines |
 | `hook command` | `def-phrase plan`, `find`, `index` and `read` |
-| `hook command check from commands/check` | `def-phrase check` and `describe`, told in def-phrase |
+| `hook command check from commands/check` | `def-phrase check` and `describe`, told in def itself |
 
 A program's own lines are read by the language with `hook lines` that the program uses.
 
 #### A body in C, written your way
 
-A language whose words are C needs only a `hook read`, and [`WORD["in c"]`](#wordin-c). Here `KIND -> KIND` says what a word of one
+A language whose words are C needs only a `hook read`, and [`WORD["in c"]`](#wordin-c). Here `KIND => KIND` says what a word of one
 place takes and gives:
 
 ```
-language native
+language arrow
     hook define WORD
-        WORD["reads"] is "native".
-        WORD["in c"] is true.
+        WORD["reads"] is "arrow"
+        WORD["in c"] is true
     hook read
         for (size_t i = 0; i < self->lines->length; i++) {
             Line *line = self->lines->at[i];
             Tokens said = tokens_of(line, line->text);
             const char *from = kind_named(said.at[0].text), *to = kind_named(said.at[said.length - 1].text);
-            if (!from || !to) fail(line, "a line of `native` is `KIND -> KIND`, with its C under it");
+            if (!from || !to) fail(line, "a line of `arrow` is `KIND => KIND`, with its C under it");
             Version *version = version_added(self->word, line);
             version->given[0] = from, version->gives = to;
             push(&version->among, (void *)to);
         }
 
-native triple NUMBER
-    int -> int
+arrow triple NUMBER
+    int => int
         return NUMBER * 3;
-    float -> float
+    float => float
         return NUMBER * 3;
 
-Say triple 14.
-Say triple 0.5.
+say triple 14
+say triple 0.5
 
 resources
-    lib/grammar
-    lib/console
+    tiny/language
+    tiny/words
 ```
 
 Output: `42`, then `1.5`.
 
-When its lines have words of their own, as `given` and `gives`, list them in the comment over the language, each further in and with
+When its lines have words of their own, as `given` and `gives` of the library's `machine`, list them in the comment over the language, each further in and with
 two spaces or more before what it means. The editor colors those words, and shows what is said of each:
 
 ```text
@@ -1217,7 +1122,8 @@ language def
 - **It is an app**, built once and kept until one of its files changes. What it says is what the command says, and it exits as the app does.
 - **One that takes `LINE` is told of the word at that line alone**, and of those it says: no other sentence is read. So it takes as long
   in a large program as in a small one, and works while another sentence is wrong. The file then has no `block` or `sentences`, and the word no `uses`.
-- **`the program as it is`**, of `lib/kernel`, is the program it was asked about, as a table:
+- **What the compiler gives it**, as it gives lines that run while compiling the [language](#the-language-while-compiling), is the program
+  it was asked about, as a table:
 
 | Of | Key | Holds |
 |---|---|---|
@@ -1314,11 +1220,11 @@ statement twice
         push(&self->replace, line_of(self->line, self->args[0]));
         push(&self->replace, line_of(self->line, self->args[0]));
 
-Twice say 5.
+twice say 5
 
 resources
-    lib/grammar
-    lib/console
+    tiny/language
+    tiny/words
 ```
 
 Output: `5`, then `5`.
@@ -1343,7 +1249,7 @@ A file with the resource `lib/kernel as self` can read the language as a table w
 - `kernel` as a package name, and `A0` to `A7` as place names
 - `( ) [ ] ,` are never part of a phrase
 - what a phrase writes right beside a place, and is no letter of English, is a *sign*, a word of its own:
-  `def NUMBER²` has the place `NUMBER` and the sign `²`, and `def √NUMBER` the sign `√`. The lines of a file
+  `NUMBER²` has the place `NUMBER` and the sign `²`, and `√NUMBER` the sign `√`. The lines of a file
   that sees the word take the sign apart too, so `x²` is `x` and `²` there. A name is still any name:
   where a file sets `x²`, `φβ` or `√` (`x² is 3`), that is one word in all the lines of the file. What it
   means where a phrase reads it too is for the language to say.
@@ -1369,5 +1275,7 @@ gap, so that the next behavior like it is a library's.
 2. `src/words.c`: its fact, a row in `word_facts`, or in `set_fact` when it sets more than one field.
 3. `src/kinds.c`, `src/proofs.c` and `src/emit.c`: its kinds, what is known of it, and its C. `src/follows.c` shows what follows from what is known.
 4. Tests for it, then `make check`, with gcc and with clang.
-5. The C of every other test must not change, but where the change is meant to change it. Time a
+5. Then the tests of a large library, as [def-phrase-lib](https://github.com/Pedram-A-Keyvani/def-phrase-lib): they show what the
+   small tests here cannot.
+6. The C of every other test must not change, but where the change is meant to change it. Time a
    few programs before and after.

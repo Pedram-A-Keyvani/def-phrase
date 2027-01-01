@@ -1,0 +1,17 @@
+A name that C cannot have.
+==========================
+
+statement flagged PLACE
+    hook define WORD
+        WORD["c name"] is "PLACE"
+
+native loud N
+        flagged two words
+    value
+        dl_print(N);
+
+loud 1
+
+resources
+    tiny/language
+    tiny/words

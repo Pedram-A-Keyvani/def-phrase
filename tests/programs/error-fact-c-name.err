@@ -1,0 +1,2 @@
+error-fact-c-name.def, line 6: a word has no fact `c name` that can be set to `two words`
+    WORD["c name"] is "PLACE"

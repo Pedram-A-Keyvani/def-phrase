@@ -1,0 +1,8 @@
+A comment after a line.
+=======================
+
+say 1 // one
+
+resources
+    tiny/language
+    tiny/words

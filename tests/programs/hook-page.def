@@ -1,0 +1,9 @@
+A language may lay out a file before its lines are read (shelf/splitting.def).
+==============================================================================
+
+say 1 / say 2
+
+resources
+    tiny/language
+    tiny/words
+    shelf/splitting

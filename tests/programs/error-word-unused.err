@@ -1,0 +1,2 @@
+error-word-unused.def, line 4: N is an argument, but the body never uses it
+    word loud N

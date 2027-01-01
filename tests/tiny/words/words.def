@@ -1,0 +1,38 @@
+Saying a value, naming one, and doing lines only when something is so.
+======================================================================
+
+native say VALUE
+    value
+        dl_print(VALUE);
+
+native NAME is VALUE
+        names NAME
+    value, value
+        SET(NAME, VALUE);
+
+native if QUESTION THEN else ELSE
+        holds THEN ELSE
+        asks QUESTION
+    bool
+        if (QUESTION) THEN else ELSE
+
+native if QUESTION THEN
+        holds THEN
+        asks QUESTION
+    bool
+        if (QUESTION) THEN
+
+FIRST and SECOND, as they are said, in one text.
+------------------------------------------------
+native FIRST then SECOND
+    value, value -> text
+        dl_text first = dl_shown(FIRST), second = dl_shown(SECOND);
+        char *both = dl_allocate(NULL, first->length + second->length + 1, 1);
+        memcpy(both, first->at, first->length);
+        memcpy(both + first->length, second->at, second->length);
+        dl_text made = dl_text_new(both, first->length + second->length);
+        free(both), dl_drop(dl_of_text(first)), dl_drop(dl_of_text(second));
+        return made;
+
+resources
+    language

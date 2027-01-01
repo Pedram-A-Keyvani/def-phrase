@@ -74,7 +74,7 @@ static void no_body(const Word *word) {
     bool planned = comment_under(word->line->file, word->line->number);
     if (planned && bodies_to_write) return;
     if (planned) fail(word->line, "`%s` has only a comment under it: its lines are still to write, under the comment that says what they do", word->line->text);
-    fail(word->line, "`%s` has no lines under it: its body is indented below it (def lines in a row share the body of the last)", word->line->text);
+    fail(word->line, "`%s` has no lines under it: its body is indented below it (words in a row share the body of the last)", word->line->text);
 }
 unsigned places_named(const Word *word, const List *names) {
     unsigned bits = 0;
@@ -145,7 +145,7 @@ static void add_pattern(Word *word, Line *line, const char *text) {
         for (int t = 0; t < pattern->length; t++) there |= pattern->at[t].kind == SIGN && !strcmp(pattern->at[t].text, sign);
         if ((unsigned char)*sign < 0x80) fail(line, "there is no flag `%s is %s`", sign, name);
         if (!there || place_length(name, name + strlen(name)) != strlen(name))
-            fail(line, "`%s is %s` calls a sign of the phrase by a name in capitals, as `ⁿ is N` does for `def NUMBERⁿ`: here no such sign stands right beside a place, or the name is not in capitals", sign, name);
+            fail(line, "`%s is %s` calls a sign of the phrase by a name in capitals, as `ⁿ is N` does for `NUMBERⁿ`: here no such sign stands right beside a place, or the name is not in capitals", sign, name);
         for (int t = 0; t < pattern->length; t++)
             if (pattern->at[t].kind == SIGN && !strcmp(pattern->at[t].text, sign)) pattern->at[t].text = name;
     }
@@ -301,7 +301,6 @@ static List facts_of(const Entry *entry) {
     List facts = {0};
     const Slot *slot = !strcmp(entry->kind, "language") ? entry->define : entry->line;
     if (entry->body) push(&facts, "written by"), push(&facts, (void *)entry->name); /* a language's `hook body` writes its bodies */
-    if (slot && !slot->name && mentioned(&slot->code->below, "BODY_WORDS")) push(&facts, "reads"), push(&facts, "def");
     if (!slot || !slot->name) return facts;
     const List *lines = &slot->code->below;
     for (size_t i = 0; i < lines->length; i++) {
@@ -417,7 +416,7 @@ static void declare(Loading *loading, Line *line, const char *kind, const char *
     for (size_t f = 0; f + 1 < facts.length; f += 2) {
         if (strcmp(facts.at[f], "title of")) continue;
         entry->title = facts.at[f + 1];
-        if (!is_title(name)) fail(line, "a title is one word with a capital, and a colon, as `Proofs:`");
+        if (!is_title(name)) fail(line, "a title is one word with a capital, and a colon");
     }
     entry->writes = !strcmp(kind, "statement") && entry->line->name && (!only_facts(entry->line) || mentioned(&entry->line->code->below, "\"instead\""));
     loading->writers += entry->writes;
@@ -1594,7 +1593,7 @@ static void finish(Loading *loading, Word *word, Entry *language, Hook *hook, bo
             fail(line, "%s, where `%s` is written, does not see the language `%s` that reads the body: it needs the resource `%s`", slash ? slash + 1 : language->home->path, language->name, word->reader, needed);
         }
         if (word->reader && (!reader || strcmp(reader->name, word->reader))) fail(line, "there is no language `%s` that reads a body: one with `hook read`", word->reader);
-        if (!reader || !reader->read) fail(line, "no language reads the body of this word: name one with `reads`, like WORD[\"reads\"] is \"def\"");
+        if (!reader || !reader->read) fail(line, "no language reads the body of this word: name one with `reads`");
         if (word->reads == BODY_WORDS) word->read = function_of(loading, reader->read), word->done = function_of(loading, language->done ? language->done : reader->done);
         else { /* its C is known at once */
             Hook read = {.program = loading->program, .word = word, .line = word->line, .lines = &word->line->below};

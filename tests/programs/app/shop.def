@@ -1,9 +1,9 @@
 the app: a file below its top sees the word there
 =================================================
 
-say from a part.
+say from a part
 
 resources
-    lib/grammar
+    tiny/language
+    tiny/words
     parts/part
-    lib/console

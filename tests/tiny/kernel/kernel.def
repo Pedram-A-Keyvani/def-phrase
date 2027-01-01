@@ -1,0 +1,134 @@
+What the compiler knows, for lines that run while compiling: it is given as records, a line each, and given back the same way.
+==============================================================================================================================
+
+for natives
+    #include <stdio.h>
+    static char *file_text(const char *path, size_t *length) {
+        FILE *file = path ? fopen(path, "rb") : NULL;
+        size_t room = 0, got = 0;
+        char *text = NULL;
+        *length = 0;
+        if (file) do {
+            text = dl_allocate(text, room = *length + 65536, 1);
+            *length += got = fread(text + *length, 1, room - *length, file);
+        } while (got);
+        if (file) fclose(file);
+        return text;
+    }
+    static dl_text unmarked(const char *from, const char *to) {
+        char *said = dl_allocate(NULL, to - from + 1, 1);
+        size_t length = 0;
+        for (; from < to; from++) said[length++] = *from != '\\' ? *from : *++from == 't' ? '\t' : *from == 'n' ? '\n' : *from;
+        dl_text text = dl_text_new(said, length);
+        free(said);
+        return text;
+    }
+    static void mark(FILE *file, dl_text text) {
+        for (size_t i = 0; i < text->length; i++) {
+            const char c = text->at[i];
+            if (c == '\\' || c == '\t' || c == '\n') fputc('\\', file);
+            fputc(c == '\t' ? 't' : c == '\n' ? 'n' : c, file);
+        }
+    }
+    static void record(FILE *file, int depth, dl_text name, dl_value value) {
+        fprintf(file, "%d\t", depth);
+        if (name) mark(file, name);
+        fprintf(file, "\t%c\t", value.tag == DL_BOOL ? 'b' : value.tag == DL_INT ? 'i' : value.tag == DL_FLOAT ? 'f' : value.tag == DL_TEXT ? 's'
+                : value.tag == DL_LIST ? 'l' : value.tag == DL_TABLE ? 't' : 'n');
+        if (value.tag == DL_BOOL || value.tag == DL_INT) fprintf(file, "%lld", (long long)value.as.i);
+        if (value.tag == DL_FLOAT) fprintf(file, "%.17g", value.as.f);
+        if (value.tag == DL_TEXT) mark(file, value.as.text);
+        fputc('\n', file);
+        for (size_t i = 0; value.tag == DL_LIST && i < value.as.list->length; i++) record(file, depth + 1, NULL, dl_list_at(value.as.list, i));
+        for (size_t i = 0; value.tag == DL_TABLE && i < value.as.table->length; i++) record(file, depth + 1, value.as.table->keys[i], value.as.table->values[i]);
+    }
+
+native the language now
+     -> table
+        size_t length;
+        char *text = file_text(getenv("DEF_PHRASE_STATE"), &length);
+        dl_table all = dl_table_new();
+        dl_value in[1000] = {dl_of_table(all)};
+        for (const char *line = text, *end; line && line < text + length; line = end + 1) {
+            end = memchr(line, '\n', text + length - line);
+            char *name;
+            const long depth = strtol(line, &name, 10);
+            const char *kind = memchr(++name, '\t', end - name), *said = kind + 3;
+            dl_value value = kind[1] == 't' ? dl_of_table(dl_table_new()) : kind[1] == 'l' ? dl_of_list(dl_list_new()) : kind[1] == 's' ? dl_of_text(unmarked(said, end))
+                : kind[1] == 'i' ? dl_int(strtoll(said, NULL, 10)) : kind[1] == 'f' ? dl_float(strtod(said, NULL)) : kind[1] == 'b' ? dl_bool(*said == '1') : dl_nothing();
+            in[depth + 1] = value;
+            if (in[depth].tag == DL_LIST) { dl_list_add(in[depth].as.list, value); continue; }
+            dl_text called = unmarked(name, kind);
+            dl_table_put(in[depth].as.table, called, value);
+            dl_drop(dl_of_text(called));
+        }
+        free(text);
+        return all;
+
+native tell the compiler STATE
+    table
+        FILE *file = fopen(getenv("DEF_PHRASE_TOLD"), "wb");
+        for (size_t i = 0; i < STATE->length; i++) record(file, 0, STATE->keys[i], STATE->values[i]);
+        if (fclose(file)) dl_error(where, "the compiler could not be told");
+
+TEXT with a quotation mark on each side: how a line says it.
+------------------------------------------------------------
+native quoted TEXT
+    text -> text
+        char *said = dl_allocate(NULL, TEXT->length + 2, 1);
+        memcpy(said + 1, TEXT->at, TEXT->length);
+        said[0] = said[TEXT->length + 1] = '"';
+        dl_text made = dl_text_new(said, TEXT->length + 2);
+        free(said);
+        return made;
+
+The part of TABLE called KEY: nothing when it has none. `TABLE["KEY"]` is read as this.
+---------------------------------------------------------------------------------------
+native add VALUE to TABLE part KEY
+    value kept, table, text
+        const dl_value *held = dl_table_find(TABLE, KEY);
+        if (!held) dl_table_put(TABLE, KEY, dl_of_list(dl_list_new())), held = dl_table_find(TABLE, KEY);
+        dl_list_add(held->as.list, dl_kept(VALUE));
+
+native TABLE part KEY is VALUE
+    table, text, value kept
+        dl_table_put(TABLE, KEY, dl_kept(VALUE));
+
+native TABLE part KEY
+    table, text -> value
+        const dl_value *held = dl_table_find(TABLE, KEY);
+        return held ? dl_keep(*held) : dl_nothing();
+
+TEXT with each of its lines further in, as the body of a word.
+---------------------------------------------------------------
+native indented TEXT
+    text -> text
+        char *said = dl_allocate(NULL, TEXT->length * 5 + 5, 1);
+        size_t length = 0;
+        for (size_t i = 0; i < TEXT->length; i++) {
+            if (!i || TEXT->at[i - 1] == '\n') memcpy(said + length, "    ", 4), length += 4;
+            said[length++] = TEXT->at[i];
+        }
+        dl_text made = dl_text_new(said, length);
+        free(said);
+        return made;
+
+What the compiler puts around the lines that run while compiling.
+-----------------------------------------------------------------
+statement before lines run while compiling with SELF
+    hook line LINE
+        LINE["runs first"] is "SELF"
+
+statement after lines run while compiling with SELF
+    hook line LINE
+        LINE["runs last"] is "SELF"
+
+before lines run while compiling with SELF
+    SELF is the language now
+
+after lines run while compiling with SELF
+    tell the compiler SELF
+
+resources
+    language
+    words

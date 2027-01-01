@@ -1,3 +1,0 @@
-error-why-dangling.def, line 3: `+` needs something after it: `A + B`
-    say 1 +
-          ^

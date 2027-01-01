@@ -44,5 +44,6 @@ do without it. Change the kernel only when nothing there can, and then so that t
 make && make check
 ```
 
-It needs def-phrase-lib beside this folder. A test is `tests/programs/NAME.def` with `NAME.out` or `NAME.err`; the top of
+It needs no library: the tests are told in [tiny](tests/tiny/README.md). Never write one with the words of a library; those are in
+def-phrase-lib, and `sh ../def-phrase-lib/tests/all.sh` runs them with this compiler. Do it when kinds, proofs or the C change. A test is `tests/programs/NAME.def` with `NAME.out` or `NAME.err`; the top of
 [tests/run.sh](tests/run.sh) says what else may be beside it. An example in KERNEL.md is a test too.

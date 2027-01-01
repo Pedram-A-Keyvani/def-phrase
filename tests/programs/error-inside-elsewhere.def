@@ -1,0 +1,14 @@
+A word written in another is said by that one alone.
+====================================================
+
+word loud N
+    word louder
+        N
+    louder
+
+say loud 1
+say louder
+
+resources
+    tiny/language
+    tiny/words

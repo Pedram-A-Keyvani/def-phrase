@@ -1,0 +1,12 @@
+A name that may not be set yet.
+===============================
+
+x is 1
+if x > 2
+    y is 1
+say y
+
+resources
+    tiny/language
+    tiny/words
+    tiny/numbers

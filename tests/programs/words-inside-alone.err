@@ -1,3 +1,0 @@
-words-inside-alone.def, line 9: inner is not set before this, and no word here has it: set it before (`inner is ...`)
-    say inner
-        ^^^^^

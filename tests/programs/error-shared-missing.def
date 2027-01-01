@@ -1,5 +1,9 @@
 Asking for a name the file does not share.
 ==========================================
 
+say 1
+
 resources
-    nothing from views/counter
+    tiny/language
+    tiny/words
+    visits from shelf/counter

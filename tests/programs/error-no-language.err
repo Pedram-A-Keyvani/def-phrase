@@ -1,0 +1,2 @@
+error-no-language.def, line 4: cannot read this sentence without the resource `tiny/language`, whose language `word` reads a program's lines
+    say 1

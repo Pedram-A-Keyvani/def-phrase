@@ -1,0 +1,14 @@
+A library that adds a command to `def-phrase`.
+==============================================
+
+language counting
+    hook command count --all LINE from commands/count
+        count what is asked
+    hook command
+        if (strcmp(self->args[0], "shout")) self->declined = true;
+        else printf("%s!\n", self->args[1] ? self->args[1] : "");
+
+resources
+    tiny/language
+    tiny/words
+    tiny/kernel

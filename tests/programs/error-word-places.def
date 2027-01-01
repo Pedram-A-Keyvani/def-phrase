@@ -1,0 +1,11 @@
+A phrase that is only a place.
+==============================
+
+word N
+    N
+
+say 1
+
+resources
+    tiny/language
+    tiny/words

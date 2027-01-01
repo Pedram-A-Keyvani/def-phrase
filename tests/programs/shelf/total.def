@@ -1,0 +1,8 @@
+A library that keeps a shared name.
+===================================
+
+shared total is 0
+
+resources
+    tiny/language
+    tiny/words

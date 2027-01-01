@@ -1,0 +1,17 @@
+A title over the body.
+======================
+
+statement Always:
+    hook line LINE
+        LINE["title of"] is "proofs"
+
+word loud N
+    Always:
+    N > 0
+
+say loud 1
+
+resources
+    tiny/language
+    tiny/words
+    tiny/numbers

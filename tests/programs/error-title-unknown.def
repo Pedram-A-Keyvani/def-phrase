@@ -1,11 +1,13 @@
-def twice NUMBER
-    NUMBER * 2.
-    Notes:
-    NUMBER is less than 9.
+A title that no library has.
+============================
 
-say twice 2.
+word loud N
+    N
+    Notes:
+    loud
+
+say loud 1
 
 resources
-    lib/grammar
-    lib/console
-    lib/math
+    tiny/language
+    tiny/words

@@ -1,13 +1,12 @@
-a statement's hook in def-phrase that does more than set facts
-==============================================================
+A statement reads no body.
+==========================
 
 statement shout
-    words shout WORDS
-    hook line LINE
-        LINE["shared c"] is 1 + 1.
+    hook read
+        return;
 
-shout hi.
+say 1
 
 resources
-    lib/grammar
-    lib/console
+    tiny/language
+    tiny/words

@@ -1,9 +1,9 @@
 Uses clash/two.def alone.
 ========================
 
-tell two.
+tell two
 
 resources
-    lib/grammar
-    lib/console
+    tiny/language
+    tiny/words
     clash/two

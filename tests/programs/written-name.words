@@ -1,0 +1,6 @@
+say VALUE                                    words.def:4
+NAME is VALUE                                words.def:8
+if QUESTION THEN else ELSE                   words.def:13
+if QUESTION THEN                             words.def:19
+FIRST then SECOND                            words.def:27
+the name NAME                                written-name.def:8

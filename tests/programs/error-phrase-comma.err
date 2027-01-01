@@ -1,2 +1,0 @@
-error-phrase-comma.def, line 4: `,` is not part of a phrase: brackets and commas group a line
-    def the pair A, B

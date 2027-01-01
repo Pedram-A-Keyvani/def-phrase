@@ -1,12 +1,16 @@
-a hook that does more than set facts, in a file with no resource `kernel`
-====================================================================
+A hook that does more than set facts, in a file with no resource `kernel`.
+==========================================================================
 
-language describe
+language shout
     hook define WORD
-        WORD["has its name"] is self["last word"]["has its name"].
+        WORD["reads"] is "word"
+        say "hello"
 
-describe NUMBER twice
-    NUMBER.
+shout loud
+    1
+
+say loud
 
 resources
-    lib/grammar
+    tiny/language
+    tiny/words

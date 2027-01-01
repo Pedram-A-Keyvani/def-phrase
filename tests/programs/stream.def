@@ -1,0 +1,31 @@
+A stream is gone through one text at a time, and is a list anywhere else.
+=========================================================================
+
+for natives
+    static bool letter_next(dl_stream s, dl_value *item) {
+        if (s->at == s->whole->length) return false;
+        *item = dl_of_text(dl_text_part(s->whole, s->at++, 1));
+        return true;
+    }
+    static dl_list letter_rest(dl_stream s) {
+        dl_list all = dl_list_new();
+        for (dl_value letter; letter_next(s, &letter);) dl_list_add(all, letter);
+        return all;
+    }
+
+native letters of TEXT
+    text kept -> stream
+        return dl_stream_new(TEXT, letter_next, letter_rest, NULL);
+
+native how many in STREAM
+    stream -> int
+        int64_t n = 0;
+        for (dl_value one; STREAM.as.stream->next(STREAM.as.stream, &one); n++) dl_drop(one);
+        return n;
+
+say how many in letters of "abc"
+say letters of "abc"
+
+resources
+    tiny/language
+    tiny/words

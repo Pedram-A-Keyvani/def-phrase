@@ -1,29 +1,14 @@
-Words and the program read and set one shared name.
-===================================================
+A shared name is one name for every file that takes it, under a name of its own too.
+====================================================================================
 
-shared total is 0.
-shared names is [].
-shared units is a new table.
-
-def count one called NAME
-    total is total + 1.
-    add NAME to names.
-    units[NAME] is total.
-
-count one called "a".
-count one called "b".
-say total.
-say names joined with " ".
-say units["b"].
-total is 10.
-count one called "c".
-say total.
+count 3
+total is total + 1
+count 4
+say total
 
 resources
-    lib/grammar
-    lib/forms
-    lib/console
-    lib/math
-    lib/lists
-    lib/joined
-    lib/tables
+    tiny/language
+    tiny/words
+    tiny/numbers
+    shelf/counter
+    total from shelf/counter

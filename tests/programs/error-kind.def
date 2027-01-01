@@ -1,11 +1,12 @@
-a word given a kind of value it does not take
-=============================================
+A value of a kind that no version takes.
+========================================
 
-say the words of 3.
-say the count of 3.
+native double NUMBER
+    int -> int
+        return NUMBER * 2;
+
+say double "a"
 
 resources
-    lib/grammar
-    lib/console
-    lib/text
-    lib/lists
+    tiny/language
+    tiny/words

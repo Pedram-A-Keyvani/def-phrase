@@ -1,0 +1,11 @@
+A hook with nothing in it.
+==========================
+
+language shout
+    hook read
+
+say 1
+
+resources
+    tiny/language
+    tiny/words

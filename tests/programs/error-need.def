@@ -1,0 +1,13 @@
+A need that nothing shows, and that is not so.
+==============================================
+
+word half NUMBER
+        NUMBER > 0
+    NUMBER / 2
+
+say half 0
+
+resources
+    tiny/language
+    tiny/words
+    tiny/numbers

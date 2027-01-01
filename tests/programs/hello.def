@@ -1,8 +1,0 @@
-says hello to the world
-=======================
-
-say "Hello world!".
-
-resources
-    lib/grammar
-    lib/console

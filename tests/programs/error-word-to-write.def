@@ -1,0 +1,12 @@
+A word whose body is a comment is still to write.
+=================================================
+
+word loud N
+    N, but louder.
+    --------------
+
+say loud 1
+
+resources
+    tiny/language
+    tiny/words

@@ -1,9 +1,11 @@
-lines indented under a line that takes none
-===========================================
+A line further out than the first, and further in than what it is under.
+========================================================================
 
-say 1:
-    say 2.
+if 1 > 2
+        say 1
+    say 2
 
 resources
-    lib/grammar
-    lib/console
+    tiny/language
+    tiny/words
+    tiny/numbers

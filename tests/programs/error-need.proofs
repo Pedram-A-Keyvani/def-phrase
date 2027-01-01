@@ -1,0 +1,3 @@
+the program's lines
+    line 8: `half 0` needs `0 > 0`, and nothing before it shows that
+not proven: 1

@@ -1,18 +1,18 @@
-a language read by def's reader, with its own check once the body is read: one line only
-========================================================================================
+A language may check or change a tree when it is made.
+======================================================
 
-language rule of thumb
+language short
     hook define WORD
-        WORD["reads"] is "def".
+        WORD["reads"] is "word"
     hook done
-        if (self->body->lines.length != 1) fail(self->line, "a rule of thumb is one line");
+        if (self->body->lines.length != 1) fail(self->line, "a `short` is one line");
 
-rule of thumb double NUMBER
-    NUMBER * 2.
+short twice N
+    N * 2
 
-say double 21.
+say twice 21
 
 resources
-    lib/grammar
-    lib/console
-    lib/math
+    tiny/language
+    tiny/words
+    tiny/numbers

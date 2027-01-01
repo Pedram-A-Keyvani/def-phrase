@@ -1,0 +1,9 @@
+A program whose library adds two commands: run.sh asks for them.
+================================================================
+
+say 1
+
+resources
+    tiny/language
+    tiny/words
+    shelf/asked

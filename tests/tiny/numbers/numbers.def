@@ -1,0 +1,58 @@
+Signs of numbers. The compiler works out itself what is after a `:`, in place of the C.
+========================================================================================
+
+for natives
+    static double number_of(dl_value v, const dl_site *where) {
+        if (v.tag != DL_INT && v.tag != DL_FLOAT) dl_error(where, "this is no number");
+        return v.tag == DL_INT ? (double)v.as.i : v.as.f;
+    }
+
+native A = B
+    text, text -> bool
+        return A->length == B->length && !memcmp(A->at, B->at, A->length);
+    value, value -> bool
+        return number_of(A, where) == number_of(B, where);
+
+native A < B
+    int, int -> bool : <
+        return A < B;
+    value, value -> bool
+        return number_of(A, where) < number_of(B, where);
+
+native A > B
+    int, int -> bool : >
+        return A > B;
+    value, value -> bool
+        return number_of(A, where) > number_of(B, where);
+
+native A + B
+    int, int -> int : +
+        int64_t made;
+        if (__builtin_add_overflow(A, B, &made)) dl_error(where, "this is too large");
+        return made;
+    value, value -> float
+        return number_of(A, where) + number_of(B, where);
+
+native A - B
+    int, int -> int : -
+        int64_t made;
+        if (__builtin_sub_overflow(A, B, &made)) dl_error(where, "this is too large");
+        return made;
+    value, value -> float
+        return number_of(A, where) - number_of(B, where);
+
+native A * B
+    int, int -> int : *
+        int64_t made;
+        if (__builtin_mul_overflow(A, B, &made)) dl_error(where, "this is too large");
+        return made;
+    value, value -> float
+        return number_of(A, where) * number_of(B, where);
+
+native A / B
+    value, value -> float
+        if (!number_of(B, where)) dl_error(where, "nothing is divided by 0");
+        return number_of(A, where) / number_of(B, where);
+
+resources
+    language

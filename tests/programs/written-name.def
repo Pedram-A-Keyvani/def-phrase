@@ -1,0 +1,18 @@
+A place whose value is the name that is written there.
+======================================================
+
+statement as written PLACE
+    hook define WORD
+        add "PLACE" to WORD["is its name"]
+
+native the name NAME
+        as written NAME
+    text -> text
+        dl_keep(dl_of_text(NAME));
+        return NAME;
+
+say the name apples
+
+resources
+    tiny/language
+    tiny/words

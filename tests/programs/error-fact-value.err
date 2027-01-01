@@ -1,0 +1,2 @@
+error-fact-value.def, line 6: `decides` is one value: write `WORD["decides"] is ...`, not `add`
+    add "PLACE" to WORD["decides"]

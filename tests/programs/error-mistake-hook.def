@@ -1,0 +1,12 @@
+A mistake with a line that is not its own.
+==========================================
+
+mistake echo WORDS
+    hook line
+        return;
+
+say 1
+
+resources
+    tiny/language
+    tiny/words

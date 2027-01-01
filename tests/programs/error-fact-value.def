@@ -1,0 +1,17 @@
+A fact that is one value, added to.
+===================================
+
+statement flagged PLACE
+    hook define WORD
+        add "PLACE" to WORD["decides"]
+
+native loud N
+        flagged N
+    value
+        dl_print(N);
+
+loud 1
+
+resources
+    tiny/language
+    tiny/words

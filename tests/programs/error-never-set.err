@@ -1,0 +1,2 @@
+error-never-set.def, line 7: y is not set yet
+    say y

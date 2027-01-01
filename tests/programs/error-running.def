@@ -1,0 +1,11 @@
+What goes wrong as the program runs is told with the line.
+==========================================================
+
+say 1
+say 1 / 0
+say 2
+
+resources
+    tiny/language
+    tiny/words
+    tiny/numbers

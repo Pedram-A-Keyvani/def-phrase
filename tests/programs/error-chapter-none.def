@@ -1,0 +1,9 @@
+A chapter the book does not have.
+=================================
+
+say 1
+
+resources
+    tiny/language
+    tiny/words
+    tiny/shapes

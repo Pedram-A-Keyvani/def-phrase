@@ -1,0 +1,18 @@
+A language that lays out a file before its lines are read: a line `a / b` is two.
+=================================================================================
+
+language splitting
+    hook page
+        List lines = {0};
+        for (size_t i = 0; i < self->lines->length; i++) {
+            Line *line = self->lines->at[i];
+            const char *slash = strstr(line->text, " / ");
+            if (!slash) { push(&lines, line); continue; }
+            push(&lines, line_of(line, copy(line->text, slash - line->text)));
+            push(&lines, line_of(line, slash + 3));
+        }
+        *self->lines = lines;
+
+resources
+    tiny/language
+    tiny/words

@@ -1,0 +1,26 @@
+A sign beside a place is part of the phrase, or a place of its own.
+===================================================================
+
+statement SIGN called NAME
+    hook define WORD
+        add "SIGN NAME" to WORD["signs"]
+
+native NUMBER²
+    int -> int
+        return NUMBER * NUMBER;
+
+native NUMBERⁿ
+        ⁿ called N
+    int, int -> int
+        int64_t made = 1;
+        for (int64_t i = 0; i < N; i++) made *= NUMBER;
+        return made;
+
+x is 3
+n is 4
+say x²
+say xⁿ
+
+resources
+    tiny/language
+    tiny/words

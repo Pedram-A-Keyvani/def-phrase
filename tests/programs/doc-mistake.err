@@ -1,3 +1,0 @@
-doc-mistake.def, line 8: def-phrase shows a value with `say`: `say 5`
-    echo 5
-    ^^^^

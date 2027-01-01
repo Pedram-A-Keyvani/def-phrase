@@ -1,7 +1,7 @@
 A line under `resources` is only the name.
 ==========================================
 
-say 1.
+say 1
 
 resources
-    use lib/grammar
+    use tiny/language

@@ -13,7 +13,7 @@ Step 2 is what makes the app fast, and it is the same for every language.
 |---|---|
 | `src/` | the kernel: lines, `resources`, entries and hooks, the tree, kinds, proofs, C |
 | `runtime/` | what every app carries: values, memory, errors |
-| `tests/` | programs, with the output they must give; the library's own are in its `tests/programs` |
+| `tests/` | the tests, and the small language they are told in |
 
 ## Guidelines
 
@@ -31,16 +31,20 @@ libraries from adding one.
 
 ## Tests
 
-Keep [def-phrase-lib](https://github.com/Pedram-A-Keyvani/def-phrase-lib) beside this folder, then:
-
 ```console
 make check
 ```
 
-It runs every test program, the checks of packages and of what `find` and the like answer, every `Example:` in the comments of the library, its proofs in C on odd values, and
-every example of KERNEL.md and of the library's MAKING.md. It fails when an
-app leaves memory unfreed.
-The tests run side by side, on every processor ([tests/all.sh](tests/all.sh)); `PARTS=1 make check` runs the programs one after another.
+Nothing else is needed: the tests are told in [tiny](tests/tiny/README.md), a language of a few words made of the kernel's four alone.
+
+| In `tests/` | Tests |
+|---|---|
+| `programs/` | what a program says, or the error it stops with; [run.sh](tests/run.sh) says what may be beside one. It fails when an app leaves memory unfreed |
+| [packages.sh](tests/packages.sh) | packages, chapters and versions |
+| [pages.py](tests/pages.py) | that KERNEL.md has every word and fact of the kernel, and that its examples give what it says |
+| [ready.sh](tests/ready.sh) | the compiler, as on a computer that never had it |
+
+They run side by side; `PARTS=1 make check` runs the programs one after another.
 
 | To test with | Run |
 |---|---|
@@ -48,3 +52,7 @@ The tests run side by side, on every processor ([tests/all.sh](tests/all.sh)); `
 | the memory checkers | `sh tests/all.sh memory`: every test program, stopped where it reads or writes outside its memory |
 | what a try leaves | `make CFLAGS="-std=gnu17 -O2 -DEACH_CHANGE"`, then `make check`: the compiler stops when a try changed what `changes` was not told of |
 | a Mac or Windows | the workflow **Mac** or **Windows**, under Actions, on any branch |
+| a large library | `sh ../def-phrase-lib/tests/all.sh`, with [def-phrase-lib](https://github.com/Pedram-A-Keyvani/def-phrase-lib) beside this folder |
+
+Test with the large library before a release, and when kinds, proofs or the C change: it has hundreds of programs, and each of its words is
+an example.

@@ -1,0 +1,2 @@
+error-comment.def, line 4: a comment is not written after a line: write it over the line, with --- under it
+    say 1 // one

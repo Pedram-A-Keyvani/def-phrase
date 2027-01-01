@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tries a compiler that was made to be downloaded (`make package`) as on a computer that never had one:
-# `sh tests/ready.sh FILE`; `make check` tries the one that is here. It has def-phrase-lib beside this folder, as the other tests have.
+# `sh tests/ready.sh FILE`; `make check` tries the one that is here.
 compiler=$1
 [ -f "$compiler" ] || { echo "write which compiler to try: sh tests/ready.sh FILE"; exit 2; }
 compiler=$(cd "$(dirname "$compiler")" && pwd)/$(basename "$compiler")
@@ -9,7 +9,7 @@ kept=$(mktemp -d)
 export XDG_CACHE_HOME="$kept"
 failed=0
 "$compiler" --version || failed=1
-for name in always result name-or-phrase tried error-name-or-own-phrase; do
+for name in always language-facts hook-page changed-list error-running; do
     if [ -f $name.err ]; then said=$name.err; else said=$name.out; fi
     "$compiler" run $name.def > "$kept/out" 2> "$kept/err"
     grep -v "the first use on this computer" "$kept/err" > "$kept/errors"

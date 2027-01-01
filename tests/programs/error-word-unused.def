@@ -1,0 +1,11 @@
+A place that the body never uses.
+=================================
+
+word loud N
+    1
+
+say loud 1
+
+resources
+    tiny/language
+    tiny/words

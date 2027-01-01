@@ -1,3 +1,0 @@
-error-story-fail.def, line 4: a word that cannot go on gives up, and says why: `give up because "no " 1 + 1`
-    fail with "no " 1 + 1
-    ^^^^

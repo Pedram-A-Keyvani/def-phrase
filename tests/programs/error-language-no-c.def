@@ -1,0 +1,18 @@
+A language that says it finds C, and finds none.
+================================================
+
+language shout
+    hook define WORD
+        WORD["reads"] is "shout"
+        WORD["in c"] is true
+    hook read
+        return;
+
+shout loud
+    1
+
+say loud
+
+resources
+    tiny/language
+    tiny/words

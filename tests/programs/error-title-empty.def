@@ -1,10 +1,16 @@
-def twice NUMBER
-    NUMBER * 2.
-    Proofs:
+A title with nothing under it.
+==============================
 
-say twice 2.
+statement Always:
+    hook line LINE
+        LINE["title of"] is "proofs"
+
+word loud N
+    N
+    Always:
+
+say loud 1
 
 resources
-    lib/grammar
-    lib/console
-    lib/math
+    tiny/language
+    tiny/words

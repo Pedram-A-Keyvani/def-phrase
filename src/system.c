@@ -185,7 +185,7 @@ long long age_of(const char *path) {
     struct stat found;
     return stat(path, &found) ? 0 : (long long)time(NULL) - (long long)found.st_mtime;
 }
-void used_now(const char *path) { utime(path, NULL); }
+bool used_now(const char *path) { return !utime(path, NULL); } /* false when it is not there */
 /* a name no other run of the compiler uses, for what becomes PATH when it is whole */
 const char *own(const char *path) { return form("%s.%d", path, (int)getpid()); }
 static const char *written(const char *path, const void *from, size_t length) {

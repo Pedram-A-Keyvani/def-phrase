@@ -1,0 +1,15 @@
+A word read by a language that is not there.
+============================================
+
+language shout
+    hook define WORD
+        WORD["reads"] is "whisper"
+
+shout loud
+    1
+
+say 1
+
+resources
+    tiny/language
+    tiny/words

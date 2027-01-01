@@ -1,8 +1,0 @@
-a table written with braces, as in another language
-===================================================
-
-say {x: 1, y: 2}.
-
-resources
-    lib/grammar
-    lib/console

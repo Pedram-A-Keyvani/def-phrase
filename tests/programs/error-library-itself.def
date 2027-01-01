@@ -1,0 +1,9 @@
+A file that uses itself.
+========================
+
+say 1
+
+resources
+    tiny/language
+    tiny/words
+    error-library-itself

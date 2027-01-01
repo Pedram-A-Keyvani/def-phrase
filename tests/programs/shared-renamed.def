@@ -1,11 +1,14 @@
-`as` tells two apart.
-=====================
+The same, called something else here: this file has a `total` of its own.
+=========================================================================
 
-say visits.
-say others.
+total is 100
+count 3
+say total
+say counted
 
 resources
-    lib/grammar
-    visits from views/counter
-    visits as others from views/other
-    lib/console
+    tiny/language
+    tiny/words
+    tiny/numbers
+    shelf/counter
+    total as counted from shelf/counter

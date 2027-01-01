@@ -1,9 +1,16 @@
-an error: a title that is in no word
-====================================
+A title that is in no word.
+===========================
 
-Proofs:.
-say 1.
+statement Always:
+    hook line LINE
+        LINE["title of"] is "proofs"
+
+Always:
+    1 > 0
+
+say 1
 
 resources
-    lib/grammar
-    lib/console
+    tiny/language
+    tiny/words
+    tiny/numbers

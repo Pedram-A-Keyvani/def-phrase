@@ -1,10 +1,8 @@
 #!/bin/sh
-# Compiles and runs every program in tests/programs, or in the FOLDER it is given (a library's own tests:
-# `sh tests/run.sh ../def-phrase-lib/tests/programs`), and compares what it prints:
+# Compiles and runs every program in tests/programs, or in the FOLDER it is given (a library's own tests), and compares what it prints:
 # NAME.out on standard output, NAME.err for a program that fails, NAME.in typed in,
-# NAME.c lines that the C written for it must contain (after `not `, must not), NAME.words what `words` lists for it,
-# NAME.read how `read` says its lines are read, NAME.check what `check` finds, NAME.proofs what `proofs` says,
-# NAME.notes what the command `notes` of its library says, NAME.problems what `problems` says (a record for an editor).
+# NAME.c lines that the C written for it must contain (after `not `, must not), and for any other command of the compiler or of the
+# program's library, NAME.COMMAND what `def-phrase COMMAND NAME.def` says: NAME.proofs, NAME.problems.
 # They run side by side, a part of them on each processor: `PARTS=1` runs them one after another.
 # `SHARE=2/3` runs the second third of them: the rest is for other computers.
 if [ -z "$PART" ]; then
@@ -39,34 +37,15 @@ for program in *.def; do
     total=$((total + 1))
     input=/dev/null
     [ -f "$name.in" ] && input=$name.in
-    if [ -f "$name.words" ] && ! "$compiler" words "$program" | cmp -s - "$name.words"; then
+    wrong=
+    for says in "$name".*; do
+        command=${says#"$name".}
+        case $command in def | out | err | in | c) continue ;; esac
+        "$compiler" "$command" "$program" | cmp -s - "$says" || wrong="$wrong $command"
+    done
+    if [ "$wrong" ]; then
         failed=$((failed + 1))
-        echo "FAILED $name: words lists something else"
-        continue
-    fi
-    if [ -f "$name.read" ] && ! "$compiler" read "$program" | cmp -s - "$name.read"; then
-        failed=$((failed + 1))
-        echo "FAILED $name: read says something else"
-        continue
-    fi
-    if [ -f "$name.proofs" ] && ! "$compiler" proofs "$program" | cmp -s - "$name.proofs"; then
-        failed=$((failed + 1))
-        echo "FAILED $name: proofs says something else"
-        continue
-    fi
-    if [ -f "$name.check" ] && ! "$compiler" check "$program" | cmp -s - "$name.check"; then
-        failed=$((failed + 1))
-        echo "FAILED $name: check says something else"
-        continue
-    fi
-    if [ -f "$name.notes" ] && ! "$compiler" notes "$program" | cmp -s - "$name.notes"; then
-        failed=$((failed + 1))
-        echo "FAILED $name: a command of a library says something else"
-        continue
-    fi
-    if [ -f "$name.problems" ] && ! "$compiler" problems "$program" | cmp -s - "$name.problems"; then
-        failed=$((failed + 1))
-        echo "FAILED $name: problems says something else"
+        echo "FAILED $name: def-phrase$wrong says something else"
         continue
     fi
     DEF_PHRASE_COUNT_OBJECTS=1 "$compiler" run "$program" <"$input" >"$out" 2>"$err"
@@ -98,7 +77,7 @@ done
 [ $# = 0 ] && [ "$PART" = 0 ] || { echo "$total programs, $failed failed"; exit $((failed > 0)); }
 # an app in a folder: a file below it uses a library at its top
 total=$((total + 1))
-[ "$(../../def-phrase run app 2>&1)" = top ] && ../../def-phrase read app/parts/part.def >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED app: a file below the app's top does not see it"; }
+[ "$(../../def-phrase run app 2>&1)" = top ] && ../../def-phrase problems app/parts/part.def >/dev/null 2>&1 || { failed=$((failed + 1)); echo "FAILED app: a file below the app's top does not see it"; }
 # what lines say while compiling is not kept when they read a file, which can change with no line changed
 total=$((total + 1))
 noted=
@@ -151,7 +130,7 @@ rm -rf "$cold"
 # that uses both is told why it cannot
 total=$((total + 1))
 both=$(mktemp ./clash-both-XXXXXX.def 2>/dev/null || echo ./clash-both-$$.def)
-printf 'tell one.\ntell two.\n\nresources\n    lib/grammar\n    lib/console\n    clash/one\n    clash/two\n' >"$both"
+printf 'tell one\ntell two\n\nresources\n    tiny/language\n    tiny/words\n    clash/one\n    clash/two\n' >"$both"
 said=$(for each in one two one; do ../../def-phrase run clash-$each.def 2>&1; done; ../../def-phrase run "$both" 2>&1 | grep -c 'the hooks cannot be joined'; ../../def-phrase run clash-two.def 2>&1)
 rm -f "$both"
 [ "$said" = "one
@@ -159,5 +138,16 @@ two
 one
 1
 two" ] || { failed=$((failed + 1)); echo "FAILED hooks with one name: $said"; }
+# a library adds commands: one told in words of its own, and one in C
+asked() { # COMMAND SAYS
+    total=$((total + 1))
+    said=$(../../def-phrase $1 command.def 2>&1 | tr '\n' ' ')
+    case $said in "$2"*) ;; *) failed=$((failed + 1)); echo "FAILED def-phrase $1: $said" ;; esac
+}
+asked "count --all 4" "4 True"
+asked "count 4" "4 False"
+asked "count" "write \`def-phrase count [--all] LINE [PROGRAM]\`"
+asked "shout hey" "hey!"
+asked "nosuch" "there is no command \`def-phrase nosuch\`"
 echo "$total programs, $failed failed"
 [ $failed = 0 ]

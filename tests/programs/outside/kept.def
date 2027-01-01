@@ -1,27 +1,32 @@
 What lines say while compiling is kept, but not when it is from outside: a file can change with no line changed.
 =================================================================================================================
 
-A word that gives what a file holds, read while compiling.
-----------------------------------------------------------
+statement is outside
+    hook define WORD
+        WORD["outside"] is true
+
+native text of file PATH
+        is outside
+    text -> text
+        char said[100];
+        FILE *file = fopen(PATH->at, "rb");
+        if (!file) dl_error(where, "there is no file %s", PATH->at);
+        size_t length = fread(said, 1, sizeof said, file);
+        fclose(file);
+        return dl_text_new(said, length);
+
 language held
     hook define WORD
-        WORD["reads"] is "def".
+        WORD["reads"] is "word"
     hook body WORD
-        quote is a quotation mark.
-        add [quote, the text of file WORD["text"], quote] put together to WORD["lines"].
+        add quoted text of file WORD["text"] to WORD["lines"]
 
 held what is noted
     note.txt
 
-say what is noted.
+say what is noted
 
 resources
-    lib/grammar
-    lib/kernel as self
-    lib/console
-    lib/files
-    lib/forms
-    lib/joined
-    lib/text
-    lib/lists
-    lib/tables
+    tiny/language
+    tiny/words
+    tiny/kernel as self

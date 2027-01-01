@@ -1,2 +1,0 @@
-error-sentence-last.def, line 5: this is the last of some rules, so no other comes after it: end it with a `.`
-    otherwise say "big";

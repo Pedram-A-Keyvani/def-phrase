@@ -1,0 +1,16 @@
+A file sees a word of its own package though it is not for others.
+==================================================================
+
+statement only here
+    hook define WORD
+        WORD["own"] is true
+
+word a step
+        only here
+    "step"
+
+say a step
+
+resources
+    tiny/language
+    tiny/words

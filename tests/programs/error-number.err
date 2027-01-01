@@ -1,2 +1,0 @@
-error-number.def, line 4: expected a number, got "a"
-    say "a" + 1

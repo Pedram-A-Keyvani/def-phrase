@@ -670,6 +670,7 @@ char *report_proofs(Program *program, size_t *left) {
     if (unshown->length) add(&out, "the program's lines\n"), *left += say_unshown(&out, unshown);
     if (taken) add(&out, "taken as true: %zu, of words in C, which the compiler does not read\n", taken);
     if (*left) add(&out, "not proven: %zu\n", *left);
-    else add(&out, said_to_hold || taken ? "all proven\n" : "all proven: what is needed is shown, but no def here says what it proves, under `Proofs:`\n");
+    else if (said_to_hold || taken || !*title_of(program)) add(&out, "all proven\n");
+    else add(&out, "all proven: what is needed is shown, but no word here says what it proves, under `%s`\n", title_of(program));
     return out.at;
 }

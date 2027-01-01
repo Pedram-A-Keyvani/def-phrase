@@ -1,8 +1,8 @@
 a word at the top of the app, for the files below it
 ====================================================
 
-def from the top
-    "top".
+word from the top
+    "top"
 
 resources
-    lib/grammar
+    tiny/language

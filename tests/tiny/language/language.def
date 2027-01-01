@@ -1,0 +1,62 @@
+Two languages, `word` and `native`, and what a line may say of a word in C.
+===========================================================================
+
+C that the hooks of a file share.
+---------------------------------
+statement for hooks
+    hook line LINE
+        LINE["hook c"] is true
+
+C that the words of a program share.
+------------------------------------
+statement for natives
+    hook line LINE
+        LINE["shared c"] is true
+
+for hooks
+    #include "read.c"
+
+A word made of lines.
+---------------------
+language word
+    hook define WORD
+        WORD["reads"] is "word"
+    hook page
+        nested_found(self->lines, false);
+    hook read
+        self->read = lines_read(self);
+    hook lines
+        self->read = lines_read(self);
+
+A word whose body is C: `KIND, KIND -> KIND`, and the C under it.
+-----------------------------------------------------------------
+language native
+    hook define WORD
+        WORD["reads"] is "native"
+        WORD["in c"] is true
+    hook read
+        native_read(self->word, self->lines);
+
+The place that is the name of a variable, which gets what the word gives.
+-------------------------------------------------------------------------
+statement names NAME
+    hook define WORD
+        WORD["has its name"] is "NAME"
+
+The places that take the lines under the line.
+----------------------------------------------
+statement holds PLACES
+    hook define WORD
+        add "PLACES" to WORD["indented"]
+
+The place that says which of two others is done.
+------------------------------------------------
+statement asks PLACE
+    hook define WORD
+        WORD["decides"] is "PLACE"
+
+A name that the words of a file share, and that another file may take.
+----------------------------------------------------------------------
+statement shared NAME is VALUE
+    hook line
+        name_shared(self, self->args[0], self->args[1]);

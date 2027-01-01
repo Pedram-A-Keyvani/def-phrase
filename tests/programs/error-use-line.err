@@ -1,2 +1,2 @@
-error-use-line.def, line 3: what a file uses is under `resources`, at its end: a line `resources`, and `lib/grammar` indented under it
-    use lib/grammar
+error-use-line.def, line 3: what a file uses is under `resources`, at its end: a line `resources`, and `tiny/language` indented under it
+    use tiny/language

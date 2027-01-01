@@ -1,0 +1,25 @@
+A list a name holds is copied when something else keeps it.
+===========================================================
+
+native a list of A and B
+    value kept, value kept -> list
+        dl_list made = dl_list_new();
+        dl_list_add(made, dl_kept(A)), dl_list_add(made, dl_kept(B));
+        return made;
+
+native put ITEM last in LIST
+    value kept, list
+        dl_list_add(LIST, dl_kept(ITEM));
+
+a is a list of 1 and 2
+b is a
+put 3 last in b
+say a
+say b
+put a last in b
+put "x" last in a
+say b
+
+resources
+    tiny/language
+    tiny/words

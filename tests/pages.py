@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""KERNEL.md says what the compiler does: its words, the facts it knows, and what each example prints. Other pages given
-after it, as a library's (`pages.py ../def-phrase-lib/MAKING.md`), have their examples run too."""
+"""KERNEL.md says what the compiler does: its words, the facts it knows, and what each example prints. `pages.py PAGE ...` runs the
+examples of other pages instead, as a library's, with the packages of the `tests/programs` that is nearest over each."""
 import concurrent.futures
 import os
 import pathlib
@@ -10,32 +10,35 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-page = (ROOT / 'KERNEL.md').read_text(encoding='utf-8')
-source = (ROOT / 'src/words.c').read_text(encoding='utf-8')
 wrong = []
 
 
-def differ(what, said, known):
-    wrong.extend(f'{what} `{name}` is in KERNEL.md, and not in src/words.c' for name in sorted(said - known))
-    wrong.extend(f'{what} `{name}` is in src/words.c, and not in KERNEL.md' for name in sorted(known - said))
+def kernel_page():
+    """Whether the page and src/words.c have the same words and facts."""
+    page = (ROOT / 'KERNEL.md').read_text(encoding='utf-8')
+    source = (ROOT / 'src/words.c').read_text(encoding='utf-8')
 
+    def differ(what, said, known):
+        wrong.extend(f'{what} `{name}` is in KERNEL.md, and not in src/words.c' for name in sorted(said - known))
+        wrong.extend(f'{what} `{name}` is in src/words.c, and not in KERNEL.md' for name in sorted(known - said))
 
-words = page.split('\n## The four words\n')[1].split('\n## ')[0]
-declares = re.search(r'kinds\[\] = \{(.*?)\};', source)[1]
-differ('the word', set(re.findall(r'^\| `(\w+)` \|', words, re.M)), {'resources', *re.findall(r'"(\w+)"', declares)})
+    words = page.split('\n## The four words\n')[1].split('\n## ')[0]
+    declares = re.search(r'kinds\[\] = \{(.*?)\};', source)[1]
+    differ('the word', set(re.findall(r'^\| `(\w+)` \|', words, re.M)), {'resources', *re.findall(r'"(\w+)"', declares)})
 
-table = re.search(r'word_facts\[\] = \{(.*?)\n\};', source, re.S)[1]
-facts = {*re.findall(r'strcmp\((?:fact|field), "([a-z ]+)"\)', source), *re.findall(r'\{"([a-z ]+)"', table)} - {'definition'}
-FACT = r'`(?:WORD|LINE)\["([a-z ]+)"\]`'
-rows = {name for row in re.findall(r'^\| \[`(?:WORD|LINE)\[.*', page, re.M) for name in re.findall(FACT, row.split('|')[1])}
-heads = {name for head in re.findall(r'^#### .*', page, re.M) for name in re.findall(FACT, head)} | {'lines', 'instead'}  # they have parts of their own
-differ('the fact', rows, facts)
-differ('the part on the fact', heads, facts)
+    table = re.search(r'word_facts\[\] = \{(.*?)\n\};', source, re.S)[1]
+    facts = {*re.findall(r'strcmp\((?:fact|field), "([a-z ]+)"\)', source), *re.findall(r'\{"([a-z ]+)"', table)} - {'definition'}
+    FACT = r'`(?:WORD|LINE)\["([a-z ]+)"\]`'
+    rows = {name for row in re.findall(r'^\| \[`(?:WORD|LINE)\[.*', page, re.M) for name in re.findall(FACT, row.split('|')[1])}
+    heads = {name for head in re.findall(r'^#### .*', page, re.M) for name in re.findall(FACT, head)} | {'lines', 'instead'}  # they have parts of their own
+    differ('the fact', rows, facts)
+    differ('the part on the fact', heads, facts)
+    print(f'{len(rows)} facts of KERNEL.md')
 
 
 def run(example):
     """What is wrong with an example, or None: it is run, and what it prints is what the page says under it."""
-    name, number, block, after = example
+    name, folder, number, block, after = example
     program = folder / f'{name[:-3].lower()}{number}.def'
     program.write_text(block, encoding='utf-8')
     ran = subprocess.run([ROOT / 'def-phrase', 'run', program], capture_output=True, encoding='utf-8')
@@ -50,12 +53,24 @@ def run(example):
         return f'this example of {name} gives\n{gives}\nand not\n{says}\n' + re.sub('^', '    ', block.rstrip(), flags=re.M)
 
 
-pages = [('KERNEL.md', page)] + [(os.path.basename(path), pathlib.Path(path).read_text(encoding='utf-8')) for path in sys.argv[1:]]
-examples = [(name, at.start(), at[1], text[at.end():].lstrip()) for name, text in pages for at in re.finditer(r'^```\n(.*?)^```$', text, re.S | re.M)
-            if re.search(r'\n\nresources$', at[1], re.M)]
-with tempfile.TemporaryDirectory(dir=ROOT / 'tests/programs') as made, concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
-    folder = pathlib.Path(made)
-    wrong.extend(filter(None, pool.map(run, examples)))
+def programs_of(path):
+    """The folder whose package.txt says what the page's examples may use."""
+    return next(over / 'tests/programs' for over in path.parents if (over / 'tests/programs/package.txt').exists())
 
-print('\n'.join(wrong + [f'{len(rows)} facts and {len(examples)} examples of {", ".join(name for name, _ in pages)}, {len(wrong)} wrong']))
+
+if len(sys.argv) == 1:
+    kernel_page()
+pages = [pathlib.Path(path).resolve() for path in sys.argv[1:]] or [ROOT / 'KERNEL.md']
+folders = {path: tempfile.TemporaryDirectory(dir=programs_of(path)) for path in pages}
+examples = []
+for path in pages:
+    text = path.read_text(encoding='utf-8')
+    examples += [(path.name, pathlib.Path(folders[path].name), at.start(), at[1], text[at.end():].lstrip())
+                 for at in re.finditer(r'^```\n(.*?)^```$', text, re.S | re.M) if re.search(r'\n\nresources$', at[1], re.M)]
+with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+    wrong.extend(filter(None, pool.map(run, examples)))
+for folder in folders.values():
+    folder.cleanup()
+
+print('\n'.join(wrong + [f'{len(examples)} examples of {", ".join(path.name for path in pages)}, {len(wrong)} wrong']))
 sys.exit(bool(wrong))

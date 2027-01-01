@@ -1,0 +1,2 @@
+error-shared-taken.def, line 10: `total` is taken already: write `total as OTHER from shelf/total`
+    total from shelf/total

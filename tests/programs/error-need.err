@@ -1,0 +1,2 @@
+error-need.def, line 8: `half NUMBER` needs `NUMBER > 0`, and here NUMBER is 0
+    say half 0

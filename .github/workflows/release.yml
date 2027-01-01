@@ -1,6 +1,7 @@
 # Tags a release of main: Actions > Release > Run workflow, with the version.
-# The compiler and the library are tested together, each as its main is; then the compiler is made for each system, as a
-# file to download, and tried on computers that never had it. The tag and the release come last, when all went well.
+# The compiler is tested, with no library; then it is made for each system, as a file to download, and tried on computers that
+# never had it. The tag and the release come last, when all went well.
+# Before it, test def-phrase-lib with the new compiler: its workflows Mac and Windows take a branch of def-phrase.
 name: Release
 on:
   workflow_dispatch:
@@ -45,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tests: [programs, library packages finds examples trusted, memory finds]
+        tests: [programs packages pages ready, memory]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -53,20 +54,9 @@ jobs:
         with:
           path: def-phrase
           persist-credentials: false
-      - uses: actions/checkout@v5
-        with:
-          repository: ${{ github.repository_owner }}/def-phrase-lib
-          ref: main
-          path: def-phrase-lib
-          persist-credentials: false
-      # a checkout writes files in any order, and an index older than a .def file is refused
-      - run: touch def-phrase-lib/*/find.index
       # with the memory checkers, the compiler itself says when it changes what a try cannot put back
-      - run: make -C def-phrase ${{ startsWith(matrix.tests, 'memory') && 'CFLAGS="-std=gnu17 -O2 -Wall -Wextra -Werror -DEACH_CHANGE"' || '' }}
+      - run: make -C def-phrase ${{ matrix.tests == 'memory' && 'CFLAGS="-std=gnu17 -O2 -Wall -Wextra -Werror -DEACH_CHANGE"' || '' }}
       - run: sh def-phrase/tests/all.sh ${{ matrix.tests }}
-      - name: The compiler as it is given, and the pages
-        if: ${{ !cancelled() && contains(matrix.tests, 'library') }}
-        run: make -C def-phrase check-given
 
   make:
     needs: new
@@ -202,17 +192,10 @@ jobs:
         with:
           path: def-phrase
           persist-credentials: false
-      - uses: actions/checkout@v5
-        with:
-          repository: ${{ github.repository_owner }}/def-phrase-lib
-          ref: main
-          path: def-phrase-lib
-          persist-credentials: false
       - uses: actions/download-artifact@v5
         with:
           name: release
           path: files
-      - run: touch def-phrase-lib/*/find.index
       - name: Install it here, and try it
         if: ${{ !matrix.image }}
         run: PATH=/usr/bin:/bin:/usr/sbin:/sbin sh -c "$TRY" # GitHub's PATH has ~/.local/bin already
@@ -239,12 +222,6 @@ jobs:
         with:
           path: def-phrase
           persist-credentials: false
-      - uses: actions/checkout@v5
-        with:
-          repository: ${{ github.repository_owner }}/def-phrase-lib
-          ref: main
-          path: def-phrase-lib
-          persist-credentials: false
       - uses: actions/download-artifact@v5
         with:
           name: release
@@ -260,7 +237,6 @@ jobs:
         shell: C:\msys64\usr\bin\bash.exe -leo pipefail {0}
         run: |
           pacman -Sy --noconfirm --needed diffutils
-          touch def-phrase-lib/*/find.index
           sh def-phrase/tests/ready.sh "$(cygpath "$LOCALAPPDATA")/Programs/def-phrase/def-phrase.exe"
       # as on a computer with no MSYS2 and no other C compiler; what it builds runs with nothing beside it
       - name: The same, from Windows' own command line, with nothing else there

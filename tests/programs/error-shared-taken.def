@@ -1,0 +1,10 @@
+Two shared names called the same here.
+======================================
+
+say 1
+
+resources
+    tiny/language
+    tiny/words
+    total from shelf/counter
+    total from shelf/total
