@@ -45,10 +45,10 @@ void cut_apart(Word *word);
 bool has_name(const char *code, const char *name); /* NAME is in CODE, as a whole word */
 void as_written(Text *out, const List *lines);     /* lines of C, as they are in the file */
 
-/* commands.c: a command told in def-phrase */
+/* commands/told_command.c: a command told in def-phrase */
 typedef struct { const char *name, *file; Line *line; /* what it does is under it */ List takes; /* of char: `--json`, `LINE` */ } Command;
-const char *temporary_folder(void); /* main.c */
-int run_command(const Command *command, Program *program, const char *const *asked);
+const char *temporary_folder(void); /* making/making.c: for what is built and run once */
+int run_command(const Command *command, Program *program, const char *const *given);
 void use_other_packages(const char *folder); /* packages/built.c */
 /* load/ */
 Program *load_command(const Command *command); /* its lines as an app, that sees what its file sees */

@@ -1,6 +1,5 @@
 /* `self`: the language as the kernel has it, as tables that lines run while compiling can read and change. They are given to those
- * lines as records, and taken back as records. A record is a line, `DEPTH KEY KIND VALUE` with tabs between: KIND is `t` for a
- * table, `l` for a list, whose items are the records a step deeper, `s` for a text and `b` for yes or no.
+ * lines as records (records.h), and taken back as records.
  *
  *     words            each phrase there is, with what is known of it
  *     languages, statements, flags       each entry, by its name
@@ -15,18 +14,13 @@
 #include "facts.h"
 #include "languages.h"
 #include "phrases.h"
+#include "records.h"
 #include "texts.h"
 
 static const struct { const char *section, *kind; } entry_sections[] = {{"languages", "language"}, {"statements", "statement"}, {"flags", "flag"}};
 enum { ENTRY_SECTIONS = sizeof entry_sections / sizeof *entry_sections };
 
 /* ---- written as records */
-static void add_table(Text *out, int depth, const char *key) { add(out, "%d\t%s\tt\t\n", depth, key); }
-static void add_list(Text *out, int depth, const char *key) { add(out, "%d\t%s\tl\t\n", depth, key); }
-static void add_text(Text *out, int depth, const char *key, const char *value) { add(out, "%d\t%s\ts\t%s\n", depth, key, escaped(value)); }
-static void add_truth(Text *out, int depth, const char *key, bool value) { add(out, "%d\t%s\tb\t%d\n", depth, key, value); }
-static void add_item(Text *out, int depth, const char *value) { add_text(out, depth, "", value); }
-
 static void add_names(Text *out, int depth, const Word *word) {
     const char *name = word->naming ? word->names[word->naming - 1] : word->has_its_name;
     add_text(out, depth, "has its name", name ? name : "");
@@ -50,8 +44,7 @@ static void add_definition(Text *out, const Source *source, const Word *original
     add_table(out, 0, "definition");
     add_names(out, 1, word);
     add_text(out, 1, "reads", word->reads == BODY_NONE ? "nothing" : word->reader ? word->reader : "");
-    add_list(out, 1, "literal");
-    each(const char, name, &word->literal) add_item(out, 2, name);
+    add_texts(out, 1, "literal", &word->literal);
     if (!word->line) return;
     add_text(out, 1, "text", lines_text(&word->line->below)); /* what is under it, as written */
     add_list(out, 1, "places");

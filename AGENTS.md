@@ -22,6 +22,7 @@ do without it. Change the kernel only when nothing there can, and then so that t
 | [KERNEL.md](KERNEL.md) | what the kernel knows: entries, hooks, facts, and what stays as it is |
 | [WORKING.md](WORKING.md) | how a program becomes an app, the guidelines, the tests |
 | [PACKAGES.md](PACKAGES.md) | `package.txt`, chapters and versions |
+| [`src/main.c`](src/main.c) | the way from a file to an app, and which folder does each step |
 | [`src/source/`](src/source/source.c) | files as lines, lines as tokens, and how what is wrong is told. Its `source.c` says what each file does |
 | [`src/load/`](src/load/load.c) | reading files: `resources`, entries, hooks, words. Its `load.c` says what each file tells, and `facts.c` has a row for each fact |
 | [`src/kinds/`](src/kinds/kinds.c) | kinds: what can be where. Its `kinds.c` says what each file works out |
@@ -29,7 +30,8 @@ do without it. Change the kernel only when nothing there can, and then so that t
 | [`src/follows/`](src/follows/follows.c) | what follows from what is known. Its `follows.c` says how |
 | `src/cuts.c` | the C of machines, cut where the compiler fills it in |
 | [`src/write/`](src/write/write.c) | the C of an app. Its `write.c` says what each file writes |
-| `src/commands.c` | a command told in def-phrase: the program as a table, and the app that is kept |
+| [`src/making/`](src/making/making.c) | the C becomes an app, which is kept. Its `making.c` says what each file does |
+| [`src/commands/`](src/commands/commands.c) | what can be asked, and a command told in def-phrase. Its `commands.c` says what each file does |
 | [`src/packages/`](src/packages/packages.c) | packages: reading `package.txt`, fetching, choosing versions. Its `packages.c` says what each file does |
 | `runtime/` | what every app carries |
 

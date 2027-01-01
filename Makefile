@@ -8,13 +8,15 @@ endif
 endif
 CC ?= gcc
 CFLAGS ?= -std=gnu17 -O2 -Wall -Wextra -Werror
-OBJECTS = main memory $(SOURCE:%=source/%) $(LOAD:%=load/%) views $(PACKAGES:%=packages/%) system home hooks comptime $(KINDS:%=kinds/%) $(FOLLOWS:%=follows/%) $(PROOFS:%=proofs/%) cuts $(WRITE:%=write/%) commands
+OBJECTS = main memory $(SOURCE:%=source/%) $(LOAD:%=load/%) views $(PACKAGES:%=packages/%) system home hooks comptime $(KINDS:%=kinds/%) $(FOLLOWS:%=follows/%) $(PROOFS:%=proofs/%) cuts $(WRITE:%=write/%) $(MAKING:%=making/%) $(COMMANDS:%=commands/%)
 LOAD = load texts files resources entries facts slots told phrases places parts word languages self
 PACKAGES = packages addresses manifest edits books kept uses choose built
 SOURCE = source raw tokens signs fails record pieces lacking
 FOLLOWS = follows filled choices world last kinds_asked numbers steady
 PROOFS = proofs questions ways running gives needed loops unproven proven
 KINDS = kinds versions bodies instances answers lost endless walks report
+MAKING = making compiler keeping
+COMMANDS = commands asked of_language told_command told_program sentences vocabulary
 WRITE = write functions lines calls in_place tries machines values names steps shared
 SOURCES = $(OBJECTS:%=src/%.c) src/plain.c
 

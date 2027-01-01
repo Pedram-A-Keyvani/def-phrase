@@ -138,6 +138,11 @@ two
 one
 1
 two" ] || { failed=$((failed + 1)); echo "FAILED hooks with one name: $said"; }
+# an option is found wherever it is written
+first=$(../../def-phrase words --tabs command.def 2>&1)
+[ -n "$first" ] && [ "$first" = "$(../../def-phrase words command.def --tabs 2>&1)" ] && [ "$first" != "$(../../def-phrase words command.def 2>&1)" ] ||
+    { failed=$((failed + 1)); echo "FAILED words --tabs before the program: $first"; }
+
 # a library adds commands: one told in words of its own, and one in C
 asked() { # COMMAND SAYS
     total=$((total + 1))

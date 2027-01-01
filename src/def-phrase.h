@@ -223,7 +223,7 @@ typedef struct Program {
     void (*read_lines)(struct Hook *); /* `hook lines` of the language that reads the program's own lines */
     void (*done_lines)(struct Hook *); /* and its `hook done` */
     List commands; /* of a function of a Hook: `hook command` of each language the program uses, that one's first */
-    List told_commands;                /* of Command: those told in def-phrase (commands.c) */
+    List told_commands;                /* of Command: those told in def-phrase (commands/told_command.c) */
     const char *language;              /* its name */
     /* set by a reader: how a line it read is grouped, said with an error in the app; NULL: not said */
     const char *(*shown)(const struct Program *program, const Line *line, const struct Node *node);
@@ -243,7 +243,7 @@ Program *load(const char *file, const char *app);
 void list_words(Program *program, bool tabbed);
 Program *load_all(void);
 _Noreturn void no_reader(const Line *line); /* the line's file uses no language that reads its lines: which resource it needs */
-const char *c_compiler(void); /* main.c: CC, else gcc, else cc */ /* every library of every package, to say which one a line wants */
+const char *c_compiler(void); /* making/compiler.c: CC, else gcc, else cc */
 const char *c_name(const char *name); /* write/machines.c: NAME as a name C takes: `X₂` is `X_U2082` */
 const char *place_text(const Word *word, Token slot); /* a place as its word's phrase says it: `NUMBER`, or the sign that is it, `ⁿ` */
 bool beside(const Tokens *pattern, int t); /* whether token T of a phrase stands right beside the one before it: a sign and its place */
@@ -406,8 +406,8 @@ void list_packages(const char *folder);
 const char *app_folder(const char *file); /* load/files.c: where an app's package.txt is: its folder, or the nearest above with a package.txt */
 const char *start_of(const char *folder); /* packages/manifest.c: the file a package starts in, from its `start` line, or NULL */
 const char *use_name(const char *from, const char *path); /* load/files.c: what a file at `from` writes to use the file `path` */
-bool build_c(const char *c, const char *out, const char *flags); /* main.c */
-const char *kept_program(const char *kind, size_t most, const char *c, const char *flags, const Line *where, const char *wrong); /* main.c */
+bool build_c(const char *c, const char *out, const char *flags); /* making/making.c */
+const char *kept_program(const char *kind, size_t most, const char *c, const char *flags, const Line *where, const char *wrong); /* making/keeping.c */
 #define HASH 14695981039346656037ull
 unsigned long long hash_of(const char *text, unsigned long long hash); /* hooks.c */
 unsigned long long hooks_hash(unsigned long long hash); /* hooks.c: of the hooks this run asked for so far */
