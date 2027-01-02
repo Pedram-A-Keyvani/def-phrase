@@ -1,0 +1,4 @@
+line 12: add up MADE with NAME to LAST
+    line 25: `NAME > 0` is taken as true
+taken as true: 1, of words in C, which the compiler does not read
+all proven

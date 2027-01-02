@@ -220,7 +220,7 @@ The kernel makes them words of the file while compiling (`word->within`), and gi
 
 A need or a proof is read as a line of the body is, and may use any phrase. `the result` (a word with
 [`WORD["is the result"]`](#wordis-the-result)) is what the word gives. Of a word in C that holds
-lines, a line holds in those lines. A line said with a word for
+lines, a line holds in those lines; one about the name it sets holds in its later places too. A line said with a word for
 [the end](#wordis-the-end) holds after the word, of what its places are then.
 
 The compiler shows each line from what is known before it, with no fixed list of phrases:
@@ -618,7 +618,8 @@ The kind that a version has for a later place says what it is:
 - `bool`: a question. It is written where the C uses it, as true or false.
 - `nothing`: a step, a line that gives nothing, like `say "hi"`. It is written where the C uses it,
   followed by `;`.
-- any other kind: a value. The C uses it with `GIVE(PLACE)`, below.
+- any other kind: a value. `GIVE(PLACE)`, below, gives it on. Where the C uses PLACE itself, it is worked out there and is
+  the C's own: what was a `value`, a text, a list or a table is let go of with `dl_drop`.
 
 A word may have a version with a step in a place and another with a value in the same place. What is written
 there picks one: `say "hi"` the step, `"hi"` the value.
@@ -999,6 +1000,30 @@ resources
 ```
 
 Output: `[42, 42, 42]`.
+
+The C can also use the value itself, each time it names the place. Here it is a number, added to the others:
+
+```
+statement worked out later PLACE
+    hook define WORD
+        add "PLACE" to WORD["later"]
+
+native add up COUNT times MADE
+        worked out later MADE
+    int, int -> int
+        int64_t sum = 0;
+        for (int64_t n = 0; n < COUNT; n++) sum += MADE;
+        GIVE(sum);
+
+say add up 3 times 6 * 7
+
+resources
+    tiny/language
+    tiny/words
+    tiny/numbers
+```
+
+Output: `126`.
 
 ## A new language
 

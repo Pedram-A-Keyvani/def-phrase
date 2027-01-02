@@ -77,7 +77,7 @@ Way *as_one(const List *ways) {
 }
 
 /* ---- names that no longer stand for what they did */
-void forget(Way *way, int name) { way->names[name] = some_value(here.scope->names.at[name]); }
+void forget(Way *way, int name) { way->names[name] = some_value(name_written(here.scope, name)); }
 static void forget_lines(Way *way, const List *lines) {
     each(const Statement, line, lines) forget_set(way, line->node), forget_lines(way, &line->block);
 }

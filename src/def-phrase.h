@@ -293,7 +293,13 @@ const char *self_view(const Program *program, const Line *where, const List *lin
 void self_wrote(Source *file, const char *given, const char *told);
 
 /* the tree: what a language's reader makes of lines, and what the kernel compiles */
-typedef struct Scope { List names; int parameters; List globals; /* of Global, or NULL, for each name */ } Scope;
+typedef struct Scope {
+    List names;
+    int parameters;
+    List globals; /* of Global, or NULL, for each name */
+    List written; /* how a sentence writes each, when a reader calls it another way: NULL, or left out at the end, when it does not */
+} Scope;
+const char *name_written(const Scope *scope, int name);
 typedef struct { const char *name; Global *global; } Take; /* a shared name, as a file calls it */
 Global *global_of(const Scope *scope, size_t n); /* the shared name that a variable is, or NULL */
 typedef enum { INTEGER, REAL, STRING_VALUE, VARIABLE, LIST_VALUE, CALL, BLOCK } What; /* BLOCK: lines, for a block place */

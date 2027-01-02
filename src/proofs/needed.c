@@ -28,11 +28,23 @@ static void show_needs(Node *node, Way *way) {
 
 /* ---- of the phrases in a node, those inside first
  * A later place is worked out only on an answer of the question that decides: the first on a yes, the second on a no. */
+static void know_of_its_name(const Node *node, Way *way) { /* what the word says of the name it sets, in what is worked out with it */
+    Word *word = node->word;
+    if (!node->naming || !word->proofs.length) return;
+    each(Word, line, promises(word)) {
+        const Told told = told_by(line);
+        if (!told.said || at_the_end(told.when) || !speaks_of(told.said, node->naming - 1) || line->why_not) continue;
+        const Node *places[9] = {0};
+        for (int p = 0; p < node->length; p++) if (node->at[p]->what != BLOCK) places[p] = now_is(node->at[p], way);
+        know(&way->facts, known_of(told_with(told, places, word->takes)));
+    }
+}
 static void needs_of_later(const Node *node, unsigned later, Way *way) {
     int decides = decides_place(node->word), nth = 0;
     for (int p = 0; p < node->length; p++) {
         if (!has_bit(later, p) || node->at[p]->what == BLOCK) continue;
         Way *there = another(way);
+        know_of_its_name(node, there);
         if (decides >= 0 && nth < 2) know(&there->facts, plain_known(now_is(node->at[decides], way), nth == 0));
         nth++;
         needs_of(node->at[p], there);

@@ -1,0 +1,37 @@
+What a word says of the name it sets holds in what is worked out with that name.
+================================================================================
+
+statement Always:
+    hook line LINE
+        LINE["title of"] is "proofs"
+
+statement worked out later PLACE
+    hook define WORD
+        add "PLACE" to WORD["later"]
+
+native add up MADE with NAME to LAST
+        names NAME
+        worked out later MADE
+    value, value, int -> int
+        int64_t sum = 0;
+        for (int64_t n = 1; n <= LAST; n++) {
+            SET(NAME, dl_int(n));
+            dl_value made = MADE;
+            sum += made.as.i;
+            dl_drop(made);
+        }
+        GIVE(sum);
+    Always:
+    NAME > 0
+
+word more NUMBER
+        NUMBER > 0
+    NUMBER + 1
+
+n is 0 - 1
+say add up more n with n to 3
+
+resources
+    tiny/language
+    tiny/words
+    tiny/numbers

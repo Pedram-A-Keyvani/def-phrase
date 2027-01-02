@@ -8,6 +8,10 @@ static Program *reading; /* the program whose bodies are read */
 void kinds_remember(void) { remember(&numbered, sizeof numbered); }
 int node_numbered(void) { return ++numbered; }
 int node_count(void) { return numbered; }
+const char *name_written(const Scope *scope, int name) {
+    const char *written = (size_t)name < scope->written.length ? scope->written.at[name] : NULL;
+    return written ? written : scope->names.at[name];
+}
 Global *global_of(const Scope *scope, size_t n) { return n < scope->globals.length ? scope->globals.at[n] : NULL; }
 
 /* ---- the lines of a need, or under `Proofs:`, ask something of the places */

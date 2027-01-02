@@ -44,7 +44,7 @@ static const Node *set_here(const Node *node, Way *way, int *name) {
     const Node *value = node->at[node->word->set_from];
     *name = named_by(node);
     if (value->what == LIST_VALUE) {
-        Node *list = (Node *)some_value(here.scope->names.at[*name]);
+        Node *list = (Node *)some_value(name_written(here.scope, *name));
         list->made_by = value;
         return list;
     }

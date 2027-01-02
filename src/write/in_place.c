@@ -1,6 +1,6 @@
 /* A word whose C is written where it is used, with its places filled in: one with a block or a later place, or that ends its word. Its C
  * is in cuts (cuts.c), and here is what each use puts there. A place that is worked out first is its value; a block is its lines; a
- * later place is worked out where the C uses it, as a truth, or in GIVE(PLACE), as what the word gives. `where` is the place in the
+ * later place is worked out where the C uses it, as a truth or a value, or in GIVE(PLACE), as what the word gives. `where` is the place in the
  * program. */
 #include "in_place.h"
 #include "lines.h"
@@ -195,7 +195,7 @@ static const char *place_at(const Use *use, int n) {
     if (is_block(use, n)) return block_at(use, n);
     if (!is_later(use, n)) return question ? truth_of(use->values[n]) : as_given(use->values[n], takes(given)); /* any value is true or false */
     if (same_text(given, "nothing")) return step_at(use, n);
-    return later_truth(use->w, use->node->at[n]);
+    return question ? later_truth(use->w, use->node->at[n]) : later_value(use->w, use->node->at[n], takes(given));
 }
 static void fill(Use *use, const Cut *cut) {
     switch (cut->kind) {

@@ -1,0 +1,33 @@
+statement worked out later PLACE
+    hook define WORD
+        add "PLACE" to WORD["later"]
+
+native how long MADE is COUNT times
+        worked out later MADE
+    value, int -> int
+        int64_t letters = 0;
+        for (int64_t n = 0; n < COUNT; n++) {
+            dl_value made = MADE;
+            letters += made.tag == DL_TEXT ? (int64_t)made.as.text->length : 1;
+            dl_drop(made);
+        }
+        GIVE(letters);
+
+word loud TEXT
+    say "working out " then TEXT
+    TEXT then "!"
+
+word twice TEXT
+    how long loud TEXT is 2 times
+
+name is "Ada"
+say how long name is 3 times
+say how long name then " and " then name is 2 times
+say twice name
+say how long 7 is 4 times
+say name
+
+resources
+    tiny/language
+    tiny/words
+    tiny/numbers

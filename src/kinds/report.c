@@ -27,7 +27,7 @@ char *report(const Types *types) {
         const Scope *scope = &instance->body->scope;
         for (size_t n = scope->parameters; n < scope->names.length; n++) {
             const Global *global = global_of(scope, n);
-            add(&out, "    %s: %s\n", (char *)scope->names.at[n], names_of(global ? global->kinds : instance->variables[n]));
+            add(&out, "    %s: %s\n", name_written(scope, n), names_of(global ? global->kinds : instance->variables[n]));
         }
     }
     return out.at;

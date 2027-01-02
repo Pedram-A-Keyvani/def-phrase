@@ -33,7 +33,8 @@ static bool is_defined(const Program *program, const Word *word) { /* and not ma
 const List *choices_of(Program *program, Word *word) {
     if (word->choices_known) return &word->choices;
     word->choices_known = true;
-    if (!is_defined(program, word) || block_places(word)) return &word->choices; /* what one with lines under it says holds in those, not here */
+    bool speaks_of_inside = block_places(word) || (word->sets_name && later_places(word)); /* what one with lines under it, or a name of its own, says holds in those, not here */
+    if (!is_defined(program, word) || speaks_of_inside) return &word->choices;
     each(Word, line, promises(word)) {
         Choice *choice = choice_of(program, word, line);
         if (choice) push(&word->choices, choice);

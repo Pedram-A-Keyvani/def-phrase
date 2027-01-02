@@ -135,14 +135,6 @@ static bool asks_its_name(const Word *word, const Version *version) {
     }
     return false;
 }
-/* A place outside a verb: a value, a block, or, when it is worked out later, a question or a step. */
-static void places_fit(const Word *word, const Version *version) {
-    each(Cut, cut, &version->cuts) {
-        const char *given = cut->kind == A_PLACE ? version->given[cut->place] : NULL;
-        if (given && later_places(word) & ~block_places(word) & 1u << cut->place && !same_text(given, "bool") && !same_text(given, "nothing"))
-            fail(version->line, "a later place outside GIVE and END is a question, a `bool`, or a step, `nothing`: %s", cut->text);
-    }
-}
 
 bool has_name(const char *code, const char *name) {
     size_t length = strlen(name);
@@ -168,7 +160,7 @@ void cut_apart(Word *word) {
     for (size_t v = 0; v < codes.length; v++) {
         Cutting c = {codes.at[v], word, word->versions.at[v]};
         cut_all(&c);
-        places_fit(word, c.version), surely_set(word, c.version);
+        surely_set(word, c.version);
         word->sets_first &= starts_with_set(c.version);
         if (c.version->adds && (!c.version->gives || !same_text(c.version->gives, "list"))) fail(c.version->line, "ADD(PLACE) puts a value in the list the word gives, and this C gives none");
     }
