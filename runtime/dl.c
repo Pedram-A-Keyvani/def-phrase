@@ -36,6 +36,7 @@ static bool unfit; /* a word was given what it does not take: how the line was g
 typedef struct dl_trial { jmp_buf back; struct dl_trial *outer; dl_frame *frames; const dl_site *user; long depth; } dl_trial;
 static dl_trial *trial; /* the inner one */
 dl_frame *dl_frames;
+bool dl_wide;
 static dl_text reason;       /* what the last error that was caught said */
 static bool only_why;        /* a part in parallel says only why: the program says the rest */
 bool dl_is_tried(void) { return trial; }
@@ -56,7 +57,7 @@ __attribute__((cold)) static _Noreturn void caught(dl_text made) {
     dl_trial *to = trial;
     for (dl_frame *f = dl_frames; f != to->frames; f = f->outer)
         for (size_t i = f->count; i-- > 0;) dl_drop(f->held[i]);
-    trial = to->outer, dl_frames = to->frames, dl_user = to->user, dl_depth = to->depth;
+    trial = to->outer, dl_frames = to->frames, dl_user = to->user, dl_depth = to->depth, dl_wide = false;
     GO_BACK(to->back, 1);
 }
 _Noreturn void dl_never_set(const dl_site *where, const char *name) { trial = NULL; dl_error(where, "%s is not set yet", name); }
@@ -521,6 +522,7 @@ bool dl_next_other(dl_value items, size_t *at, size_t *size, dl_value *item, con
 #define DL_NUMBER_ROOM 40
 /* writes the shortest digits that read back the same into s; gives their length */
 static size_t number_text(char s[DL_NUMBER_ROOM], double f) {
+    if (isinf(f)) return (size_t)snprintf(s, DL_NUMBER_ROOM, f < 0 ? "-∞" : "∞");
     if (isfinite(f) && f == trunc(f) && fabs(f) < 1e16) return (size_t)snprintf(s, DL_NUMBER_ROOM, "%.0f", f == 0 ? 0.0 : f);
     int length = 0;
     for (int digits = 1; digits <= 17; digits++) {

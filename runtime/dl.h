@@ -48,6 +48,7 @@ typedef struct { const char *file; int line; const char *text; int library; cons
 int64_t dl_times(dl_value v, const dl_site *where); /* how many times `repeat` runs */
 extern long dl_live; /* objects made and not yet freed */
 extern long dl_depth;
+extern bool dl_wide; /* a library's own: a number too large to hold is ∞ and no error, while values far out are looked at. What goes wrong ends it */
 extern const dl_site *dl_user; /* the line of the program that last called a word of a library */
 
 /* `TRY(PLACE)`: work that may go wrong is run in a function of its own, and an error in it goes back

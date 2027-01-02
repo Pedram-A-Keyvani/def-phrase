@@ -183,6 +183,7 @@ typedef struct Word {
     bool in_c;      /* its language finds C in its body, a Version for the kinds it is of (`WORD["in c"]`) */
     bool own;       /* seen only by the files of its own package (`WORD["own"]`): a step of its words */
     int sets_name;  /* 1 + the place its C writes SET(NAME, x) to, the place that has its name: the word sets the name itself; or 0 */
+    unsigned tries; /* a bit for each later place its C runs with TRY(PLACE): that it cannot be worked out is no error there */
     int set_from;   /* SET(NAME, PLACE): the place whose value the name gets, or -1 */
     bool sets_first; /* each version's C starts with SET(NAME: a line that calls it surely sets the name */
     unsigned puts_in[8]; /* Kinds: for each place of a def, the kinds of item it may put in the list given there */

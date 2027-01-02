@@ -903,7 +903,7 @@ value, an indented place is its lines, and a later place is as the kind of the v
 |---|---|
 | `GIVE(PLACE)` | the word gives the value of the later place PLACE |
 | `GIVE(x)` | the word gives x, any C value of the kind it gives |
-| `TRY(PLACE)` | runs the later place PLACE: `1` when it was done, `0` when an error stopped it |
+| `TRY(PLACE)` | runs the later place PLACE: `1` when it was done, `0` when an error stopped it. What is needed in PLACE is then asked as the app runs, and not in proofs |
 | `ADD(PLACE)` | the value of the later place PLACE goes at the end of the list the word gives |
 | `END(PLACE)` | the word it is used in ends, and gives the value of PLACE. Needs `WORD["ends"]` |
 | `END()` | the word it is used in ends, and gives what it has so far. Needs `WORD["ends"]` |

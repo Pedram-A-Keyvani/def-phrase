@@ -67,6 +67,7 @@ static void cut_verb(Cutting *c, const Verb *verb) {
     c->at = close + 1;
     Cut *cut = cut_added(c, verb->kind, "", 0);
     cut->place = place;
+    if (verb->kind == TRIES) c->word->tries |= 1u << place;
     if (verb->kind == ADDS) {
         if (c->version->adds && c->version->adds != place + 1) fail(line, "one place's values go in the list the word gives, and this C adds those of %s and of %s", c->word->names[c->version->adds - 1], c->word->names[place]);
         c->version->adds = place + 1;

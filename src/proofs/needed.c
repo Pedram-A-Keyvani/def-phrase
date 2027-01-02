@@ -47,7 +47,7 @@ static void needs_of_later(const Node *node, unsigned later, Way *way) {
         know_of_its_name(node, there);
         if (decides >= 0 && nth < 2) know(&there->facts, plain_known(now_is(node->at[decides], way), nth == 0));
         nth++;
-        needs_of(node->at[p], there);
+        if (!has_bit(node->word->tries, p)) needs_of(node->at[p], there); /* in what is only tried, they are asked as the app runs */
     }
 }
 static void needs_of_call(Node *node, Way *way) {
